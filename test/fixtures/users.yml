@@ -1,0 +1,25 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  username: Alice
+  password_digest: $2a$12$maTX3UdFvuf9qqE/RL3bb.9vwl58jVzmtz9m7afSbeUfYo470Vb9e # Generated with BCrypt::Password.create("secret")
+  name: Alice
+  address: MyString
+  phone: MyString
+  email: alice@example.com
+  date_of_birth: 2026-11-02
+  radio_number: MyString
+  team_number: MyString
+  crew_number: MyString
+
+two:
+  username: Bob
+  password_digest: $2a$12$CJWY/PiBUUsTo2JR7EMM4.i6NI0fr5LcKj0H363XqM4CqI8ZNhPDq # Generated with BCrypt::Password.create("secret")
+  name: Bob
+  address: MyString
+  phone: MyString
+  email: Bob@example.com
+  date_of_birth: 2026-11-02
+  radio_number: MyString
+  team_number: MyString
+  crew_number: MyString

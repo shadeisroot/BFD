@@ -1,0 +1,17 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  incident_number: MyString
+  occured_at: 2026-11-02 13:09:11
+  incident_description: MyString
+  address: MyString
+  compensation: 1
+  vejle_incident_number: MyString
+
+two:
+  incident_number: MyString
+  occured_at: 2026-11-02 13:09:11
+  incident_description: MyString
+  address: MyString
+  compensation: 1
+  vejle_incident_number: MyString

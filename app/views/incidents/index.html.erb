@@ -1,0 +1,7 @@
+<h1>Incidents</h1>
+
+<ul>
+  <% @incidents.each do |incident| %>
+    <li><%= link_to incident.incident_number, incident_path(incident) %></li>
+  <% end %>
+</ul>

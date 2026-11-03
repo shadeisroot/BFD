@@ -13,4 +13,12 @@ export PORT="${PORT:-3000}"
 export RUBY_DEBUG_OPEN="true"
 export RUBY_DEBUG_LAZY="true"
 
+# foreman silently starts nothing when given an unknown process name
+if [ -n "$1" ] && [ "${1#-}" = "$1" ] && ! grep -q "^$1:" Procfile.dev; then
+  echo "Unknown process \"$1\". Available processes in Procfile.dev:" >&2
+  sed -n 's/^\([A-Za-z0-9_-]*\):.*/  \1/p' Procfile.dev >&2
+  echo "Run bin/dev with no arguments to start all of them." >&2
+  exit 1
+fi
+
 exec foreman start -f Procfile.dev "$@"

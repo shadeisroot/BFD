@@ -1,0 +1,59 @@
+class IncidentsController < ApplicationController
+  def index
+    @incidents = Incident.all
+  end
+
+  def show
+    @incident = Incident.find(params[:id])
+  end
+
+  def new
+    @incident = Incident.new
+  end
+
+  def create
+    @incident = Incident.new(incident_params)
+
+    if @incident.save
+      flash[:notice] = "Incident created succesfully!"
+      redirect_to incident_path(@incident)
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  def edit
+    @incident = Incident.find(params[:id])
+  end
+
+  def update
+    @incident = Incident.find(params[:id])
+
+    if @incident.update(incident_params)
+      flash[:notice] = "Incident updated succesfully!"
+      redirect_to incident_path(@incident)
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    @incident = Incident.find(params[:id])
+
+    @incident.destroy
+    flash[:notice] = "Incident deleted"
+    redirect_to incidents_path
+  end
+
+  private
+  def incident_params
+    params.expect(incident: [
+      :incident_number,
+      :occurred_at,
+      :incident_description,
+      :address,
+      :compensation,
+      :vejle_incident_number
+    ])
+  end
+end

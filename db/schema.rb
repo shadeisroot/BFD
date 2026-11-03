@@ -25,4 +25,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_03_114811) do
     t.datetime "updated_at", null: false
     t.index ["incident_number"], name: "index_incidents_on_incident_number", unique: true
   end
+
+  create_table "users", force: :cascade do |t|
+    t.string "password_digest", null: false
+    t.string "name", null: false
+    t.string "address"
+    t.string "phone"
+    t.string "email", null: false
+    t.date "date_of_birth"
+    t.string "radio_number"
+    t.string "team_number"
+    t.string "crew_number"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_users_on_email", unique: true
+  end
 end

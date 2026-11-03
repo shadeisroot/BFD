@@ -7,3 +7,11 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+# Dev-only admin login (never created in production)
+if Rails.env.development?
+  User.find_or_create_by!(email: "admin@admin.dk") do |user|
+    user.name = "Admin"
+    user.password = "admin"
+  end
+end

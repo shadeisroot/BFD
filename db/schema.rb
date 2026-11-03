@@ -10,13 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_02_120911) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_03_114811) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "incidents", force: :cascade do |t|
     t.string "incident_number"
-    t.datetime "occured_at"
+    t.datetime "occurred_at"
     t.string "incident_description"
     t.string "address"
     t.integer "compensation"

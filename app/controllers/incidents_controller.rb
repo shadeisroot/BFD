@@ -45,7 +45,15 @@ class IncidentsController < ApplicationController
     redirect_to incidents_path
   end
 
+  private
   def incident_params
-    params.expect(incident: [ :incedent_number ])
+    params.expect(incident: [
+      :incident_number,
+      :occurred_at,
+      :incident_description,
+      :address,
+      :compensation,
+      :vejle_incident_number
+    ])
   end
 end

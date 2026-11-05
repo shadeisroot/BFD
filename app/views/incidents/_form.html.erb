@@ -20,27 +20,27 @@
 
   <div class="occurred_at">
     <%= f.label :occurred_at %>
-    <%= f.date_field :occurred_at %>
+    <%= f.datetime_field :occurred_at %>
   </div>
 
   <div class="incident_description">
     <%= f.label :incident_description %>
-    <%= f.text_field :incident_description %>
+    <%= f.text_field :incident_description, max_length: 200 %>
   </div>
 
   <div class="address">
     <%= f.label :address %>
-    <%= f.text_field :address %>
+    <%= f.text_field :address, max_length: 200 %>
   </div>
 
   <div class="compensation">
     <%= f.label :compensation %>
-    <%= f.number_field :compensation %>
+    <%= f.number_field :compensation, min: 0, step: 1 %>
   </div>
 
   <div class="vejle_incident_number">
     <%= f.label :vejle_incident_number %>
-    <%= f.text_field :vejle_incident_number %>
+    <%= f.text_field :vejle_incident_number, max_length: 50 %>
   </div>
 
   <div class="actions">

@@ -16,7 +16,7 @@ two:
   name: Bob
   address: MyString
   phone: MyString
-  email: Bob@example.com
+  email: bob@example.com
   date_of_birth: 2026-11-02
   radio_number: MyString
   team_number: MyString

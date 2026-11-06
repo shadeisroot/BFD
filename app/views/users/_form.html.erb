@@ -1,9 +1,14 @@
-<%= form_with(model: user, class: "contents") do |form| %>
-  <% if user.errors.any? %>
-    <div id="error_explanation" class="bg-red-50 text-red-500 px-3 py-2 font-medium rounded-md mt-3">
-      <h2><%= pluralize(user.errors.count, "error") %> prohibited this user from being saved:</h2>
+<% input = ->(attr) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+                         user.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+<% label = "font-semibold text-slate-900" %>
+<% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5" %>
+<% heading = "text-base font-bold text-slate-900" %>
 
-      <ul class="list-disc ml-6">
+<%= form_with(model: user, class: "flex flex-col gap-5 text-sm") do |form| %>
+  <% if user.errors.any? %>
+    <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
+      <h2 class="font-semibold">Brugeren kunne ikke gemmes:</h2>
+      <ul class="mt-1 list-disc pl-5">
         <% user.errors.each do |error| %>
           <li><%= error.full_message %></li>
         <% end %>
@@ -11,57 +16,71 @@
     </div>
   <% end %>
 
-  <div class="my-5">
-    <%= form.label :email %>
-    <%= form.text_field :email, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:email].none?, "border-red-400 focus:outline-red-600": user.errors[:email].any?}] %>
-  </div>
+  <section class="<%= section %>">
+    <h2 class="<%= heading %>">Personlige oplysninger</h2>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <%= form.label :name, "Navn", class: label %>
+        <%= form.text_field :name, class: input.(:name) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :email, "Email", class: label %>
+        <%= form.email_field :email, autocomplete: "off", class: input.(:email) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :phone, "Mobil", class: label %>
+        <%= form.telephone_field :phone, placeholder: "+45 12 34 56 78", class: input.(:phone) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :address, "Adresse", class: label %>
+        <%= form.text_field :address, class: input.(:address) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :date_of_birth, "Fødselsdag", class: label %>
+        <%= form.date_field :date_of_birth, class: input.(:date_of_birth) %>
+      </div>
+    </div>
+  </section>
 
-  <div class="my-5">
-    <%= form.label :password %>
-    <%= form.password_field :password, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:password].none?, "border-red-400 focus:outline-red-600": user.errors[:password].any?}] %>
-  </div>
+  <section class="<%= section %>">
+    <h2 class="<%= heading %>">Enhed</h2>
+    <div class="grid gap-5 sm:grid-cols-3">
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :radio_number, "Radionr", class: label %>
+        <%= form.text_field :radio_number, class: input.(:radio_number) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :team_number, "Teamnr", class: label %>
+        <%= form.text_field :team_number, class: input.(:team_number) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :crew_number, "Mandskabsnr", class: label %>
+        <%= form.text_field :crew_number, class: input.(:crew_number) %>
+      </div>
+    </div>
+  </section>
 
-  <div class="my-5">
-    <%= form.label :password_confirmation %>
-    <%= form.password_field :password_confirmation, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:password_confirmation].none?, "border-red-400 focus:outline-red-600": user.errors[:password_confirmation].any?}] %>
-  </div>
+  <section class="<%= section %>">
+    <div>
+      <h2 class="<%= heading %>">Adgangskode</h2>
+      <% unless user.new_record? %>
+        <p class="mt-1 text-slate-500">Lad felterne stå tomme for at beholde den nuværende adgangskode.</p>
+      <% end %>
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :password, "Adgangskode", class: label %>
+        <%= form.password_field :password, autocomplete: "new-password", class: input.(:password) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= form.label :password_confirmation, "Gentag adgangskode", class: label %>
+        <%= form.password_field :password_confirmation, autocomplete: "new-password", class: input.(:password_confirmation) %>
+      </div>
+    </div>
+  </section>
 
-  <div class="my-5">
-    <%= form.label :name %>
-    <%= form.text_field :name, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:name].none?, "border-red-400 focus:outline-red-600": user.errors[:name].any?}] %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :address %>
-    <%= form.text_field :address, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:address].none?, "border-red-400 focus:outline-red-600": user.errors[:address].any?}] %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :phone %>
-    <%= form.text_field :phone, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:phone].none?, "border-red-400 focus:outline-red-600": user.errors[:phone].any?}] %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :date_of_birth %>
-    <%= form.date_field :date_of_birth, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:date_of_birth].none?, "border-red-400 focus:outline-red-600": user.errors[:date_of_birth].any?}] %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :radio_number %>
-    <%= form.text_field :radio_number, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:radio_number].none?, "border-red-400 focus:outline-red-600": user.errors[:radio_number].any?}] %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :team_number %>
-    <%= form.text_field :team_number, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:team_number].none?, "border-red-400 focus:outline-red-600": user.errors[:team_number].any?}] %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :crew_number %>
-    <%= form.text_field :crew_number, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": user.errors[:crew_number].none?, "border-red-400 focus:outline-red-600": user.errors[:crew_number].any?}] %>
-  </div>
-
-  <div class="inline">
-    <%= form.submit class: "w-full sm:w-auto rounded-md px-3.5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white inline-block font-medium cursor-pointer" %>
+  <div class="flex flex-wrap items-center gap-2">
+    <%= form.submit user.new_record? ? "Opret bruger" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+    <%= link_to "Annuller", user.new_record? ? users_path : user, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
   </div>
 <% end %>

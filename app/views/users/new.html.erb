@@ -1,9 +1,12 @@
-<% content_for :title, "New user" %>
+<% content_for :title, "Ny bruger" %>
 
-<div class="md:w-2/3 w-full">
-  <h1 class="font-bold text-4xl">New user</h1>
+<div class="w-full max-w-3xl flex flex-col gap-5">
+  <%= link_to users_path, class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 text-sm font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
+    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
+    Tilbage til mandskab
+  <% end %>
+
+  <h1 class="text-2xl font-bold text-slate-900">Ny bruger</h1>
 
   <%= render "form", user: @user %>
-
-  <%= link_to "Back to users", users_path, class: "w-full sm:w-auto text-center mt-2 sm:mt-0 sm:ml-2 rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
 </div>

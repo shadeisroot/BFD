@@ -10,20 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-
 ActiveRecord::Schema[8.1].define(version: 2026_11_05_150740) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
-  create_table "sessions", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.string "ip_address"
-    t.string "user_agent"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["user_id"], name: "index_sessions_on_user_id"
-  end
-  
   create_table "incidents", force: :cascade do |t|
     t.string "incident_number"
     t.datetime "occurred_at"
@@ -35,6 +25,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_05_150740) do
     t.datetime "updated_at", null: false
     t.index ["incident_number"], name: "index_incidents_on_incident_number", unique: true
     t.check_constraint "compensation >= 0", name: "compensation_non_negative"
+  end
+
+  create_table "sessions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
   create_table "users", force: :cascade do |t|

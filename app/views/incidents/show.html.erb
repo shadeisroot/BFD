@@ -1,0 +1,21 @@
+<div style="display: flex; flex-direction: column; gap: 10px;">
+  <h1>Udryknings nr: <%= @incident.incident_number %></h1>
+
+  <ul>
+    <li><strong>Dato:</strong> <%= @incident.occurred_at %></li>
+    <li><strong>Beskrivelse:</strong> <%= @incident.incident_description %></li>
+    <li><strong>Adresse:</strong> <%= @incident.address %></li>
+    <li><strong>Aflønning:</strong> <%= @incident.compensation %></li>
+    <li><strong>Vejle nr:</strong> <%= @incident.vejle_incident_number %></li>
+  </ul>
+
+  <%= link_to "Back to incidents", incidents_path %>
+
+  <h1>
+     <%= link_to "Edit this incident", edit_incident_path(@incident) %>
+  </h1>
+
+  <h1>
+    <%= button_to "Delete Incident", incident_path(@incident), method: :delete %>
+  </h1>
+</div>

@@ -1,0 +1,49 @@
+<%= form_with model: incident do |f| %>
+  <% if incident.errors.any? %>
+    <div class="errors">
+      <h2>
+        <%= pluralize(incident.errors.count, "error") %> prohibited thingy
+      </h2>
+
+      <ul>
+        <% incident.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="incident_number">
+    <%= f.label :incident_number %>
+    <%= f.number_field :incident_number %>
+  </div>
+
+  <div class="occurred_at">
+    <%= f.label :occurred_at %>
+    <%= f.datetime_field :occurred_at %>
+  </div>
+
+  <div class="incident_description">
+    <%= f.label :incident_description %>
+    <%= f.text_field :incident_description, max_length: 200 %>
+  </div>
+
+  <div class="address">
+    <%= f.label :address %>
+    <%= f.text_field :address, max_length: 200 %>
+  </div>
+
+  <div class="compensation">
+    <%= f.label :compensation %>
+    <%= f.number_field :compensation, min: 0, step: 1 %>
+  </div>
+
+  <div class="vejle_incident_number">
+    <%= f.label :vejle_incident_number %>
+    <%= f.text_field :vejle_incident_number, max_length: 50 %>
+  </div>
+
+  <div class="actions">
+    <%= f.submit %>
+  </div>
+<% end %>

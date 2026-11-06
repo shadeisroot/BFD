@@ -1,0 +1,17 @@
+<% nav_link = "rounded-lg px-3 py-2 font-medium" %>
+<% nav_idle = "text-slate-500 hover:bg-slate-50 hover:text-slate-900" %>
+<% nav_active = "bg-red-50 text-red-700" %>
+
+<aside class="bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 flex flex-col gap-6 text-sm">
+  <%= link_to root_path, class: "flex items-center gap-2 px-2 font-bold text-slate-900" do %>
+    <span class="grid h-8 w-8 place-items-center rounded-full bg-red-600 text-[11px] font-bold text-white">BFC</span>
+    Intranet
+  <% end %>
+
+  <nav class="flex md:flex-col flex-wrap gap-1">
+    <%= link_to "Mandskab", users_path, class: [nav_link, controller_name == "users" ? nav_active : nav_idle] %>
+    <%= link_to "Udrykninger", incidents_path, class: [nav_link, controller_name == "incidents" ? nav_active : nav_idle] %>
+  </nav>
+
+  <%= button_to "Log ud", session_path, method: :delete, form_class: "md:mt-auto", class: [nav_link, nav_idle, "w-full text-left cursor-pointer"] %>
+</aside>

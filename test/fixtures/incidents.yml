@@ -2,7 +2,7 @@
 
 one:
   incident_number: MyString
-  occured_at: 2026-11-02 13:09:11
+  occurred_at: 2026-11-02 13:09:11
   incident_description: MyString
   address: MyString
   compensation: 1
@@ -10,7 +10,7 @@ one:
 
 two:
   incident_number: MyString
-  occured_at: 2026-11-02 13:09:11
+  occurred_at: 2026-11-02 13:09:11
   incident_description: MyString
   address: MyString
   compensation: 1

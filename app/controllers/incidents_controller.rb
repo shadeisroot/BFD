@@ -53,7 +53,8 @@ class IncidentsController < ApplicationController
       :incident_description,
       :address,
       :compensation,
-      :vejle_incident_number
+      :vejle_incident_number,
+      user_ids: []
     ])
   end
 end

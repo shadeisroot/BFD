@@ -9,10 +9,20 @@
     <li><strong>Vejle nr:</strong> <%= @incident.vejle_incident_number %></li>
   </ul>
 
+  <dt class="font-semibold text-gray-500">Deltagere</dt>
+
+  <dd>
+    <% if @incident.users.any? %>
+      <%= @incident.users.map(&:name).join(", ") %>
+    <% else %>
+      Ingen tilknyttet
+    <% end %>
+  </dd>
+
   <%= link_to "Back to incidents", incidents_path %>
 
   <h1>
-     <%= link_to "Edit this incident", edit_incident_path(@incident) %>
+    <%= link_to "Edit this incident", edit_incident_path(@incident) %>
   </h1>
 
   <h1>

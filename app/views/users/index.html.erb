@@ -1,49 +1,67 @@
-<% content_for :title, "Users" %>
+<% content_for :title, "Mandskab" %>
 
-<div class="w-full">
+<% columns = "grid-cols-1 md:grid-cols-[minmax(0,2.1fr)_minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_8.5rem]" %>
+<% team_colors = { "1" => "bg-red-100 text-red-700", "2" => "bg-sky-100 text-sky-700", "3" => "bg-emerald-100 text-emerald-700" } %>
+<% team_badges = { "1" => "bg-red-50 text-red-700 ring-red-600/15", "2" => "bg-sky-50 text-sky-700 ring-sky-600/15", "3" => "bg-emerald-50 text-emerald-700 ring-emerald-600/15" } %>
+
+<div class="w-full flex flex-col gap-5">
   <% if notice.present? %>
-    <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-md inline-block" id="notice"><%= notice %></p>
+    <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
   <% end %>
-</div>
-<div>
-    <%= link_to "New user", new_user_path, class: "rounded-md px-3.5 py-2.5 text-white bg-blue-600 hover:bg-blue-500 font-medium" %>    
-    <table class="w-full text-left border-collapse whitespace-nowrap">
-      <thead>
-        <tr class="border-b">
-          <th class="py-2 px-3">Navn</th>
-          <th class="py-2 px-3">Email</th>
-          <th class="py-2 px-3">Addresse</th>
-          <th class="py-2 px-3">Mobil</th>
-          <th class="py-2 px-3">Fødselsdag</th>
-          <th class="py-2 px-3">Radionr</th>
-          <th class="py-2 px-3">Teamnr</th>
-          <th class="py-2 px-3">Mandskabsnr</th>
 
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Mandskab</h1>
+      <p class="text-slate-500"><%= @users.size %> <%= @users.size == 1 ? "bruger" : "brugere" %></p>
+    </div>
+    <%= link_to new_user_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
+      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
+      Ny bruger
+    <% end %>
+  </div>
 
-          <!-- add more columns -->
-          <th class="py-2 px-3"></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @users.each do |user| %>
-          <tr class="border-b hover:bg-gray-50">
-            <td class="py-2 px-3"><%= user.name %></td>
-            <td class="py-2 px-3"><%= user.email %></td>
-            <td class="py-2 px-3"><%= user.address %></td>
-            <td class="py-2 px-3"><%= user.phone %></td>
-            <td class="py-2 px-3"><%= user.date_of_birth&.strftime("%d-%m-%Y") %></td>
-            <td class="py-2 px-3"><%= user.radio_number %></td>
-            <td class="py-2 px-3"><%= user.team_number %></td>
-            <td class="py-2 px-3"><%= user.crew_number %></td>
+  <div class="hidden md:grid <%= columns %> gap-x-4 px-5 text-xs font-semibold text-slate-500">
+    <div>Navn</div>
+    <div>Kontakt</div>
+    <div>Født</div>
+    <div>Radio · Team · Mandskabsnr</div>
+    <div></div>
+  </div>
 
+  <div class="flex flex-col gap-2 -mt-2 md:mt-0">
+    <% @users.each do |user| %>
+      <% initials = user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %>
+      <div id="<%= dom_id user %>" class="grid <%= columns %> gap-x-4 gap-y-2 items-center rounded-xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-900/5 text-sm">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="grid h-9 w-9 flex-none place-items-center rounded-full text-xs font-semibold <%= team_colors.fetch(user.team_number.to_s, "bg-slate-100 text-slate-500") %>"><%= initials %></span>
+          <div class="min-w-0">
+            <%= link_to user.name, user, class: "font-semibold text-slate-900 hover:text-red-700" %>
+            <div class="text-slate-500 break-words"><%= user.email %></div>
+          </div>
+        </div>
 
-            <!-- add more cells, same order as the headers -->
-            <td class="py-2 px-3"><%= link_to "Edit", edit_user_path(user), class: "w-full sm:w-auto rounded-md px-3.5 py-2.5 text-white bg-blue-600 hover:bg-blue-500 font-medium cursor-pointer" %></td>
-            <td class="py-2 px-3"><%= link_to "Show", user, class: "w-full sm:w-auto rounded-md px-3.5 py-2.5 text-white bg-blue-600 hover:bg-blue-500 font-medium cursor-pointer" %></td>
-            <td class="py-2 px-3"><%= button_to "Destroy", user, method: :delete, class: "w-full sm:w-auto rounded-md px-3.5 py-2.5 text-white bg-red-600 hover:bg-red-500 font-medium cursor-pointer", data: { turbo_confirm: "Are you sure?" } %></td>
+        <div class="min-w-0">
+          <div class="tabular-nums text-slate-700"><%= user.phone.presence || "—" %></div>
+          <div class="text-slate-500"><%= user.address.presence || "Ingen adresse" %></div>
+        </div>
 
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+        <div class="tabular-nums text-slate-700"><%= user.date_of_birth&.strftime("%d-%m-%Y") || "—" %></div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-semibold tabular-nums text-slate-900" title="Radionr"><%= user.radio_number.presence || "—" %></span>
+          <% if user.team_number.present? %>
+            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset <%= team_badges.fetch(user.team_number.to_s, "bg-slate-50 text-slate-600 ring-slate-500/15") %>">Team <%= user.team_number %></span>
+          <% else %>
+            <span class="inline-flex items-center rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-500 ring-1 ring-inset ring-slate-500/15">Intet team</span>
+          <% end %>
+          <span class="font-semibold tabular-nums text-slate-900" title="Mandskabsnr"><%= user.crew_number.presence || "—" %></span>
+        </div>
+
+        <div class="flex gap-1 md:justify-end">
+          <%= link_to "Rediger", edit_user_path(user), class: "rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100" %>
+          <%= button_to "Slet", user, method: :delete, class: "rounded-full px-3 py-1.5 font-medium text-red-600 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
+        </div>
+      </div>
+    <% end %>
+  </div>
 </div>

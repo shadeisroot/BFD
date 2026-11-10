@@ -1,11 +1,14 @@
-<%= form_with model: incident do |f| %>
-  <% if incident.errors.any? %>
-    <div class="errors">
-      <h2>
-        <%= pluralize(incident.errors.count, "error") %> prohibited thingy
-      </h2>
+<% input = ->(attr) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+                         incident.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+<% label = "font-semibold text-slate-900" %>
+<% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5" %>
+<% heading = "text-base font-bold text-slate-900" %>
 
-      <ul>
+<%= form_with(model: incident, class: "flex flex-col gap-5 text-sm") do |f| %>
+  <% if incident.errors.any? %>
+    <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
+      <h2 class="font-semibold">Udrykningen kunne ikke gemmes:</h2>
+      <ul class="mt-1 list-disc pl-5">
         <% incident.errors.full_messages.each do |message| %>
           <li><%= message %></li>
         <% end %>
@@ -13,48 +16,49 @@
     </div>
   <% end %>
 
-  <div class="incident_number">
-    <%= f.label :incident_number %>
-    <%= f.number_field :incident_number %>
-  </div>
-
-  <div class="occurred_at">
-    <%= f.label :occurred_at %>
-    <%= f.datetime_field :occurred_at %>
-  </div>
-
-  <div class="incident_description">
-    <%= f.label :incident_description %>
-    <%= f.text_field :incident_description, max_length: 200 %>
-  </div>
-
-  <div class="address">
-    <%= f.label :address %>
-    <%= f.text_field :address, max_length: 200 %>
-  </div>
-
-  <div class="compensation">
-    <%= f.label :compensation %>
-    <%= f.number_field :compensation, min: 0, step: 1 %>
-  </div>
-
-  <div class="vejle_incident_number">
-    <%= f.label :vejle_incident_number %>
-    <%= f.text_field :vejle_incident_number, max_length: 50 %>
-  </div>
-
-  <div class="actions">
-    <%= f.submit %>
-  </div>
-
-  <fieldset class="sm:col-span-2 flex flex-col gap-2">
-    <legend class="text-sm font-semibold mb-1">Deltagere</legend>
-
-    <div class="flex flex-col gap-1 sm:col-span-2">
-      <%= f.label :user_ids, "Deltagere", class: "text-sm font-semibold" %>
-      <%= f.collection_select :user_ids, User.order(:name), :id, :name,
-            {},
-            { multiple: true, class: "input" } %>
+  <section class="<%= section %>">
+    <h2 class="<%= heading %>">Udrykning</h2>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :incident_number, "Udryknings nr", class: label %>
+        <%= f.number_field :incident_number, class: input.(:incident_number) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :occurred_at, "Dato og tid", class: label %>
+        <%= f.datetime_field :occurred_at, class: input.(:occurred_at) %>
+      </div>
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <%= f.label :incident_description, "Beskrivelse", class: label %>
+        <%= f.text_field :incident_description, maxlength: 200, class: input.(:incident_description) %>
+      </div>
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <%= f.label :address, "Adresse", class: label %>
+        <%= f.text_field :address, maxlength: 200, class: input.(:address) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :compensation, "Aflønning (timer)", class: label %>
+        <%= f.number_field :compensation, min: 0, step: 1, class: input.(:compensation) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :vejle_incident_number, "Vejle nr", class: label %>
+        <%= f.text_field :vejle_incident_number, maxlength: 50, class: input.(:vejle_incident_number) %>
+      </div>
     </div>
-  </fieldset>
+  </section>
+
+  <section class="<%= section %>">
+    <div>
+      <h2 class="<%= heading %>">Deltagere</h2>
+      <p class="mt-1 text-slate-500">Hold Cmd eller Ctrl nede for at vælge flere.</p>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= f.label :user_ids, "Mandskab", class: label %>
+      <%= f.collection_select :user_ids, User.order(:name), :id, :name, {}, { multiple: true, size: 8, class: input.(:user_ids) } %>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <%= f.submit incident.new_record? ? "Opret udrykning" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+    <%= link_to "Annuller", incident.new_record? ? incidents_path : incident, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
+  </div>
 <% end %>

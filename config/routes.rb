@@ -1,5 +1,8 @@
 Rails.application.routes.draw do
   resources :drills
+  get "scoretavle", to: "scoreboard#index", as: :scoreboard
+  get "statistik", to: "statistics#index", as: :statistics
+  get "loen", to: "paychecks#show", as: :paycheck
   resource :session
   resources :passwords, param: :token
 

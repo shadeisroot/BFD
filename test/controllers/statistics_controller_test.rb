@@ -2,7 +2,13 @@ require "test_helper"
 
 class StatisticsControllerTest < ActionDispatch::IntegrationTest
   test "should get index" do
-    get statistics_index_url
+    sign_in_as(users(:one))
+    get statistics_url
     assert_response :success
+  end
+
+  test "should require login" do
+    get statistics_url
+    assert_redirected_to new_session_url
   end
 end

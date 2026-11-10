@@ -12,6 +12,7 @@
     <%= link_to "Forside", root_path, class: [nav_link, controller_name == "home" ? nav_active : nav_idle] %>
     <%= link_to "Mandskab", users_path, class: [nav_link, controller_name == "users" ? nav_active : nav_idle] %>
     <%= link_to "Udrykninger", incidents_path, class: [nav_link, controller_name == "incidents" ? nav_active : nav_idle] %>
+    <%= link_to "Øvelser", drills_path, class: [nav_link, controller_name == "drills" ? nav_active : nav_idle] %>
     <%= link_to "Løndata", paycheck_path, class: [nav_link, controller_name == "paychecks" ? nav_active : nav_idle] %>
     <%= link_to "Statistik", statistics_path, class: [nav_link, controller_name == "statistics" ? nav_active : nav_idle] %>
     <%= link_to "Scoretavle", scoreboard_path, class: [nav_link, controller_name == "scoreboard" ? nav_active : nav_idle] %>

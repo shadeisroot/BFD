@@ -10,9 +10,36 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_06_115130) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_10_113008) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "drill_participations", force: :cascade do |t|
+    t.bigint "drill_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["drill_id"], name: "index_drill_participations_on_drill_id"
+    t.index ["user_id"], name: "index_drill_participations_on_user_id"
+  end
+
+  create_table "drills", force: :cascade do |t|
+    t.string "title", limit: 100, null: false
+    t.text "description"
+    t.datetime "held_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "incident_participations", force: :cascade do |t|
+    t.bigint "incident_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["incident_id", "user_id"], name: "index_incident_participations_on_incident_id_and_user_id", unique: true
+    t.index ["incident_id"], name: "index_incident_participations_on_incident_id"
+    t.index ["user_id"], name: "index_incident_participations_on_user_id"
+  end
 
   create_table "incidents", force: :cascade do |t|
     t.string "incident_number"
@@ -25,16 +52,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_06_115130) do
     t.datetime "updated_at", null: false
     t.index ["incident_number"], name: "index_incidents_on_incident_number", unique: true
     t.check_constraint "compensation >= 0", name: "compensation_non_negative"
-  end
-
-  create_table "participations", force: :cascade do |t|
-    t.bigint "incident_id", null: false
-    t.bigint "user_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["incident_id", "user_id"], name: "index_participations_on_incident_id_and_user_id", unique: true
-    t.index ["incident_id"], name: "index_participations_on_incident_id"
-    t.index ["user_id"], name: "index_participations_on_user_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -61,7 +78,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_06_115130) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
-  add_foreign_key "participations", "incidents"
-  add_foreign_key "participations", "users"
+  add_foreign_key "drill_participations", "drills"
+  add_foreign_key "drill_participations", "users"
+  add_foreign_key "incident_participations", "incidents"
+  add_foreign_key "incident_participations", "users"
   add_foreign_key "sessions", "users"
 end

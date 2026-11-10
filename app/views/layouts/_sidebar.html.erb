@@ -14,6 +14,8 @@
     <%= link_to "Udrykninger", incidents_path, class: [nav_link, controller_name == "incidents" ? nav_active : nav_idle] %>
     <%= link_to "Løndata", paycheck_path, class: [nav_link, controller_name == "paychecks" ? nav_active : nav_idle] %>
     <%= link_to "Statistik", statistics_path, class: [nav_link, controller_name == "statistics" ? nav_active : nav_idle] %>
+    <%= link_to "Scoretavle", scoreboard_path, class: [nav_link, controller_name == "scoreboard" ? nav_active : nav_idle] %>
+
   </nav>
 
   <%= button_to "Log ud", session_path, method: :delete, form_class: "md:mt-auto", class: [nav_link, nav_idle, "w-full text-left cursor-pointer"] %>

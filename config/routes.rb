@@ -1,4 +1,5 @@
 Rails.application.routes.draw do
+  get "loen", to: "paychecks#show", as: :paycheck
   resource :session
   resources :passwords, param: :token
 

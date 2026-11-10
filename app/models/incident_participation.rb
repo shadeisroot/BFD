@@ -1,4 +1,4 @@
-class Participation < ApplicationRecord
+class IncidentParticipation < ApplicationRecord
   belongs_to :incident
   belongs_to :user
 

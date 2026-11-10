@@ -51,4 +51,22 @@ if Rails.env.development?
       user.crew_number = (100 + i * 3).to_s
     end
   end
+
+  # Dummy incidents. compensation is hours.
+  [
+    [ "151", [ 2026, 11, 6, 8, 12 ], "Automatisk brandalarm, 2. sal. Fejlalarm fra røgdetektor.", "Papirfabrikken 20, 8600 Silkeborg", 1, "26-118734", %w[ahmad.rahimi line.bach] ],
+    [ "150", [ 2026, 11, 5, 22, 41 ], "Brand i køkken, lejlighed 1. sal. Røg i opgang, ingen tilskadekomne.", "Vestergade 14, 8600 Silkeborg", 3, "26-118702", %w[mette.sorensen jonas.pedersen kasper.lund] ],
+    [ "149", [ 2026, 11, 4, 16, 5 ], "Trafikuheld med to personbiler. Afspærring og opsamling af olie.", "Viborgvej ved afkørsel 9", 2, "26-118655", %w[soren.madsen camilla.jensen] ],
+    [ "148", [ 2026, 11, 2, 3, 27 ], "Brand i halmstak ved landbrug.", "Skovvej 41, 8653 Them", 4, nil, %w[mette.sorensen rasmus.olsen mikkel.bertelsen julie.mortensen] ],
+    [ "147", [ 2026, 11, 1, 11, 50 ], nil, "Søndergade 3, 8600 Silkeborg", 1, "26-118590", [] ]
+  ].each do |number, occurred_at, description, address, hours, vejle_number, participants|
+    Incident.find_or_create_by!(incident_number: number) do |incident|
+      incident.occurred_at = Time.zone.local(*occurred_at)
+      incident.incident_description = description
+      incident.address = address
+      incident.compensation = hours
+      incident.vejle_incident_number = vejle_number
+      incident.users = User.where(email: participants.map { |name| "#{name}@example.dk" })
+    end
+  end
 end

@@ -1,6 +1,6 @@
 class IncidentsController < ApplicationController
   def index
-    @incidents = Incident.all
+    @incidents = Incident.order(Incident.arel_table[:occurred_at].desc.nulls_last, id: :desc)
   end
 
   def show

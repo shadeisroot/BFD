@@ -46,15 +46,69 @@
     </div>
   </section>
 
-  <section class="<%= section %>">
-    <div>
-      <h2 class="<%= heading %>">Deltagere</h2>
-      <p class="mt-1 text-slate-500">Hold Cmd eller Ctrl nede for at vælge flere.</p>
+  <% crew = User.order(:name).group_by { |user| user.team_number.presence } %>
+  <% teams = crew.keys.compact.sort_by(&:to_i) + (crew.key?(nil) ? [ nil ] : []) %>
+  <% team_colors = { "1" => "bg-red-100 text-red-700", "2" => "bg-sky-100 text-sky-700", "3" => "bg-emerald-100 text-emerald-700" } %>
+  <% team_dots = { "1" => "bg-red-700", "2" => "bg-sky-700", "3" => "bg-emerald-700" } %>
+  <% selected_ids = incident.user_ids %>
+
+  <section class="<%= section %>" data-controller="participants">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="<%= heading %>">Deltagere</h2>
+        <p class="mt-1 text-slate-500">Tryk på en person for at vælge eller fravælge.</p>
+      </div>
+      <span data-participants-target="count" class="rounded-full px-3 py-1 font-bold tabular-nums whitespace-nowrap"></span>
     </div>
-    <div class="flex flex-col gap-1.5">
-      <%= f.label :user_ids, "Mandskab", class: label %>
-      <%= f.collection_select :user_ids, User.order(:name), :id, :name, {}, { multiple: true, size: 8, class: input.(:user_ids) } %>
+
+    <div data-participants-target="selected" class="flex min-h-9 flex-wrap items-center gap-1.5" aria-live="polite"></div>
+
+    <label class="relative block">
+      <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 3.27 9.92l3.15 3.16a.75.75 0 1 0 1.06-1.06l-3.16-3.15A5.5 5.5 0 0 0 9 3.5ZM5 9a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></svg>
+      <input type="search" placeholder="Søg på navn, radionr eller mandskabsnr" autocomplete="off" aria-label="Søg i mandskab"
+             data-participants-target="search" data-action="input->participants#filter keydown.enter->participants#ignoreEnter"
+             class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3.5 text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10">
+    </label>
+
+    <%# The blank value lets you save with nobody selected. %>
+    <%= hidden_field_tag "#{f.object_name}[user_ids][]", "", id: nil %>
+
+    <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+      <% teams.each do |team| %>
+        <div class="flex min-w-0 flex-col gap-1.5" data-participants-target="team">
+          <div class="flex items-center justify-between gap-2 px-0.5 pb-0.5">
+            <span class="flex items-center gap-2 font-bold text-slate-900">
+              <span class="h-2.5 w-2.5 rounded-[3px] <%= team_dots.fetch(team, "bg-slate-400") %>"></span>
+              <%= team ? "Hold #{team}" : "Uden hold" %>
+            </span>
+            <button type="button" data-action="participants#toggleTeam" class="rounded-md px-1.5 py-0.5 text-[13px] font-semibold text-red-700 hover:bg-red-50 cursor-pointer">Vælg alle</button>
+          </div>
+
+          <% crew[team].each do |user| %>
+            <% initials = user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %>
+            <% color = team_colors.fetch(team, "bg-slate-100 text-slate-500") %>
+            <label data-participants-target="person" data-search="<%= [ user.name, user.radio_number, user.crew_number ].compact.join(" ").downcase %>"
+                   class="grid grid-cols-[1.25rem_2rem_minmax(0,1fr)] items-center gap-2.5 rounded-xl bg-white px-2.5 py-2 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 cursor-pointer select-none has-checked:bg-red-50 has-checked:ring-red-300 has-focus-visible:ring-2 has-focus-visible:ring-red-500">
+              <%= check_box_tag "#{f.object_name}[user_ids][]", user.id, selected_ids.include?(user.id),
+                    id: "incident_user_#{user.id}", class: "peer sr-only",
+                    data: { participants_target: "checkbox", action: "participants#update", name: user.name, initials: initials, color: color } %>
+              <span class="grid h-5 w-5 place-items-center rounded-md border-[1.5px] border-slate-300 bg-white text-transparent peer-checked:border-red-600 peer-checked:bg-red-600 peer-checked:text-white">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.58l7.3-7.3a1 1 0 0 1 1.4 0Z"/></svg>
+              </span>
+              <span class="grid h-8 w-8 place-items-center rounded-full text-[11px] font-bold <%= color %>"><%= initials %></span>
+              <span class="min-w-0">
+                <span class="block truncate font-semibold text-slate-900"><%= user.name %></span>
+                <span class="block text-xs tabular-nums text-slate-500">
+                  <%= user.radio_number.present? ? "Radio #{user.radio_number}" : "Intet radionr" %><%= " · Nr #{user.crew_number}" if user.crew_number.present? %>
+                </span>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      <% end %>
     </div>
+
+    <p data-participants-target="noHits" class="py-4 text-center text-slate-500" hidden>Ingen i mandskabet matcher søgningen.</p>
   </section>
 
   <div class="flex flex-wrap items-center gap-2">

@@ -12,13 +12,6 @@ module DrillsHelper
     "team" => "bg-amber-100 text-amber-700"
   }.freeze
 
-  # Team colors, the same as on the users pages.
-  TEAM_COLORS = {
-    "1" => "bg-red-100 text-red-700",
-    "2" => "bg-sky-100 text-sky-700",
-    "3" => "bg-emerald-100 text-emerald-700"
-  }.freeze
-
   def drill_type_classes(drill)
     DRILL_TYPE_COLORS.fetch(drill.drill_type, "bg-slate-100 text-slate-600")
   end
@@ -43,6 +36,6 @@ module DrillsHelper
   end
 
   def team_color_classes(user)
-    TEAM_COLORS.fetch(user.team_number.to_s, "bg-slate-100 text-slate-500")
+    team_color(user.team_number, :avatar) # from TeamsHelper
   end
 end

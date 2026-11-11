@@ -48,8 +48,6 @@
 
   <% crew = User.order(:name).group_by { |user| user.team_number.presence } %>
   <% teams = crew.keys.compact.sort_by(&:to_i) + (crew.key?(nil) ? [ nil ] : []) %>
-  <% team_colors = { "1" => "bg-red-100 text-red-700", "2" => "bg-sky-100 text-sky-700", "3" => "bg-emerald-100 text-emerald-700" } %>
-  <% team_dots = { "1" => "bg-red-700", "2" => "bg-sky-700", "3" => "bg-emerald-700" } %>
   <% selected_ids = incident.user_ids %>
 
   <section class="<%= section %>" data-controller="participants">
@@ -78,7 +76,7 @@
         <div class="flex min-w-0 flex-col gap-1.5" data-participants-target="team">
           <div class="flex items-center justify-between gap-2 px-0.5 pb-0.5">
             <span class="flex items-center gap-2 font-bold text-slate-900">
-              <span class="h-2.5 w-2.5 rounded-[3px] <%= team_dots.fetch(team, "bg-slate-400") %>"></span>
+              <span class="h-2.5 w-2.5 rounded-[3px] <%= team_color(team, :dot) %>"></span>
               <%= team ? "Hold #{team}" : "Uden hold" %>
             </span>
             <button type="button" data-action="participants#toggleTeam" class="rounded-md px-1.5 py-0.5 text-[13px] font-semibold text-red-700 hover:bg-red-50 cursor-pointer">Vælg alle</button>
@@ -86,7 +84,7 @@
 
           <% crew[team].each do |user| %>
             <% initials = user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %>
-            <% color = team_colors.fetch(team, "bg-slate-100 text-slate-500") %>
+            <% color = team_color(team, :avatar) %>
             <label data-participants-target="person" data-search="<%= [ user.name, user.radio_number, user.crew_number ].compact.join(" ").downcase %>"
                    class="grid grid-cols-[1.25rem_2rem_minmax(0,1fr)] items-center gap-2.5 rounded-xl bg-white px-2.5 py-2 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 cursor-pointer select-none has-checked:bg-red-50 has-checked:ring-red-300 has-focus-visible:ring-2 has-focus-visible:ring-red-500">
               <%= check_box_tag "#{f.object_name}[user_ids][]", user.id, selected_ids.include?(user.id),

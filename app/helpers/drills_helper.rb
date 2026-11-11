@@ -1,5 +1,7 @@
 module DrillsHelper
   DANISH_MONTHS = %w[jan feb mar apr maj jun jul aug sep okt nov dec].freeze
+  DANISH_MONTH_NAMES = %w[januar februar marts april maj juni juli august september oktober november december].freeze
+  DANISH_DAY_NAMES = %w[Søndag Mandag Tirsdag Onsdag Torsdag Fredag Lørdag].freeze # wday 0 is Sunday
 
   # Tailwind colors for each drill type label.
   DRILL_TYPE_COLORS = {
@@ -24,6 +26,11 @@ module DrillsHelper
   # "nov" for November. Rails prints English month names, so we keep our own list.
   def danish_month(time)
     DANISH_MONTHS[time.month - 1]
+  end
+
+  # "Tirsdag 17. november 2026"
+  def danish_long_date(time)
+    "#{DANISH_DAY_NAMES[time.wday]} #{time.day}. #{DANISH_MONTH_NAMES[time.month - 1]} #{time.year}"
   end
 
   # "18:30–21:00", or just "18:30" when there is no end time.

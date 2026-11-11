@@ -1,0 +1,17 @@
+<%# The sign-up card on an upcoming drill's page. %>
+<section class="flex flex-col gap-3 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5">
+  <% if my_signup %>
+    <span class="text-base font-bold text-slate-900">Du er tilmeldt</span>
+    <p class="text-slate-500">Kan du ikke alligevel, så afmeld dig, så lederen ved det.</p>
+    <%= button_to "Tilmeldt ✓", drill_signup_path(drill), method: :delete, title: "Tryk for at afmelde dig", form_class: "self-start",
+          class: "min-w-[7.5rem] rounded-full bg-green-100 px-4 py-2 font-semibold text-green-700 hover:bg-green-200 cursor-pointer" %>
+  <% elsif drill.open_to?(Current.user) %>
+    <span class="text-base font-bold text-slate-900">Du er ikke tilmeldt</span>
+    <p class="text-slate-500">Tilmeld dig, så lederen ved hvor mange der kommer.</p>
+    <%= button_to "Tilmeld", drill_signup_path(drill), form_class: "self-start",
+          class: "min-w-[7.5rem] rounded-full bg-white px-4 py-2 font-semibold text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50 cursor-pointer" %>
+  <% else %>
+    <span class="text-base font-bold text-slate-900">Kun for Hold <%= drill.team_number %></span>
+    <p class="text-slate-500">Øvelsen er kun for Hold <%= drill.team_number %>.</p>
+  <% end %>
+</section>

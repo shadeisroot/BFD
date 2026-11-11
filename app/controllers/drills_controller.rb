@@ -18,6 +18,9 @@ class DrillsController < ApplicationController
 
   # GET /drills/1 or /drills/1.json
   def show
+    # Everyone signed up, sorted by name, with their user loaded in the same query.
+    @participations = @drill.drill_participations.includes(:user).sort_by { |p| p.user.name }
+    @my_signup = @participations.find { |p| p.user_id == Current.user.id }
   end
 
   # GET /drills/new

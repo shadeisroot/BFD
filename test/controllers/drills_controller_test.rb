@@ -48,6 +48,21 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "upcoming drill page shows sign-up and who is signed up" do
+    get drill_url(@drill)
+    assert_select "h2", "Tilmeldte"
+    assert_select "button", "Tilmeldt ✓" # users(:one) is signed up in the fixtures
+  end
+
+  test "past drill page shows attendance read-only" do
+    drill_participations(:two).update!(attended: true)
+    get drill_url(drills(:two))
+    assert_response :success
+    assert_select "h2", "Fremmøde"
+    assert_select "span", "Mødte op"
+    assert_select "input[type=checkbox]", count: 0
+  end
+
   test "should get edit" do
     get edit_drill_url(@drill)
     assert_response :success

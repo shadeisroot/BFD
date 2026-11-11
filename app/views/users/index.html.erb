@@ -14,9 +14,11 @@
       <h1 class="text-2xl font-bold text-slate-900">Mandskab</h1>
       <p class="text-slate-500"><%= @users.size %> <%= @users.size == 1 ? "bruger" : "brugere" %></p>
     </div>
-    <%= link_to new_user_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
-      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
-      Ny bruger
+    <% if Current.user.admin? %>
+      <%= link_to new_user_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
+        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
+        Ny bruger
+      <% end %>
     <% end %>
   </div>
 
@@ -58,8 +60,10 @@
         </div>
 
         <div class="flex gap-1 md:justify-end">
-          <%= link_to "Rediger", edit_user_path(user), class: "rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100" %>
-          <%= button_to "Slet", user, method: :delete, class: "rounded-full px-3 py-1.5 font-medium text-red-600 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
+          <% if Current.user.admin? %>
+            <%= link_to "Rediger", edit_user_path(user), class: "rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100" %>
+            <%= button_to "Slet", user, method: :delete, class: "rounded-full px-3 py-1.5 font-medium text-red-600 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
+          <% end %>
         </div>
       </div>
     <% end %>

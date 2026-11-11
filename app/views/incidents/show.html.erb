@@ -18,10 +18,12 @@
       <p class="text-slate-500">Udryknings nr</p>
       <h1 class="text-3xl font-bold tabular-nums text-slate-900"><%= @incident.incident_number.presence || "—" %></h1>
     </div>
-    <div class="flex gap-2">
-      <%= link_to "Rediger", edit_incident_path(@incident), class: "rounded-full bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700" %>
-      <%= button_to "Slet", @incident, method: :delete, class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
-    </div>
+    <% if Current.user.can_manage_incidents_and_drills? %>
+      <div class="flex gap-2">
+        <%= link_to "Rediger", edit_incident_path(@incident), class: "rounded-full bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700" %>
+        <%= button_to "Slet", @incident, method: :delete, class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
+      </div>
+    <% end %>
   </div>
 
   <dl class="rounded-2xl bg-white px-6 py-3 shadow-sm ring-1 ring-slate-900/5 divide-y divide-slate-100">

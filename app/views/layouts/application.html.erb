@@ -31,7 +31,11 @@
     <% if authenticated? %>
       <div class="min-h-screen md:grid md:grid-cols-[240px_minmax(0,1fr)]">
         <%= render "layouts/sidebar" %>
-        <main class="min-w-0 px-5 py-8 flex">
+        <main class="min-w-0 px-5 py-8 flex flex-col gap-5">
+          <%# Red messages, e.g. "Det har du ikke adgang til.", are shown here on every page. %>
+          <% if alert.present? %>
+            <p class="self-start rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700 ring-1 ring-inset ring-red-600/15" id="alert"><%= alert %></p>
+          <% end %>
           <%= yield %>
         </main>
       </div>

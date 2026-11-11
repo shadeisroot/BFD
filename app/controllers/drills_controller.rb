@@ -1,4 +1,6 @@
 class DrillsController < ApplicationController
+  # Everyone can see drills (and sign up, in DrillSignupsController). Only team leaders and admins can create, edit and delete them.
+  before_action :require_leader_or_admin, except: %i[ index show ]
   before_action :set_drill, only: %i[ show edit update destroy ]
 
   # GET /drills or /drills.json

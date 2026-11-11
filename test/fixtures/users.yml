@@ -10,6 +10,7 @@ one:
   radio_number: MyString
   team_number: MyString
   crew_number: MyString
+  role: admin # Alice can do everything. Bob (below) is a normal member.
 
 two:
   password_digest: $2a$12$CJWY/PiBUUsTo2JR7EMM4.i6NI0fr5LcKj0H363XqM4CqI8ZNhPDq # Generated with BCrypt::Password.create("secret")

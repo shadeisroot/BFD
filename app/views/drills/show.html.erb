@@ -14,9 +14,6 @@
   <% if notice.present? %>
     <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
   <% end %>
-  <% if alert.present? %>
-    <p class="self-start rounded-xl bg-red-50 px-3.5 py-2.5 font-medium text-red-700 ring-1 ring-inset ring-red-600/15" id="alert"><%= alert %></p>
-  <% end %>
 
   <%# Header: date, type, title and the buttons %>
   <section class="<%= card %> grid grid-cols-[4.5rem_minmax(0,1fr)] md:grid-cols-[4.5rem_minmax(0,1fr)_auto] items-start gap-x-5 gap-y-4 p-6">
@@ -33,10 +30,12 @@
       <p class="text-slate-500 tabular-nums"><%= danish_long_date(@drill.held_at) %> · <%= drill_time_span(@drill) %></p>
     </div>
 
-    <div class="col-span-2 md:col-span-1 flex gap-2">
-      <%= link_to "Rediger", edit_drill_path(@drill), class: "rounded-full bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700" %>
-      <%= button_to "Slet", @drill, method: :delete, class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
-    </div>
+    <% if Current.user.can_manage_incidents_and_drills? %>
+      <div class="col-span-2 md:col-span-1 flex gap-2">
+        <%= link_to "Rediger", edit_drill_path(@drill), class: "rounded-full bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700" %>
+        <%= button_to "Slet", @drill, method: :delete, class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
+      </div>
+    <% end %>
   </section>
 
   <div class="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">

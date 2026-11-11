@@ -8,18 +8,17 @@
   <% if notice.present? %>
     <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
   <% end %>
-  <% if alert.present? %>
-    <p class="self-start rounded-xl bg-red-50 px-3.5 py-2.5 font-medium text-red-700 ring-1 ring-inset ring-red-600/15" id="alert"><%= alert %></p>
-  <% end %>
 
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <h1 class="text-2xl font-bold text-slate-900">Øvelser</h1>
       <p class="text-slate-500">Tryk "Tilmeld" for at melde dig på en øvelse.</p>
     </div>
-    <%= link_to new_drill_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
-      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
-      Ny øvelse
+    <% if Current.user.can_manage_incidents_and_drills? %>
+      <%= link_to new_drill_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
+        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
+        Ny øvelse
+      <% end %>
     <% end %>
   </div>
 

@@ -69,4 +69,28 @@ if Rails.env.development?
       incident.users = User.where(email: participants.map { |name| "#{name}@example.dk" })
     end
   end
+
+  # Dummy drills: title, type, start, hours long, place, leader, team, signed up.
+  # On drills that are over, everyone signed up is marked as attended.
+  [
+    [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil, %w[mette.sorensen jonas.pedersen ahmad.rahimi soren.madsen line.bach kasper.lund] ],
+    [ "Førstehjælp og hjertestarter", "first_aid", [ 2026, 11, 24, 18, 0 ], 2.5, "Mødelokalet, stationen", "camilla.jensen", nil, %w[camilla.jensen line.bach julie.mortensen] ],
+    [ "Frigørelse ved trafikuheld", "extrication", [ 2026, 12, 3, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen", nil, %w[soren.madsen kasper.lund rasmus.olsen mikkel.bertelsen] ],
+    [ "Holdøvelse, Hold 1", "team", [ 2026, 12, 8, 19, 0 ], 2.5, "Stationen", nil, "1", %w[mette.sorensen jonas.pedersen kasper.lund emil.rasmussen] ],
+    [ "Pumpe og vandforsyning", "water", [ 2026, 11, 3, 18, 30 ], 2.5, "Silkeborg Langsø, ved roklubben", "rasmus.olsen", nil, %w[rasmus.olsen mette.sorensen line.bach ahmad.rahimi] ],
+    [ "Røgdykning, bevidstløs person", "smoke_diving", [ 2026, 10, 20, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil, %w[mette.sorensen jonas.pedersen camilla.jensen] ],
+    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen", nil, %w[soren.madsen kasper.lund julie.mortensen mikkel.bertelsen] ]
+  ].each do |title, type, start, hours, place, leader, team, signed_up|
+    held_at = Time.zone.local(*start)
+    Drill.find_or_create_by!(title: title, held_at: held_at) do |drill|
+      drill.drill_type = type
+      drill.ends_at = held_at + hours.hours
+      drill.location = place
+      drill.leader = User.find_by(email: "#{leader}@example.dk") if leader
+      drill.team_number = team
+      User.where(email: signed_up.map { |name| "#{name}@example.dk" }).each do |user|
+        drill.drill_participations.build(user: user, attended: held_at < Time.current)
+      end
+    end
+  end
 end

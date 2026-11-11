@@ -3,7 +3,17 @@ class DrillsController < ApplicationController
 
   # GET /drills or /drills.json
   def index
-    @drills = Drill.all
+    # Which tab is open: ?vis=afholdte shows past drills, anything else shows upcoming.
+    @tab = params[:vis] == "afholdte" ? "afholdte" : "kommende"
+    @upcoming_count = Drill.upcoming.count
+    @past_count = Drill.past.count
+
+    drills = @tab == "afholdte" ? Drill.past : Drill.upcoming
+    # includes loads leaders and participants in a few queries instead of one per drill.
+    @drills = drills.includes(:leader, drill_participations: :user)
+
+    # The logged-in user's own sign-ups on these drills, looked up by drill id.
+    @my_signups = Current.user.drill_participations.where(drill: @drills).index_by(&:drill_id)
   end
 
   # GET /drills/1 or /drills/1.json
@@ -25,7 +35,7 @@ class DrillsController < ApplicationController
 
     respond_to do |format|
       if @drill.save
-        format.html { redirect_to @drill, notice: "Drill was successfully created." }
+        format.html { redirect_to drills_path, notice: "Øvelsen er oprettet." }
         format.json { render :show, status: :created, location: @drill }
       else
         format.html { render :new, status: :unprocessable_content }
@@ -38,7 +48,7 @@ class DrillsController < ApplicationController
   def update
     respond_to do |format|
       if @drill.update(drill_params)
-        format.html { redirect_to @drill, notice: "Drill was successfully updated.", status: :see_other }
+        format.html { redirect_to drills_path, notice: "Øvelsen er gemt.", status: :see_other }
         format.json { render :show, status: :ok, location: @drill }
       else
         format.html { render :edit, status: :unprocessable_content }
@@ -52,7 +62,7 @@ class DrillsController < ApplicationController
     @drill.destroy!
 
     respond_to do |format|
-      format.html { redirect_to drills_path, notice: "Drill was successfully destroyed.", status: :see_other }
+      format.html { redirect_to drills_path, notice: "Øvelsen er slettet.", status: :see_other }
       format.json { head :no_content }
     end
   end
@@ -65,6 +75,6 @@ class DrillsController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def drill_params
-      params.expect(drill: [ :title, :description, :held_at ])
+      params.expect(drill: [ :title, :drill_type, :held_at, :end_time, :location, :leader_id, :team_number, :description ])
     end
 end

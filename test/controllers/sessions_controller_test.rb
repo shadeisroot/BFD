@@ -20,6 +20,17 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to new_session_path
     assert_nil cookies[:session_id]
+
+    follow_redirect!
+    assert_select "#alert", "Forkert email eller adgangskode. Prøv igen."
+    assert_select "input[type=password].border-red-400" # the password field is marked red
+  end
+
+  test "login page is in Danish and has the show-password button" do
+    get new_session_path
+    assert_select "h1", "Log ind"
+    assert_select "a[href=?]", new_password_path, text: "Glemt adgangskode?"
+    assert_select "[data-controller=password-visibility] button", "Vis"
   end
 
   test "destroy" do

@@ -1,11 +1,17 @@
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+# ERB works in fixtures, so the dates are always relative to when the tests run.
 
 one:
-  title: MyString
-  description: MyText
-  held_at: 2026-11-10 11:26:09
+  title: Røgdykning i lejlighed
+  drill_type: smoke_diving
+  held_at: <%= 5.days.from_now.change(hour: 18, min: 30).to_fs(:db) %>
+  ends_at: <%= 5.days.from_now.change(hour: 21, min: 0).to_fs(:db) %>
+  location: Stationen
+  leader: one
 
 two:
-  title: MyString
-  description: MyText
-  held_at: 2026-11-10 11:26:09
+  title: Pumpe og vandforsyning
+  drill_type: water
+  held_at: <%= 10.days.ago.change(hour: 18, min: 30).to_fs(:db) %>
+  ends_at: <%= 10.days.ago.change(hour: 21, min: 0).to_fs(:db) %>
+  location: Silkeborg Langsø

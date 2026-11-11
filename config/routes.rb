@@ -1,5 +1,8 @@
 Rails.application.routes.draw do
-  resources :drills
+  resources :drills do
+    # POST /drills/:drill_id/signup signs you up, DELETE removes you again.
+    resource :signup, only: %i[ create destroy ], controller: "drill_signups"
+  end
   get "scoretavle", to: "scoreboard#index", as: :scoreboard
   get "statistik", to: "statistics#index", as: :statistics
   get "loen", to: "paychecks#show", as: :paycheck

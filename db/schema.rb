@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_10_113008) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_102039) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -19,6 +19,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_113008) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "attended", default: false, null: false
+    t.index ["drill_id", "user_id"], name: "index_drill_participations_on_drill_id_and_user_id", unique: true
     t.index ["drill_id"], name: "index_drill_participations_on_drill_id"
     t.index ["user_id"], name: "index_drill_participations_on_user_id"
   end
@@ -29,6 +31,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_113008) do
     t.datetime "held_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "drill_type", limit: 30
+    t.datetime "ends_at"
+    t.string "location", limit: 200
+    t.string "team_number"
+    t.bigint "leader_id"
+    t.index ["leader_id"], name: "index_drills_on_leader_id"
   end
 
   create_table "incident_participations", force: :cascade do |t|
@@ -80,6 +88,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_113008) do
 
   add_foreign_key "drill_participations", "drills"
   add_foreign_key "drill_participations", "users"
+  add_foreign_key "drills", "users", column: "leader_id"
   add_foreign_key "incident_participations", "incidents"
   add_foreign_key "incident_participations", "users"
   add_foreign_key "sessions", "users"

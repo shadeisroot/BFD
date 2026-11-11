@@ -1,4 +1,7 @@
 ENV["RAILS_ENV"] ||= "test"
+# From 50 tests Rails runs them in parallel processes. On macOS the PostgreSQL driver
+# freezes in those processes unless GSS encryption is turned off.
+ENV["PGGSSENCMODE"] ||= "disable"
 require_relative "../config/environment"
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"

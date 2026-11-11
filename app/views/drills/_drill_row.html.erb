@@ -1,0 +1,70 @@
+<%# One drill in the list. next_up marks the first upcoming drill in red. %>
+<% participants = drill.drill_participations.map(&:user) %>
+<% icon = "h-3.5 w-3.5 flex-none text-slate-400" %>
+
+<article id="<%= dom_id drill %>"
+         class="grid grid-cols-[3.5rem_minmax(0,1fr)] md:grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 rounded-2xl bg-white px-4 py-3.5 shadow-sm ring-1 <%= next_up ? "ring-red-200 shadow-[inset_3px_0_0_var(--color-red-600)]" : "ring-slate-900/5" %>">
+
+  <span class="self-start rounded-xl py-1.5 text-center leading-tight <%= next_up ? "bg-red-600 text-white" : "bg-slate-100" %>">
+    <b class="block text-xl tabular-nums <%= next_up ? "text-white" : "text-slate-900" %>"><%= drill.held_at.strftime("%d") %></b>
+    <span class="text-[11px] font-bold uppercase tracking-wider <%= next_up ? "text-white" : "text-slate-500" %>"><%= danish_month(drill.held_at) %></span>
+  </span>
+
+  <div class="flex min-w-0 flex-col gap-1">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <%= link_to drill.title, drill, class: "text-[15px] font-bold text-slate-900 hover:text-red-600" %>
+      <% if drill.type_name %>
+        <span class="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold <%= drill_type_classes(drill) %>"><%= drill.type_name %></span>
+      <% end %>
+    </div>
+    <div class="flex flex-wrap gap-x-3.5 gap-y-0.5 text-slate-500 tabular-nums">
+      <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <svg class="<%= icon %>" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .2.08.39.22.53l3 3a.75.75 0 1 0 1.06-1.06l-2.78-2.78V5Z"/></svg>
+        <%= drill_time_span(drill) %>
+      </span>
+      <% if drill.location.present? %>
+        <span class="inline-flex items-center gap-1.5">
+          <svg class="<%= icon %>" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18s6-5.33 6-10A6 6 0 0 0 4 8c0 4.67 6 10 6 10Zm0-7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
+          <%= drill.location %>
+        </span>
+      <% end %>
+      <% if drill.team_number.present? %>
+        <span class="whitespace-nowrap">Kun Hold <%= drill.team_number %></span>
+      <% elsif drill.leader %>
+        <span class="whitespace-nowrap">Leder: <%= drill.leader.name %></span>
+      <% end %>
+      <% unless drill.upcoming? %>
+        <span class="whitespace-nowrap"><%= drill.drill_participations.select(&:attended?).size %> mødte op</span>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="col-start-2 md:col-start-auto flex flex-wrap items-center gap-3 md:justify-end">
+    <% if drill.upcoming? %>
+      <% if participants.any? %>
+        <span class="flex items-center" title="<%= participants.map(&:name).join(", ") %>">
+          <% participants.first(4).each_with_index do |user, i| %>
+            <span class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold ring-2 ring-white <%= "-ml-1.5" unless i.zero? %> <%= team_color_classes(user) %>"><%= user_initials(user) %></span>
+          <% end %>
+        </span>
+      <% end %>
+      <span class="whitespace-nowrap text-[13px] text-slate-500 tabular-nums"><%= participants.size %> tilmeldt</span>
+
+      <% if my_signup %>
+        <%= button_to "Tilmeldt ✓", drill_signup_path(drill), method: :delete, title: "Tryk for at afmelde dig",
+              class: "min-w-[7.5rem] whitespace-nowrap rounded-full bg-green-100 px-3.5 py-1.5 font-semibold text-green-700 hover:bg-green-200 cursor-pointer" %>
+      <% elsif drill.open_to?(Current.user) %>
+        <%= button_to "Tilmeld", drill_signup_path(drill),
+              class: "min-w-[7.5rem] whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 font-semibold text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50 cursor-pointer" %>
+      <% else %>
+        <span class="whitespace-nowrap rounded-full bg-slate-100 px-3 py-1 text-[13px] font-semibold text-slate-500">Ikke dit hold</span>
+      <% end %>
+    <% else %>
+      <% if my_signup&.attended? %>
+        <span class="whitespace-nowrap rounded-full bg-green-100 px-2.5 py-1 text-[13px] font-semibold text-green-700">Du var med</span>
+      <% else %>
+        <span class="whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-[13px] font-semibold text-slate-500">Ikke med</span>
+      <% end %>
+    <% end %>
+  </div>
+</article>

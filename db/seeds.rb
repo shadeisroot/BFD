@@ -10,10 +10,12 @@
 
 # Dev-only admin login (never created in production)
 if Rails.env.development?
-  User.find_or_create_by!(email: "admin@admin.dk") do |user|
+  admin = User.find_or_create_by!(email: "admin@admin.dk") do |user|
     user.name = "Admin"
     user.password = "admin"
   end
+  # Set outside the block too, so an admin user that already exists also becomes admin.
+  admin.admin! unless admin.admin?
 
   # Dummy crew so the pages have something to show. All made up.
   crew = [
@@ -50,6 +52,11 @@ if Rails.env.development?
       user.team_number = team
       user.crew_number = (100 + i * 3).to_s
     end
+  end
+
+  # One team leader per team. Everyone else stays a member (the default).
+  %w[mette.sorensen line.bach soren.madsen rasmus.olsen].each do |name|
+    User.find_by!(email: "#{name}@example.dk").team_leader!
   end
 
   # Dummy incidents. compensation is hours.

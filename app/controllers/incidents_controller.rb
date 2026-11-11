@@ -1,4 +1,7 @@
 class IncidentsController < ApplicationController
+  # Everyone can see incidents. Only team leaders and admins can create, edit and delete them.
+  before_action :require_leader_or_admin, except: %i[ index show ]
+
   def index
     @incidents = Incident.order(Incident.arel_table[:occurred_at].desc.nulls_last, id: :desc)
   end

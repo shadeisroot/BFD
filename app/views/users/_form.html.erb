@@ -62,6 +62,23 @@
 
   <section class="<%= section %>">
     <div>
+      <h2 class="<%= heading %>">Adgang</h2>
+      <p class="mt-1 text-slate-500">Medlem kan se alt og tilmelde sig øvelser. Holdleder kan også oprette og rette udrykninger og øvelser. Administrator kan alt, også oprette brugere.</p>
+    </div>
+    <div class="flex flex-col gap-1.5 sm:max-w-xs">
+      <%= form.label :role, "Rolle", class: label %>
+      <% if user == Current.user %>
+        <%# You can't change your own role, so an admin can't lock themselves out by mistake. %>
+        <p class="rounded-lg bg-slate-50 px-3.5 py-2.5 font-semibold text-slate-900 ring-1 ring-inset ring-slate-200"><%= user.role_name %></p>
+        <p class="text-slate-500">Du kan ikke ændre din egen rolle.</p>
+      <% else %>
+        <%= form.select :role, User::ROLE_NAMES.map { |key, name| [ name, key ] }, {}, { class: input.(:role) } %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="<%= section %>">
+    <div>
       <h2 class="<%= heading %>">Adgangskode</h2>
       <% unless user.new_record? %>
         <p class="mt-1 text-slate-500">Lad felterne stå tomme for at beholde den nuværende adgangskode.</p>

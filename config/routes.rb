@@ -6,6 +6,8 @@ Rails.application.routes.draw do
   get "scoretavle", to: "scoreboard#index", as: :scoreboard
   get "statistik", to: "statistics#index", as: :statistics
   get "loen", to: "paychecks#show", as: :paycheck
+  # Your own profile: GET /min-profil/edit shows the form, PATCH /min-profil saves it.
+  resource :profile, only: %i[ edit update ], path: "min-profil"
   resource :session
   resources :passwords, param: :token
 

@@ -1,4 +1,12 @@
 class User < ApplicationRecord
+  def self.ransackable_attributes(auth_object = nil)
+    %w[name]
+  end
+
+  def self.ransackable_associations(auth_object = nil)
+    []
+  end
+
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_many :incident_participations, dependent: :destroy

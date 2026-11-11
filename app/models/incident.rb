@@ -1,4 +1,12 @@
 class Incident < ApplicationRecord
+  def self.ransackable_attributes(auth_object = nil)
+    %w[incident_number incident_description address occurred_at compensation vejle_incident_number]
+  end
+
+  def self.ransackable_associations(auth_object = nil)
+    %w[users]
+  end
+
   has_many :incident_participations, dependent: :destroy
   has_many :users, through: :incident_participations
 

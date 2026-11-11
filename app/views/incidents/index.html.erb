@@ -14,21 +14,34 @@
       <p class="text-slate-500"><%= @incidents.size %> <%= @incidents.size == 1 ? "udrykning" : "udrykninger" %></p>
     </div>
     <%= link_to new_incident_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
-      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
+      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z" /></svg>
       Ny udrykning
     <% end %>
   </div>
 
+  <%= search_form_for @q, url: incidents_path, class: "flex items-center gap-2" do |f| %>
+      <%= f.search_field :incident_number_or_address_or_incident_description_or_users_name_cont,
+            placeholder: "Søg på nr, adresse, beskrivelse eller deltager...",
+            class: "w-full max-w-sm rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>
+    <%= f.submit "Søg", name: nil,
+          class: "rounded-full bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900 cursor-pointer" %>
+    <%= link_to "Ryd", incidents_path, class: "text-sm text-slate-500 hover:text-slate-800" %>
+  <% end %>
+
   <% if @incidents.empty? %>
     <div class="rounded-xl bg-white px-5 py-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-900/5">
-      Der er ingen udrykninger endnu. Tryk på "Ny udrykning" for at oprette den første.
+      <% if Incident.none? %>
+        Der er ingen udrykninger endnu. Tryk på "Ny udrykning" for at oprette den første.
+      <% else %>
+        Ingen udrykninger matcher din søgning.
+      <% end %>
     </div>
   <% else %>
     <div class="hidden md:grid <%= columns %> gap-x-4 px-5 text-xs font-semibold text-slate-500">
-      <div>Nr</div>
-      <div>Beskrivelse</div>
-      <div>Adresse</div>
-      <div class="text-right">Aflønning</div>
+      <div><%= sort_link(@q, :incident_number, "Nr") %></div>
+      <div><%= sort_link(@q, :incident_description, "Beskrivelse") %></div>
+      <div><%= sort_link(@q, :address, "Adresse") %></div>
+      <div class="text-right"><%= sort_link(@q, :compensation, "Aflønning") %></div>
       <div></div>
     </div>
 

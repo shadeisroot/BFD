@@ -1,4 +1,6 @@
 class UsersController < ApplicationController
+  # Everyone can see the crew. Only admins can create, edit and delete users.
+  before_action :require_admin, except: %i[ index show ]
   before_action :set_user, only: %i[ show edit update destroy ]
 
   # GET /users or /users.json
@@ -65,6 +67,9 @@ class UsersController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def user_params
-      params.expect(user: [ :password, :password_confirmation, :name, :address, :phone, :email, :date_of_birth, :radio_number, :team_number, :crew_number ])
+      permitted = params.expect(user: [ :password, :password_confirmation, :name, :address, :phone, :email, :date_of_birth, :radio_number, :team_number, :crew_number, :role ])
+      # Nobody can change their own role, even by sending it without the form.
+      permitted.delete(:role) if @user.present? && @user == Current.user
+      permitted
     end
 end

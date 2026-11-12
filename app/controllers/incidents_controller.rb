@@ -1,4 +1,7 @@
 class IncidentsController < ApplicationController
+  # Everyone can see incidents. Only team leaders and admins can create, edit and delete them.
+  before_action :require_leader_or_admin, except: %i[ index show ]
+
   def index
     @q = Incident.ransack(params[:q])
     @incidents = @q.result(distinct: true)

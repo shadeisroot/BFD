@@ -19,5 +19,12 @@
 
   </nav>
 
-  <%= button_to "Log ud", session_path, method: :delete, form_class: "md:mt-auto", class: [nav_link, nav_idle, "w-full text-left cursor-pointer"] %>
+  <%# Bottom of the sidebar: your own profile and log out. md:mt-auto pushes them to the bottom on desktop. %>
+  <div class="md:mt-auto flex md:flex-col flex-wrap gap-1.5">
+    <%= link_to edit_profile_path, class: [nav_link, "flex items-center gap-2.5", controller_name == "profiles" ? nav_active : nav_idle] do %>
+      <span class="grid h-6 w-6 flex-none place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600"><%= Current.user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %></span>
+      Min profil
+    <% end %>
+    <%= button_to "Log ud", session_path, method: :delete, class: [nav_link, nav_idle, "w-full text-left cursor-pointer"] %>
+  </div>
 </aside>

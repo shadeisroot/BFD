@@ -1,32 +1,95 @@
-<%= form_with(model: drill, class: "contents") do |form| %>
-  <% if drill.errors.any? %>
-    <div id="error_explanation" class="bg-red-50 text-red-500 px-3 py-2 font-medium rounded-md mt-3">
-      <h2><%= pluralize(drill.errors.count, "error") %> prohibited this drill from being saved:</h2>
+<% input = ->(*attrs) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+                           attrs.any? { |a| drill.errors[a].any? } ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+<% label = "font-semibold text-slate-900" %>
+<% field = "flex flex-col gap-1.5 min-w-0" %>
+<%# Colors for a chosen type button. Written out in full so Tailwind can find them. %>
+<% checked_colors = {
+     "smoke_diving" => "peer-checked:bg-red-100 peer-checked:text-red-700",
+     "extrication" => "peer-checked:bg-sky-100 peer-checked:text-sky-700",
+     "first_aid" => "peer-checked:bg-emerald-100 peer-checked:text-emerald-700",
+     "water" => "peer-checked:bg-indigo-100 peer-checked:text-indigo-700",
+     "team" => "peer-checked:bg-amber-100 peer-checked:text-amber-700"
+   } %>
 
-      <ul class="list-disc ml-6">
-        <% drill.errors.each do |error| %>
-          <li><%= error.full_message %></li>
+<%= form_with(model: drill, class: "flex flex-col gap-5 text-sm") do |f| %>
+  <% if drill.errors.any? %>
+    <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
+      <h2 class="font-semibold">Øvelsen kunne ikke gemmes:</h2>
+      <ul class="mt-1 list-disc pl-5">
+        <% drill.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
         <% end %>
       </ul>
     </div>
   <% end %>
 
-  <div class="my-5">
-    <%= form.label :title %>
-    <%= form.text_field :title, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": drill.errors[:title].none?, "border-red-400 focus:outline-red-600": drill.errors[:title].any?}] %>
-  </div>
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5">
+    <h2 class="text-base font-bold text-slate-900">Øvelse</h2>
 
-  <div class="my-5">
-    <%= form.label :description %>
-    <%= form.textarea :description, rows: 4, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": drill.errors[:description].none?, "border-red-400 focus:outline-red-600": drill.errors[:description].any?}] %>
-  </div>
+    <div class="grid gap-5 sm:grid-cols-3">
+      <div class="<%= field %> sm:col-span-3">
+        <%= f.label :title, "Titel", class: label %>
+        <%= f.text_field :title, maxlength: 100, placeholder: "Fx Røgdykning i lejlighed", class: input.(:title) %>
+      </div>
 
-  <div class="my-5">
-    <%= form.label :held_at %>
-    <%= form.datetime_field :held_at, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": drill.errors[:held_at].none?, "border-red-400 focus:outline-red-600": drill.errors[:held_at].any?}] %>
-  </div>
+      <%# Type: one button per type. They are radio buttons, so only one can be chosen. %>
+      <fieldset class="<%= field %> sm:col-span-3">
+        <legend class="<%= label %> mb-1.5">Type</legend>
+        <div class="flex flex-wrap gap-2">
+          <% Drill::TYPES.each do |key, name| %>
+            <label class="cursor-pointer">
+              <%# radio_button_tag instead of f.radio_button: Rails wraps f.* fields that have errors in an extra div, which would break peer-checked. %>
+              <%= radio_button_tag "drill[drill_type]", key, drill.drill_type == key, id: "drill_drill_type_#{key}", class: "peer sr-only" %>
+              <span class="inline-block rounded-full bg-white px-3.5 py-1.5 font-semibold text-slate-500 ring-1 ring-inset ring-slate-200 hover:text-slate-900 peer-checked:ring-2 peer-checked:ring-current peer-focus-visible:ring-2 peer-focus-visible:ring-red-500 <%= checked_colors[key] %>">
+                <%= name %>
+              </span>
+            </label>
+          <% end %>
+        </div>
+        <% if drill.errors[:drill_type].any? %>
+          <p class="text-red-700">Vælg en type.</p>
+        <% end %>
+      </fieldset>
 
-  <div class="inline">
-    <%= form.submit class: "w-full sm:w-auto rounded-md px-3.5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white inline-block font-medium cursor-pointer" %>
+      <div class="<%= field %> sm:col-span-2">
+        <%= f.label :held_at, "Start", class: label %>
+        <%= f.datetime_field :held_at, class: input.(:held_at) %>
+      </div>
+      <div class="<%= field %>">
+        <%= f.label :end_time, "Slut", class: label %>
+        <%= f.time_field :end_time, class: input.(:ends_at) %>
+      </div>
+
+      <div class="<%= field %> sm:col-span-2">
+        <%= f.label :location, "Sted", class: label %>
+        <%= f.text_field :location, maxlength: 200, list: "drill_locations", placeholder: "Fx Stationen", class: input.(:location) %>
+        <%# Suggestions: places already used on other drills. You can still type something new. %>
+        <datalist id="drill_locations">
+          <% Drill.where.not(location: [ nil, "" ]).distinct.order(:location).pluck(:location).each do |place| %>
+            <option value="<%= place %>"></option>
+          <% end %>
+        </datalist>
+      </div>
+      <div class="<%= field %>">
+        <%= f.label :leader_id, "Leder", class: label %>
+        <%= f.collection_select :leader_id, User.order(:name), :id, :name, { include_blank: "Ingen leder" }, { class: input.(:leader) } %>
+      </div>
+
+      <div class="<%= field %>">
+        <%= f.label :team_number, "Hvem kan deltage", class: label %>
+        <%= f.select :team_number, [ [ "Alle", "" ] ] + %w[1 2 3 4].map { |t| [ "Hold #{t}", t ] }, {}, { class: input.(:team_number) } %>
+      </div>
+      <div class="<%= field %> sm:col-span-2">
+        <%= f.label :description, class: label do %>
+          Beskrivelse <span class="font-medium text-slate-400">(valgfri)</span>
+        <% end %>
+        <%= f.textarea :description, rows: 3, maxlength: 2000, placeholder: "Fx medbring røgdykkerudstyr", class: input.(:description) %>
+      </div>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <%= f.submit drill.new_record? ? "Opret øvelse" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+    <%= link_to "Annuller", drills_path, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
   </div>
 <% end %>

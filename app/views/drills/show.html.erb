@@ -1,15 +1,56 @@
-<% content_for :title, "Showing drill" %>
+<% content_for :title, @drill.title %>
 
-<div class="md:w-2/3 w-full">
-  <% if notice.present? %>
-    <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-md inline-block" id="notice"><%= notice %></p>
+<% card = "rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5" %>
+<% row = "grid gap-1 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4 py-3" %>
+<% empty = tag.span("Ikke udfyldt", class: "font-medium text-slate-400") %>
+<% upcoming = @drill.upcoming? %>
+
+<div class="w-full flex flex-col gap-5 text-sm">
+  <%= link_to drills_path(vis: (upcoming ? nil : "afholdte")), class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
+    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
+    Øvelser
   <% end %>
 
-  <h1 class="font-bold text-4xl">Showing drill</h1>
+  <% if notice.present? %>
+    <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
+  <% end %>
 
-  <%= render @drill %>
+  <%# Header: date, type, title and the buttons %>
+  <section class="<%= card %> grid grid-cols-[4.5rem_minmax(0,1fr)] md:grid-cols-[4.5rem_minmax(0,1fr)_auto] items-start gap-x-5 gap-y-4 p-6">
+    <span class="rounded-2xl py-2 text-center leading-tight <%= upcoming ? "bg-red-600" : "bg-slate-100" %>">
+      <b class="block text-[26px] tabular-nums <%= upcoming ? "text-white" : "text-slate-900" %>"><%= @drill.held_at.strftime("%d") %></b>
+      <span class="text-xs font-bold uppercase tracking-wider <%= upcoming ? "text-white" : "text-slate-500" %>"><%= danish_month(@drill.held_at) %></span>
+    </span>
 
-  <%= link_to "Edit this drill", edit_drill_path(@drill), class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-  <%= link_to "Back to drills", drills_path, class: "w-full sm:w-auto text-center mt-2 sm:mt-0 sm:ml-2 rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-  <%= button_to "Destroy this drill", @drill, method: :delete, form_class: "sm:inline-block mt-2 sm:mt-0 sm:ml-2", class: "w-full rounded-md px-3.5 py-2.5 text-white bg-red-600 hover:bg-red-500 font-medium cursor-pointer", data: { turbo_confirm: "Are you sure?" } %>
+    <div class="flex min-w-0 flex-col gap-1.5">
+      <% if @drill.type_name %>
+        <span class="self-start whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold <%= drill_type_classes(@drill) %>"><%= @drill.type_name %></span>
+      <% end %>
+      <h1 class="text-2xl font-bold text-slate-900 text-balance"><%= @drill.title %></h1>
+      <p class="text-slate-500 tabular-nums"><%= danish_long_date(@drill.held_at) %> · <%= drill_time_span(@drill) %></p>
+    </div>
+
+    <% if Current.user.can_manage_incidents_and_drills? %>
+      <div class="col-span-2 md:col-span-1 flex gap-2">
+        <%= link_to "Rediger", edit_drill_path(@drill), class: "rounded-full bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700" %>
+        <%= button_to "Slet", @drill, method: :delete, class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
+      </div>
+    <% end %>
+  </section>
+
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
+    <%# Left: the facts %>
+    <dl class="<%= card %> px-6 py-3 divide-y divide-slate-100">
+      <div class="<%= row %>"><dt class="text-slate-500">Tid</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= drill_time_span(@drill) %></dd></div>
+      <div class="<%= row %>"><dt class="text-slate-500">Sted</dt><dd class="font-semibold text-slate-900"><%= @drill.location.presence || empty %></dd></div>
+      <div class="<%= row %>"><dt class="text-slate-500">Leder</dt><dd class="font-semibold text-slate-900"><%= @drill.leader ? link_to(@drill.leader.name, @drill.leader, class: "hover:text-red-600") : empty %></dd></div>
+      <div class="<%= row %>"><dt class="text-slate-500">Hvem kan deltage</dt><dd class="font-semibold text-slate-900"><%= @drill.team_number ? "Kun Hold #{@drill.team_number}" : "Alle" %></dd></div>
+      <div class="<%= row %>"><dt class="text-slate-500">Beskrivelse</dt><dd class="font-semibold text-slate-900 whitespace-pre-line"><%= @drill.description.presence || empty %></dd></div>
+    </dl>
+
+    <%# Right: who was there. Team leaders and admins can register it. %>
+    <div class="flex min-w-0 flex-col gap-5">
+      <%= render "attendance", drill: @drill, attendees: @attendees %>
+    </div>
+  </div>
 </div>

@@ -31,13 +31,34 @@
     <% if authenticated? %>
       <div class="min-h-screen md:grid md:grid-cols-[240px_minmax(0,1fr)]">
         <%= render "layouts/sidebar" %>
-        <main class="min-w-0 px-5 py-8 flex">
+        <main class="min-w-0 px-5 py-8 flex flex-col gap-5">
+          <%# Red messages, e.g. "Det har du ikke adgang til.", are shown here on every page. %>
+          <% if alert.present? %>
+            <p class="self-start rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700 ring-1 ring-inset ring-red-600/15" id="alert"><%= alert %></p>
+          <% end %>
           <%= yield %>
         </main>
       </div>
     <% else %>
-      <main class="container mx-auto mt-28 px-5 flex">
-        <%= yield %>
+      <%# Not logged in (log in, forgot password, new password): one card in the middle of the page. %>
+      <main class="min-h-screen grid place-items-center px-4 py-12 text-sm">
+        <div class="w-full max-w-[400px] flex flex-col gap-6">
+          <div class="flex items-center justify-center gap-3 text-xl font-bold text-slate-900">
+            <span class="grid h-12 w-12 place-items-center rounded-lg bg-red-600 text-sm font-extrabold text-white">BFC</span>
+            Intranet
+          </div>
+
+          <% if alert.present? %>
+            <p class="rounded-xl bg-red-50 px-3.5 py-2.5 font-medium text-red-700 ring-1 ring-inset ring-red-600/15" id="alert"><%= alert %></p>
+          <% end %>
+          <% if notice.present? %>
+            <p class="rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
+          <% end %>
+
+          <%= yield %>
+
+          <p class="text-center text-[12.5px] text-slate-400">Kun for mandskabet ved BFC. Har du ikke et login, så kontakt en administrator.</p>
+        </div>
       </main>
     <% end %>
   </body>

@@ -42,16 +42,6 @@ class DrillTest < ActiveSupport::TestCase
     assert_includes Drill.past, drills(:two)
   end
 
-  test "open_to only lets your own team join a team drill" do
-    user = users(:one)
-    user.team_number = "1"
-    drill = drills(:one)
-    drill.team_number = "2"
-    assert_not drill.open_to?(user)
-    drill.team_number = "1"
-    assert drill.open_to?(user)
-  end
-
   test "deleting the leader keeps the drill" do
     drill = drills(:one)
     drill.leader.destroy

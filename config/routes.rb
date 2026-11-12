@@ -1,7 +1,8 @@
 Rails.application.routes.draw do
   resources :drills do
-    # POST /drills/:drill_id/signup signs you up, DELETE removes you again.
-    resource :signup, only: %i[ create destroy ], controller: "drill_signups"
+    # GET /drills/:drill_id/attendance/edit shows who was there, PATCH /drills/:drill_id/attendance saves it.
+    # Only team leaders and admins (see DrillAttendancesController).
+    resource :attendance, only: %i[ edit update ], controller: "drill_attendances"
   end
   get "scoretavle", to: "scoreboard#index", as: :scoreboard
   get "statistik", to: "statistics#index", as: :statistics

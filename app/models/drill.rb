@@ -8,6 +8,7 @@ class Drill < ApplicationRecord
     "team" => "Holdøvelse"
   }.freeze
 
+  # A drill participation means the person was at the drill. A team leader or admin ticks them off.
   has_many :drill_participations, dependent: :destroy
   has_many :users, through: :drill_participations
   belongs_to :leader, class_name: "User", optional: true
@@ -44,15 +45,6 @@ class Drill < ApplicationRecord
 
   def upcoming?
     held_at.present? && held_at >= Time.current
-  end
-
-  def signed_up?(user)
-    drill_participations.exists?(user: user)
-  end
-
-  # Can this user sign up? Only for drills that haven't started, and only your own team on a team drill.
-  def open_to?(user)
-    upcoming? && (team_number.blank? || team_number == user.team_number)
   end
 
   private

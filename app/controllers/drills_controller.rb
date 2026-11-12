@@ -14,15 +14,14 @@ class DrillsController < ApplicationController
     # includes loads leaders and participants in a few queries instead of one per drill.
     @drills = drills.includes(:leader, drill_participations: :user)
 
-    # The logged-in user's own sign-ups on these drills, looked up by drill id.
-    @my_signups = Current.user.drill_participations.where(drill: @drills).index_by(&:drill_id)
+    # The ids of the drills the logged-in user was at, for "Du var med".
+    @my_drill_ids = Current.user.drill_participations.where(drill: @drills).pluck(:drill_id).to_set
   end
 
   # GET /drills/1 or /drills/1.json
   def show
-    # Everyone signed up, sorted by name, with their user loaded in the same query.
-    @participations = @drill.drill_participations.includes(:user).sort_by { |p| p.user.name }
-    @my_signup = @participations.find { |p| p.user_id == Current.user.id }
+    # Everyone who was at the drill, sorted by name.
+    @attendees = @drill.users.order(:name)
   end
 
   # GET /drills/new

@@ -77,8 +77,8 @@ if Rails.env.development?
     end
   end
 
-  # Dummy drills: title, type, start, hours long, place, leader, team, signed up.
-  # On drills that are over, everyone signed up is marked as attended.
+  # Dummy drills: title, type, start, hours long, place, leader, team, who was there.
+  # Attendance is only added to drills that are over; upcoming drills have none yet.
   [
     [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil, %w[mette.sorensen jonas.pedersen ahmad.rahimi soren.madsen line.bach kasper.lund] ],
     [ "Førstehjælp og hjertestarter", "first_aid", [ 2026, 11, 24, 18, 0 ], 2.5, "Mødelokalet, stationen", "camilla.jensen", nil, %w[camilla.jensen line.bach julie.mortensen] ],
@@ -95,8 +95,8 @@ if Rails.env.development?
       drill.location = place
       drill.leader = User.find_by(email: "#{leader}@example.dk") if leader
       drill.team_number = team
-      User.where(email: signed_up.map { |name| "#{name}@example.dk" }).each do |user|
-        drill.drill_participations.build(user: user, attended: held_at < Time.current)
+      if held_at < Time.current
+        drill.users = User.where(email: signed_up.map { |name| "#{name}@example.dk" })
       end
     end
   end

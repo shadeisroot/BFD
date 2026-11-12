@@ -3,7 +3,9 @@ class IncidentsController < ApplicationController
   before_action :require_leader_or_admin, except: %i[ index show ]
 
   def index
-    @incidents = Incident.order(Incident.arel_table[:occurred_at].desc.nulls_last, id: :desc)
+    @q = Incident.ransack(params[:q])
+    @incidents = @q.result(distinct: true)
+    @incidents = @incidents.order(Incident.arel_table[:occurred_at].desc.nulls_last, id: :desc) if @q.sorts.empty?
   end
 
   def show

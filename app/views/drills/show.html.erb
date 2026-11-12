@@ -48,14 +48,9 @@
       <div class="<%= row %>"><dt class="text-slate-500">Beskrivelse</dt><dd class="font-semibold text-slate-900 whitespace-pre-line"><%= @drill.description.presence || empty %></dd></div>
     </dl>
 
-    <%# Right: sign-up (upcoming) or attendance (past) %>
+    <%# Right: who was there. Team leaders and admins can register it. %>
     <div class="flex min-w-0 flex-col gap-5">
-      <% if upcoming %>
-        <%= render "signup_box", drill: @drill, my_signup: @my_signup %>
-        <%= render "participant_list", participations: @participations %>
-      <% else %>
-        <%= render "attendance", drill: @drill, participations: @participations %>
-      <% end %>
+      <%= render "attendance", drill: @drill, attendees: @attendees %>
     </div>
   </div>
 </div>

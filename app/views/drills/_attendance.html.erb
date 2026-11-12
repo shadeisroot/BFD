@@ -1,22 +1,26 @@
-<%# Who turned up to a past drill. Read-only for now; marking attendance comes with roles. %>
-<% came = participations.count(&:attended?) %>
-
+<%# Who was at the drill. Team leaders and admins see a button to register it. %>
 <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5">
   <div class="flex items-baseline justify-between gap-3 px-6 pt-5 pb-1">
     <h2 class="text-base font-bold text-slate-900">Fremmøde</h2>
-    <span class="text-[13px] text-slate-500 tabular-nums"><%= came %> af <%= participations.size %> mødte op</span>
+    <span class="text-[13px] text-slate-500 tabular-nums"><%= attendees.size %> mødte op</span>
   </div>
 
-  <% if participations.any? %>
+  <% if attendees.any? %>
     <ul class="px-3 pb-3 divide-y divide-slate-100">
-      <% participations.each do |participation| %>
-        <% badge = participation.attended? ?
-             tag.span("Mødte op", class: "whitespace-nowrap rounded-full bg-green-100 px-2.5 py-1 text-[12.5px] font-semibold text-green-700") :
-             tag.span("Ikke mødt", class: "whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-[12.5px] font-semibold text-slate-500") %>
-        <%= render "person_row", user: participation.user, right: badge %>
+      <% attendees.each do |user| %>
+        <%= render "person_row", user: user %>
       <% end %>
     </ul>
+  <% elsif drill.upcoming? %>
+    <p class="px-6 pb-5 text-slate-500">Fremmøde registreres af holdlederen efter øvelsen.</p>
   <% else %>
-    <p class="px-6 pb-6 text-slate-500">Ingen var tilmeldt øvelsen.</p>
+    <p class="px-6 pb-5 text-slate-500">Der er ikke registreret fremmøde endnu.</p>
+  <% end %>
+
+  <% if Current.user.can_manage_incidents_and_drills? %>
+    <div class="border-t border-slate-100 px-6 py-4">
+      <%= link_to (attendees.any? ? "Ret fremmøde" : "Registrer fremmøde"), edit_drill_attendance_path(drill),
+            class: "inline-flex rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" %>
+    </div>
   <% end %>
 </section>

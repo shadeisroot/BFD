@@ -20,7 +20,7 @@
     <h1 class="text-2xl font-bold text-slate-900">Udrykninger</h1>
     <% if Current.user.can_manage_incidents_and_drills? %>
       <%= link_to new_incident_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
-        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
+        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z" /></svg>
         Ny udrykning
       <% end %>
     <% end %>
@@ -31,7 +31,7 @@
           class: "flex items-center gap-2",
           data: { controller: "search-form", turbo_frame: "incidents", turbo_action: "advance" }
         } do |f| %>
-    <%= f.search_field :incident_number_or_address_or_incident_description_or_users_name_cont,
+    <%= f.search_field :incident_number_or_address_or_incident_description_or_users_name_i_cont,
           placeholder: "Søg på nr, adresse, beskrivelse eller deltager...",
           data: { action: "input->search-form#submit" },
           class: "w-full max-w-sm rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>

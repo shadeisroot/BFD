@@ -29,6 +29,10 @@
 
   <body class="bg-slate-100 text-slate-700 antialiased">
     <% if authenticated? %>
+      <%# The faint BFC emblem, centered in the content area (on desktop the 240px sidebar is left out, hence +120px).
+          "fixed" keeps it in place when you scroll, and -z-10 puts it behind all the content. %>
+      <%= image_tag "bfc-emblem.svg", alt: "", aria: { hidden: true },
+            class: "pointer-events-none fixed left-1/2 md:left-[calc(50%+120px)] top-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 w-[560px] max-w-[85vw] opacity-[0.045]" %>
       <div class="min-h-screen md:grid md:grid-cols-[240px_minmax(0,1fr)]">
         <%= render "layouts/sidebar" %>
         <main class="min-w-0 px-5 py-8 flex flex-col gap-5">
@@ -43,9 +47,10 @@
       <%# Not logged in (log in, forgot password, new password): one card in the middle of the page. %>
       <main class="min-h-screen grid place-items-center px-4 py-12 text-sm">
         <div class="w-full max-w-[400px] flex flex-col gap-6">
-          <div class="flex items-center justify-center gap-3 text-xl font-bold text-slate-900">
-            <span class="grid h-12 w-12 place-items-center rounded-lg bg-red-600 text-sm font-extrabold text-white">BFC</span>
-            Intranet
+          <%# The big red BFC emblem above the card. %>
+          <div class="flex flex-col items-center gap-1.5 text-xl font-bold text-slate-900">
+            <%= image_tag "bfc-emblem-red.svg", alt: "BFC emblem", class: "w-[120px]" %>
+            BFC Intranet
           </div>
 
           <% if alert.present? %>

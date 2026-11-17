@@ -33,6 +33,12 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller=password-visibility] button", "Vis"
   end
 
+  test "login page shows the red BFC emblem and no faint background emblem" do
+    get new_session_path
+    assert_select "img[src*='bfc-emblem-red'][alt='BFC emblem']"
+    assert_select "img[src*='bfc-emblem-']:not([src*='red'])", count: 0
+  end
+
   test "destroy" do
     sign_in_as(User.take)
 

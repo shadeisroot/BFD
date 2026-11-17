@@ -28,13 +28,25 @@
 
   <%= search_form_for @q, url: incidents_path,
         html: {
-          class: "flex items-center gap-2",
+          class: "flex flex-wrap items-center gap-2",
           data: { controller: "search-form", turbo_frame: "incidents", turbo_action: "advance" }
         } do |f| %>
     <%= f.search_field :incident_number_or_address_or_incident_description_or_users_name_i_cont,
           placeholder: "Søg på nr, adresse, beskrivelse eller deltager...",
           data: { action: "input->search-form#submit" },
           class: "w-full max-w-sm rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>
+
+    <div class="flex items-center gap-2 text-sm text-slate-500">
+      <%= f.label :occurred_at_gteq, "Fra" %>
+      <%= f.date_field :occurred_at_gteq,
+            data: { action: "change->search-form#submit" },
+            class: "rounded-full bg-white px-3 py-2 text-sm text-slate-700 shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>
+
+      <%= f.label :occurred_at_lt_next_day, "Til" %>
+      <%= f.date_field :occurred_at_lt_next_day,
+            data: { action: "change->search-form#submit" },
+            class: "rounded-full bg-white px-3 py-2 text-sm text-slate-700 shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>
+    </div>
 
     <%= f.submit "Søg", name: nil,
           class: "rounded-full bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900 cursor-pointer" %>

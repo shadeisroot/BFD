@@ -3,9 +3,13 @@
 <% nav_active = "bg-red-50 text-red-700" %>
 
 <aside class="bg-white border-b md:border-b-0 md:border-r border-slate-200 p-5 flex flex-col gap-8 text-base">
-  <%= link_to root_path, class: "flex items-center gap-2.5 px-2 text-lg font-bold text-slate-900" do %>
-    <span class="grid h-10 w-10 place-items-center rounded-md bg-red-600 text-xs font-bold text-white">BFC</span>
-    Intranet
+  <%# The red BFC emblem with "BFC / Intranet" next to it. Links to the homepage. %>
+  <%= link_to root_path, class: "flex items-center gap-2.5 px-2 text-slate-900" do %>
+    <%= image_tag "bfc-emblem-red.svg", alt: "", class: "w-11 flex-none" %>
+    <span class="flex flex-col leading-tight">
+      <span class="text-lg font-bold">BFC</span>
+      <span class="text-xs font-semibold text-slate-500">Intranet</span>
+    </span>
   <% end %>
 
   <nav class="flex md:flex-col flex-wrap gap-1.5">

@@ -57,21 +57,6 @@ class RolesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "member cannot register attendance" do
-    sign_in_as(@member)
-    get edit_drill_attendance_url(drills(:two))
-    assert_response :redirect
-    assert_no_difference("DrillParticipation.count") do
-      patch drill_attendance_url(drills(:two)), params: { drill: { user_ids: [ @member.id, @admin.id ] } }
-    end
-  end
-
-  test "member does not see the attendance button" do
-    sign_in_as(@member)
-    get drill_url(drills(:two))
-    assert_select "a[href=?]", edit_drill_attendance_path(drills(:two)), count: 0
-  end
-
   test "member does not see new or edit buttons" do
     sign_in_as(@member)
     get incidents_url

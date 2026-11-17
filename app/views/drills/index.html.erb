@@ -12,7 +12,7 @@
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <h1 class="text-2xl font-bold text-slate-900">Øvelser</h1>
-      <p class="text-slate-500">Holdlederen registrerer fremmøde efter øvelsen.</p>
+      <p class="text-slate-500">Hvornår og hvor er næste øvelse.</p>
     </div>
     <% if Current.user.can_manage_incidents_and_drills? %>
       <%= link_to new_drill_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
@@ -38,7 +38,7 @@
   <% else %>
     <div id="drills" class="flex flex-col gap-2 text-sm">
       <% @drills.each_with_index do |drill, index| %>
-        <%= render "drill_row", drill: drill, was_there: @my_drill_ids.include?(drill.id), next_up: (@tab == "kommende" && index.zero?) %>
+        <%= render "drill_row", drill: drill, next_up: (@tab == "kommende" && index.zero?) %>
       <% end %>
     </div>
   <% end %>

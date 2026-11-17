@@ -77,17 +77,16 @@ if Rails.env.development?
     end
   end
 
-  # Dummy drills: title, type, start, hours long, place, leader, team, who was there.
-  # Attendance is only added to drills that are over; upcoming drills have none yet.
+  # Dummy drills: title, type, start, hours long, place, leader, team.
   [
-    [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil, %w[mette.sorensen jonas.pedersen ahmad.rahimi soren.madsen line.bach kasper.lund] ],
-    [ "Førstehjælp og hjertestarter", "first_aid", [ 2026, 11, 24, 18, 0 ], 2.5, "Mødelokalet, stationen", "camilla.jensen", nil, %w[camilla.jensen line.bach julie.mortensen] ],
-    [ "Frigørelse ved trafikuheld", "extrication", [ 2026, 12, 3, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen", nil, %w[soren.madsen kasper.lund rasmus.olsen mikkel.bertelsen] ],
-    [ "Holdøvelse, Hold 1", "team", [ 2026, 12, 8, 19, 0 ], 2.5, "Stationen", nil, "1", %w[mette.sorensen jonas.pedersen kasper.lund emil.rasmussen] ],
-    [ "Pumpe og vandforsyning", "water", [ 2026, 11, 3, 18, 30 ], 2.5, "Silkeborg Langsø, ved roklubben", "rasmus.olsen", nil, %w[rasmus.olsen mette.sorensen line.bach ahmad.rahimi] ],
-    [ "Røgdykning, bevidstløs person", "smoke_diving", [ 2026, 10, 20, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil, %w[mette.sorensen jonas.pedersen camilla.jensen] ],
-    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen", nil, %w[soren.madsen kasper.lund julie.mortensen mikkel.bertelsen] ]
-  ].each do |title, type, start, hours, place, leader, team, signed_up|
+    [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil ],
+    [ "Førstehjælp og hjertestarter", "first_aid", [ 2026, 11, 24, 18, 0 ], 2.5, "Mødelokalet, stationen", "camilla.jensen", nil ],
+    [ "Frigørelse ved trafikuheld", "extrication", [ 2026, 12, 3, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen", nil ],
+    [ "Holdøvelse, Hold 1", "team", [ 2026, 12, 8, 19, 0 ], 2.5, "Stationen", nil, "1" ],
+    [ "Pumpe og vandforsyning", "water", [ 2026, 11, 3, 18, 30 ], 2.5, "Silkeborg Langsø, ved roklubben", "rasmus.olsen", nil ],
+    [ "Røgdykning, bevidstløs person", "smoke_diving", [ 2026, 10, 20, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil ],
+    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen", nil ]
+  ].each do |title, type, start, hours, place, leader, team|
     held_at = Time.zone.local(*start)
     Drill.find_or_create_by!(title: title, held_at: held_at) do |drill|
       drill.drill_type = type
@@ -95,9 +94,6 @@ if Rails.env.development?
       drill.location = place
       drill.leader = User.find_by(email: "#{leader}@example.dk") if leader
       drill.team_number = team
-      if held_at < Time.current
-        drill.users = User.where(email: signed_up.map { |name| "#{name}@example.dk" })
-      end
     end
   end
 end

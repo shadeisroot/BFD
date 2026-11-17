@@ -8,9 +8,6 @@ class Drill < ApplicationRecord
     "team" => "Holdøvelse"
   }.freeze
 
-  # A drill participation means the person was at the drill. A team leader or admin ticks them off.
-  has_many :drill_participations, dependent: :destroy
-  has_many :users, through: :drill_participations
   belongs_to :leader, class_name: "User", optional: true
 
   # Empty form fields arrive as "". Save them as empty (nil) instead.

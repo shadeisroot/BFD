@@ -1,5 +1,5 @@
 class DrillsController < ApplicationController
-  # Everyone can see drills (and sign up, in DrillSignupsController). Only team leaders and admins can create, edit and delete them.
+  # Everyone can see drills. Only team leaders and admins can create, edit and delete them.
   before_action :require_leader_or_admin, except: %i[ index show ]
   before_action :set_drill, only: %i[ show edit update destroy ]
 
@@ -11,17 +11,12 @@ class DrillsController < ApplicationController
     @past_count = Drill.past.count
 
     drills = @tab == "afholdte" ? Drill.past : Drill.upcoming
-    # includes loads leaders and participants in a few queries instead of one per drill.
-    @drills = drills.includes(:leader, drill_participations: :user)
-
-    # The ids of the drills the logged-in user was at, for "Du var med".
-    @my_drill_ids = Current.user.drill_participations.where(drill: @drills).pluck(:drill_id).to_set
+    # includes loads the leaders in one query instead of one per drill.
+    @drills = drills.includes(:leader)
   end
 
   # GET /drills/1 or /drills/1.json
   def show
-    # Everyone who was at the drill, sorted by name.
-    @attendees = @drill.users.order(:name)
   end
 
   # GET /drills/new

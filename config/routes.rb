@@ -1,9 +1,5 @@
 Rails.application.routes.draw do
-  resources :drills do
-    # GET /drills/:drill_id/attendance/edit shows who was there, PATCH /drills/:drill_id/attendance saves it.
-    # Only team leaders and admins (see DrillAttendancesController).
-    resource :attendance, only: %i[ edit update ], controller: "drill_attendances"
-  end
+  resources :drills
   get "scoretavle", to: "scoreboard#index", as: :scoreboard
   get "statistik", to: "statistics#index", as: :statistics
   get "loen", to: "paychecks#show", as: :paycheck

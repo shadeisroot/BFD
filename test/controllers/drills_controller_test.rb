@@ -48,17 +48,15 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "drill page shows who was there and, for leaders, the attendance button" do
-    get drill_url(drills(:two))
-    assert_response :success
-    assert_select "h2", "Fremmøde"
-    assert_select "a", users(:two).name # Bob was at drill two in the fixtures
-    assert_select "a[href=?]", edit_drill_attendance_path(drills(:two))
+  test "drill page shows when and where" do
+    get drill_url(@drill)
+    assert_select "h1", @drill.title
+    assert_select "dd", @drill.location
   end
 
-  test "there is no sign-up button anymore" do
+  test "the next drill is marked first on the list" do
     get drills_url
-    assert_select "button", text: /Tilmeld/, count: 0
+    assert_select "#drills article:first-child##{dom_id(@drill)}"
   end
 
   test "should get edit" do

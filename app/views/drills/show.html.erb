@@ -38,8 +38,7 @@
     <% end %>
   </section>
 
-  <div class="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
-    <%# Left: the facts %>
+  <div class="max-w-3xl">
     <dl class="<%= card %> px-6 py-3 divide-y divide-slate-100">
       <div class="<%= row %>"><dt class="text-slate-500">Tid</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= drill_time_span(@drill) %></dd></div>
       <div class="<%= row %>"><dt class="text-slate-500">Sted</dt><dd class="font-semibold text-slate-900"><%= @drill.location.presence || empty %></dd></div>
@@ -48,9 +47,5 @@
       <div class="<%= row %>"><dt class="text-slate-500">Beskrivelse</dt><dd class="font-semibold text-slate-900 whitespace-pre-line"><%= @drill.description.presence || empty %></dd></div>
     </dl>
 
-    <%# Right: who was there. Team leaders and admins can register it. %>
-    <div class="flex min-w-0 flex-col gap-5">
-      <%= render "attendance", drill: @drill, attendees: @attendees %>
-    </div>
   </div>
 </div>

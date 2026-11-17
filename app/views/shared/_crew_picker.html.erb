@@ -1,5 +1,5 @@
 <%# The crew picker: everyone grouped by team, with search, "Vælg alle" per team and the chosen people at the top.
-    Used for participants on call-outs and for attendance on drills. JavaScript: participants_controller.js.
+    Used for participants on call-outs. JavaScript: participants_controller.js.
     Locals: field_name (e.g. "incident[user_ids][]"), selected_ids, and optional title: and hint:. %>
 <% crew = User.order(:name).group_by { |user| user.team_number.presence } %>
 <% teams = crew.keys.compact.sort_by(&:to_i) + (crew.key?(nil) ? [ nil ] : []) %>

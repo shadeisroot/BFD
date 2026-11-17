@@ -30,12 +30,4 @@ module DrillsHelper
   def drill_time_span(drill)
     [ drill.held_at, drill.ends_at ].compact.map { |t| t.strftime("%H:%M") }.join("–")
   end
-
-  def user_initials(user)
-    user.name.split.values_at(0, -1).uniq.map { |word| word[0] }.join.upcase
-  end
-
-  def team_color_classes(user)
-    team_color(user.team_number, :avatar) # from TeamsHelper
-  end
 end

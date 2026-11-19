@@ -15,8 +15,25 @@ class Incident < ApplicationRecord
   validates :address, length: { maximum: 200 }
   validates :vejle_incident_number, length: { maximum: 50 }
   validate :number_unique_within_year
+  before_validation :assign_number, on: :create
+
+  # The next free number in a year: the highest number used that year + 1, so 1 on the first call-out of a new year.
+  # incident_number is text, so it is turned into a number first (anything that isn't a digit is ignored).
+  def self.next_number_for(year)
+    highest = where(occurred_at: Time.zone.local(year).all_year)
+              .maximum(Arel.sql("CAST(NULLIF(regexp_replace(incident_number, '[^0-9]', '', 'g'), '') AS integer)"))
+    highest.to_i + 1
+  end
 
   private
+    # A new call-out gets the next number in the year it happened. Without a date, this year is used.
+    def assign_number
+      return if incident_number.present?
+
+      year = (occurred_at || Time.current).in_time_zone.year
+      self.incident_number = self.class.next_number_for(year).to_s
+    end
+
     # Numbers start over at 1 every year, so a number may only be used once per year.
     # The database checks the same thing (index_incidents_on_number_and_year); this gives a readable message.
     def number_unique_within_year

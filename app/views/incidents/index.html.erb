@@ -54,9 +54,12 @@
     <%= link_to "Ryd", incidents_path, class: "text-sm text-slate-500 hover:text-slate-800" %>
   <% end %>
 
-  <%= turbo_frame_tag "incidents", class: "flex flex-col gap-5 transition-opacity aria-busy:opacity-60" do %>
-    <p class="text-sm text-slate-500">
-      <%= @incidents.size %> <%= @incidents.size == 1 ? "udrykning" : "udrykninger" %>
+  <%# data-turbo-action "advance": clicks inside the list (like the page links) also update the address bar. %>
+  <%= turbo_frame_tag "incidents", data: { turbo_action: "advance" }, class: "flex flex-col gap-5 transition-opacity aria-busy:opacity-60" do %>
+    <%# @pagy.count is the total for the whole search; @incidents is only the 25 on this page. %>
+    <p class="text-sm text-slate-500 tabular-nums">
+      <%= @pagy.count %> <%= @pagy.count == 1 ? "udrykning" : "udrykninger" %>
+      <% if @pagy.last > 1 %>· viser <%= @pagy.from %>–<%= @pagy.to %><% end %>
     </p>
 
     <% if @incidents.empty? %>
@@ -120,6 +123,14 @@
           <% end %>
         <% end %>
       </div>
+
+      <%# Page links: ‹ 1 2 3 … 11 ›. They only reload the list (the turbo frame), and the frame's
+          turbo_action "advance" puts ?page=2 in the address bar, so the back button works. %>
+      <% if @pagy.last > 1 %>
+        <div class="flex justify-center">
+          <%== @pagy.series_nav %>
+        </div>
+      <% end %>
     <% end %>
   <% end %>
 </div>

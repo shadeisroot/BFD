@@ -10,9 +10,15 @@ class ScoreboardControllerTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  test "shows the current month by default" do
+  test "shows the current year by default" do
     get scoreboard_url
     assert_response :success
+    assert_select "p", /· 2026 · 2 udrykninger/
+    assert_select "nav[aria-label=Periode] a[aria-current=page]", "År"
+  end
+
+  test "month still works when chosen" do
+    get scoreboard_url(periode: "maaned", aar: 2026, maaned: 11)
     assert_select "p", /november 2026 · 2 udrykninger/
   end
 
@@ -47,8 +53,11 @@ class ScoreboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", /alle tider/
   end
 
-  test "no arrows past the first call-out or past this month" do
+  test "no arrows past the first call-out or past today" do
     get scoreboard_url
+    assert_select "a[aria-label=Forrige]", 0 # 2026 is the first year with call-outs
+    assert_select "a[aria-label=Næste]", 0   # and it is the current year
+    get scoreboard_url(periode: "maaned", aar: 2026, maaned: 11)
     assert_select "a[aria-label=Forrige]", 0 # November 2026 is the first month with call-outs
     assert_select "a[aria-label=Næste]", 0   # and it is the current month
   end
@@ -63,10 +72,10 @@ class ScoreboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", /Flest timer/
   end
 
-  test "nonsense in the URL falls back to this month" do
+  test "nonsense in the URL falls back to this year" do
     get scoreboard_url(periode: "hack", maaned: 99)
     assert_response :success
-    assert_select "p", /december 2026|november 2026/
+    assert_select "p", /· 2026 ·/
   end
 
   test "should require login" do

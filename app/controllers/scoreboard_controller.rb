@@ -1,8 +1,9 @@
 class ScoreboardController < ApplicationController
   def index
     # Which kind of period: "maaned" (month), "aar" (year) or "alle" (all time).
-    # Anything else in the URL falls back to month.
-    @mode = %w[maaned aar alle].include?(params[:periode]) ? params[:periode] : "maaned"
+    # Opening the page without anything in the URL (e.g. from the sidebar) shows this year.
+    # Anything else in the URL also falls back to year.
+    @mode = %w[maaned aar alle].include?(params[:periode]) ? params[:periode] : "aar"
 
     # Which year and month. Without them in the URL we use today.
     today = Date.current

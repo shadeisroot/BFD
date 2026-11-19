@@ -3,3 +3,30 @@
 @theme {
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Pagy's page links (‹ 1 2 3 … 11 ›) in style 3.
+   Pagy writes plain <a> tags inside <nav class="pagy series-nav">, so they are styled here instead of in the view:
+   - a[href]                  a page you can click
+   - a[aria-current="page"]   the page you are on (red)
+   - a[aria-disabled]         the gap "…", or ‹ › when there is no page before/after (grey) */
+@layer components {
+  .pagy.series-nav {
+    @apply inline-flex flex-wrap items-center gap-1 rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5;
+  }
+
+  .pagy.series-nav a {
+    @apply grid h-8 min-w-8 place-items-center rounded-full px-2 font-semibold tabular-nums text-slate-600;
+  }
+
+  .pagy.series-nav a[href]:hover {
+    @apply bg-slate-100 text-slate-900;
+  }
+
+  .pagy.series-nav a[aria-current="page"] {
+    @apply bg-red-600 text-white;
+  }
+
+  .pagy.series-nav a[aria-disabled="true"]:not([aria-current]) {
+    @apply text-slate-300;
+  }
+}

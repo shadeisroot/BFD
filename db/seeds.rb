@@ -77,6 +77,71 @@ if Rails.env.development?
     end
   end
 
+  # Lots of made-up call-outs from January 2025 to the end of October 2026, so the scoreboard,
+  # Løndata and the call-out list have something to show for many months and years.
+  # Numbers start over at 1 every year, like the real ones: 2025 runs 1-180, and 2026 runs 1-146,
+  # so the 5 real-looking call-outs above (147-151 in November 2026) follow straight on.
+  # Random.new(2025) always gives the same "random" numbers, so running the seeds again gives the same data,
+  # and find_or_create_by! on number + time means nothing is created twice.
+  rng = Random.new(2025)
+  descriptions = [
+    "Automatisk brandalarm, fejlalarm", "Brand i køkken, lejlighed", "Trafikuheld med personbil", "Brand i container",
+    "Gasudslip i villa", "Brand i skur", "Oliespild på kørebane", "Trafikuheld med fastklemt person", "Brand i halmstak",
+    "Røg fra kælder", "Væltet træ over vej", "Brand i bil", "Assistance til ambulance", "Drukneulykke, Silkeborg Langsø",
+    "Brand i skorsten", "Dyr i nød", "Vand i kælder efter skybrud", "Brand i affaldsrum", "Automatisk brandalarm, skole",
+    "Brand i mark"
+  ]
+  streets = [
+    "Vestergade", "Søndergade", "Nørregade", "Borgergade", "Viborgvej", "Skovvej", "Fredensgade", "Christian 8.s Vej",
+    "Østergade", "Torvet", "Papirfabrikken", "Drewsensvej", "Hostrupsgade", "Århusvej", "Gødvadvej", "Frijsendalvej"
+  ]
+  towns = [ "8600 Silkeborg", "8600 Silkeborg", "8600 Silkeborg", "8653 Them", "8620 Kjellerup", "7442 Engesvang" ]
+  crew_members = User.where.not(role: :admin).where.not(team_number: nil).to_a
+  # Some people go out more than others, so the scoreboard isn't a flat line.
+  weights = crew_members.each_with_index.to_h { |user, i| [ user.id, 1 + (i * 7 % 5) ] }
+
+  # How many call-outs each year, and the last day they can happen on.
+  years = { 2025 => [ 180, Date.new(2025, 12, 31) ], 2026 => [ 146, Date.new(2026, 10, 31) ] }
+
+  years.each do |year, (count, last_day)|
+    days = (last_day - Date.new(year, 1, 1)).to_i
+
+    # First make all the call-outs for the year. All random values are drawn every time,
+    # also when the call-out already exists, so a second run gives exactly the same data.
+    callouts = Array.new(count) do
+      occurred_at = Time.zone.local(year, 1, 1) + rng.rand(days + 1).days + rng.rand(24).hours + rng.rand(60).minutes
+      vejle_number = format("%02d-%06d", year % 100, 100_000 + rng.rand(30_000))
+      vejle_number = nil if rng.rand(6).zero?
+
+      # 2 to 7 people, picked with the weights above.
+      picked = []
+      rng.rand(2..7).times do
+        pool = crew_members.reject { |user| picked.include?(user) }
+        total = pool.sum { |user| weights[user.id] }
+        roll = rng.rand(total)
+        picked << pool.find { |user| (roll -= weights[user.id]).negative? }
+      end
+
+      { occurred_at: occurred_at,
+        description: descriptions[rng.rand(descriptions.size)],
+        address: "#{streets[rng.rand(streets.size)]} #{rng.rand(1..90)}, #{towns[rng.rand(towns.size)]}",
+        hours: rng.rand(1..5),
+        vejle_number: vejle_number,
+        users: picked }
+    end
+
+    # Then number them 1, 2, 3 ... in date order, like a real station does through the year.
+    callouts.sort_by { |c| c[:occurred_at] }.each.with_index(1) do |c, number|
+      Incident.find_or_create_by!(incident_number: number.to_s, occurred_at: c[:occurred_at]) do |incident|
+        incident.incident_description = c[:description]
+        incident.address = c[:address]
+        incident.compensation = c[:hours]
+        incident.vejle_incident_number = c[:vejle_number]
+        incident.users = c[:users]
+      end
+    end
+  end
+
   # Dummy drills: title, type, start, hours long, place, leader, team.
   [
     [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil ],

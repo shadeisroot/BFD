@@ -1,4 +1,166 @@
-<div>
-  <h1 class="font-bold text-4xl">Scoreboard#index</h1>
-  <p>Find me in app/views/scoreboard/index.html.erb</p>
+<% content_for :title, "Scoretavle" %>
+
+<% card = "rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5" %>
+<% seg = "inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5" %>
+<% seg_btn = "rounded-full px-3.5 py-1.5 font-semibold" %>
+<% seg_on = "bg-red-600 text-white" %>
+<% seg_off = "text-slate-500 hover:text-slate-900" %>
+<% unit = @sort == "timer" ? %w[time timer] : %w[udrykning udrykninger] %>
+<% medal = { 1 => "bg-amber-100 text-amber-700", 2 => "bg-slate-200 text-slate-600", 3 => "bg-orange-100 text-orange-800" } %>
+<% arrow_left = '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06L6.47 10.53a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z"/></svg>'.html_safe %>
+<% arrow_right = '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.2 4.2a.75.75 0 0 1 1.06 0l5.27 5.27a.75.75 0 0 1 0 1.06L8.26 15.8a.75.75 0 1 1-1.06-1.06L11.94 10 7.2 5.26a.75.75 0 0 1 0-1.06Z"/></svg>'.html_safe %>
+
+<div class="w-full flex flex-col gap-5 text-sm">
+  <%# Heading and the controls: period (Måned / År / Alle tider + ‹ ›) and what to rank by %>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Scoretavle</h1>
+      <p class="text-slate-500 tabular-nums">
+        Flest <%= @sort == "timer" ? "timer" : "udrykninger" %> · <%= scoreboard_period_label(@mode, @year, @month) %> ·
+        <%= scoreboard_count(@incident_count, "udrykning", "udrykninger") %>
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <nav class="<%= seg %>" aria-label="Periode">
+        <%= link_to "Måned", scoreboard_path(scoreboard_link_params(periode: "maaned", maaned: (@mode == "maaned" ? @month : Date.current.month), aar: (@mode == "alle" ? Date.current.year : @year))),
+              class: [ seg_btn, @mode == "maaned" ? seg_on : seg_off ], aria: { current: (@mode == "maaned" ? "page" : nil) } %>
+        <%= link_to "År", scoreboard_path(scoreboard_link_params(periode: "aar", maaned: nil, aar: (@mode == "alle" ? Date.current.year : @year))),
+              class: [ seg_btn, @mode == "aar" ? seg_on : seg_off ], aria: { current: (@mode == "aar" ? "page" : nil) } %>
+        <%= link_to "Alle tider", scoreboard_path(scoreboard_link_params(periode: "alle", aar: nil, maaned: nil)),
+              class: [ seg_btn, @mode == "alle" ? seg_on : seg_off ], aria: { current: (@mode == "alle" ? "page" : nil) } %>
+      </nav>
+
+      <% unless @mode == "alle" %>
+        <%# ‹ › go one month or year back or forward. They are grey where there is nothing more to see. %>
+        <div class="<%= seg %> items-center">
+          <% if @prev %>
+            <%= link_to arrow_left, scoreboard_path(scoreboard_link_params(@prev)), class: "grid h-8 w-8 place-items-center rounded-full text-slate-500 hover:bg-slate-50 hover:text-slate-900", aria: { label: "Forrige" } %>
+          <% else %>
+            <span class="grid h-8 w-8 place-items-center text-slate-200"><%= arrow_left %></span>
+          <% end %>
+          <span class="min-w-[8.5rem] text-center font-bold text-slate-900 tabular-nums"><%= scoreboard_period_label(@mode, @year, @month).sub(/\A./, &:upcase) %></span>
+          <% if @next %>
+            <%= link_to arrow_right, scoreboard_path(scoreboard_link_params(@next)), class: "grid h-8 w-8 place-items-center rounded-full text-slate-500 hover:bg-slate-50 hover:text-slate-900", aria: { label: "Næste" } %>
+          <% else %>
+            <span class="grid h-8 w-8 place-items-center text-slate-200"><%= arrow_right %></span>
+          <% end %>
+        </div>
+      <% end %>
+
+      <nav class="<%= seg %>" aria-label="Sorter efter">
+        <%= link_to "Udrykninger", scoreboard_path(scoreboard_link_params(sorter: nil)), class: [ seg_btn, @sort == "udrykninger" ? seg_on : seg_off ] %>
+        <%= link_to "Timer", scoreboard_path(scoreboard_link_params(sorter: "timer")), class: [ seg_btn, @sort == "timer" ? seg_on : seg_off ] %>
+      </nav>
+    </div>
+  </div>
+
+  <% if @ranked.empty? %>
+    <div class="<%= card %> px-5 py-10 text-center text-slate-500">Ingen udrykninger i perioden.</div>
+  <% else %>
+    <%# Podium: the top 3. On wide screens no. 1 stands in the middle. %>
+    <div class="grid gap-3 md:grid-cols-3 md:items-end">
+      <% @ranked.first(3).each_with_index do |s, i| %>
+        <div class="<%= card %> flex items-center gap-4 p-4 md:flex-col md:gap-1.5 md:text-center <%= [ "md:order-2", "md:order-1", "md:order-3" ][i] %> <%= "md:py-7" if i.zero? %> <%= "ring-2 ring-red-200" if s[:user] == Current.user %>">
+          <span class="grid h-8 w-8 flex-none place-items-center rounded-full text-sm font-extrabold tabular-nums <%= medal.fetch(s[:place], "bg-slate-100 text-slate-500") %>"><%= s[:place] %></span>
+          <span class="hidden md:grid h-13 w-13 place-items-center rounded-full text-base font-bold <%= team_color(s[:user].team_number, :avatar) %>"><%= scoreboard_initials(s[:user]) %></span>
+          <span class="min-w-0 flex-1 md:flex-none">
+            <%= link_to s[:user].name, s[:user], class: "block truncate text-[15px] font-bold text-slate-900 hover:text-red-600" %>
+            <span class="text-slate-500"><%= s[:user].team_number.present? ? "Hold #{s[:user].team_number}" : "Uden hold" %></span>
+          </span>
+          <span class="text-[22px] font-extrabold leading-tight text-slate-900 tabular-nums">
+            <%= s[@first] %> <small class="text-[13px] font-semibold text-slate-500"><%= s[@first] == 1 ? unit[0] : unit[1] %></small>
+          </span>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-start">
+      <%# The full ranking %>
+      <section class="<%= card %>">
+        <div class="flex items-baseline justify-between gap-3 px-5 pt-5 pb-2">
+          <h2 class="text-base font-bold text-slate-900">Hele mandskabet</h2>
+          <span class="text-[13px] text-slate-500">Lige stilling deler placering</span>
+        </div>
+        <% cols = "grid grid-cols-[2.25rem_minmax(0,1fr)_4.75rem_3.75rem] items-center gap-3" %>
+        <div class="<%= cols %> px-5 pb-1.5 text-xs font-semibold text-slate-500">
+          <span></span><span>Navn</span>
+          <span class="text-right <%= "text-slate-900" if @sort == "udrykninger" %>">Udrykninger</span>
+          <span class="text-right <%= "text-slate-900" if @sort == "timer" %>">Timer</span>
+        </div>
+        <div class="flex flex-col px-2 pb-2">
+          <% leader = @ranked.first[@first].to_f %>
+          <% @ranked.each do |s| %>
+            <% me = s[:user] == Current.user %>
+            <div class="<%= cols %> rounded-lg px-3 py-2 <%= me ? "bg-red-50" : "border-t border-slate-100 first:border-t-0" %>">
+              <span class="text-center text-base font-extrabold text-slate-400 tabular-nums"><%= s[:place] %></span>
+              <span class="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-2.5 min-w-0">
+                <span class="grid h-8 w-8 place-items-center rounded-full text-[11px] font-bold <%= team_color(s[:user].team_number, :avatar) %>"><%= scoreboard_initials(s[:user]) %></span>
+                <span class="flex min-w-0 flex-col gap-1.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <%= link_to s[:user].name, s[:user], class: "truncate font-semibold text-slate-900 hover:text-red-600" %>
+                    <% if me %><span class="flex-none rounded-full bg-red-600 px-1.5 text-[10.5px] font-bold text-white">Dig</span><% end %>
+                  </span>
+                  <span class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full rounded-full bg-red-400" style="width: <%= [ (s[@first] / leader * 100).round, 4 ].max %>%"></span></span>
+                </span>
+              </span>
+              <span class="text-right tabular-nums <%= @sort == "udrykninger" ? "font-bold text-slate-900" : "text-slate-500" %>"><%= s[:incidents] %></span>
+              <span class="text-right tabular-nums <%= @sort == "timer" ? "font-bold text-slate-900" : "text-slate-500" %>"><%= s[:hours] %></span>
+            </div>
+          <% end %>
+        </div>
+        <% if @zero.any? %>
+          <p class="mx-5 mb-5 border-t border-slate-100 pt-3 leading-relaxed text-slate-500">
+            <span class="font-semibold text-slate-700">Ingen udrykninger i perioden (<%= @zero.size %>):</span>
+            <%= @zero.map { |s| s[:user].name }.join(", ") %>
+          </p>
+        <% end %>
+      </section>
+
+      <div class="flex flex-col gap-5">
+        <%# Your own place %>
+        <section class="rounded-2xl bg-red-50 p-5 ring-1 ring-red-200 flex flex-col gap-1">
+          <span class="text-slate-500">Din placering</span>
+          <% if @mine %>
+            <span class="text-3xl font-extrabold leading-tight text-red-700 tabular-nums"><%= @mine[:place] %>. <small class="text-[15px] font-semibold text-slate-500">af <%= @ranked.size %></small></span>
+            <span class="text-slate-700 tabular-nums"><%= scoreboard_count(@mine[:incidents], "udrykning", "udrykninger") %> · <%= scoreboard_count(@mine[:hours], "time", "timer") %></span>
+            <span class="mt-1 text-[13px] text-slate-500 tabular-nums">
+              <% if @above_me %>
+                <% gap = @above_me[@first] - @mine[@first] %>
+                <%= gap.zero? ? "Lige med" : "#{scoreboard_count(gap, unit[0], unit[1])} efter" %> <%= @above_me[:user].name.split.first %> på <%= @above_me[:place] %>. pladsen.
+              <% else %>
+                Du ligger nummer 1.
+              <% end %>
+            </span>
+          <% else %>
+            <span class="text-3xl font-extrabold text-red-700">–</span>
+            <span class="text-slate-700">Ingen udrykninger i perioden.</span>
+          <% end %>
+        </section>
+
+        <%# Teams %>
+        <section class="<%= card %>">
+          <div class="flex items-baseline justify-between gap-3 px-5 pt-5 pb-1">
+            <h2 class="text-base font-bold text-slate-900">Hold</h2>
+            <span class="text-[13px] text-slate-500">Samlet for holdet</span>
+          </div>
+          <div class="flex flex-col gap-3.5 px-5 pb-5 pt-2">
+            <% team_max = [ @teams.map { |t| t[@first] }.max.to_i, 1 ].max %>
+            <% @teams.each do |t| %>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between gap-3">
+                  <span class="flex items-center gap-2 font-bold text-slate-900"><span class="h-2.5 w-2.5 rounded-[3px] <%= team_color(t[:team], :dot) %>"></span>Hold <%= t[:team] %></span>
+                  <span class="tabular-nums"><b class="text-slate-900"><%= t[@first] %></b> <%= t[@first] == 1 ? unit[0] : unit[1] %></span>
+                </div>
+                <span class="h-2 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full rounded-full <%= team_color(t[:team], :dot) %>" style="width: <%= t[@first].zero? ? 0 : [ (t[@first] * 100.0 / team_max).round, 3 ].max %>%"></span></span>
+                <span class="text-[12.5px] text-slate-500 tabular-nums">
+                  <%= @sort == "timer" ? scoreboard_count(t[:incidents], "udrykning", "udrykninger") : scoreboard_count(t[:hours], "time", "timer") %> · <%= t[:size] %> personer
+                </span>
+              </div>
+            <% end %>
+          </div>
+        </section>
+      </div>
+    </div>
+  <% end %>
 </div>

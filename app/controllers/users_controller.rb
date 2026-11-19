@@ -5,7 +5,9 @@ class UsersController < ApplicationController
 
   # GET /users or /users.json
   def index
-    @users = User.all
+    @q = User.ransack(params[:q])
+    @users = @q.result
+    @users = @users.order(:name) if @q.sorts.empty?
   end
 
   # GET /users/1 or /users/1.json

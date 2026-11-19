@@ -1,6 +1,6 @@
 class User < ApplicationRecord
   def self.ransackable_attributes(auth_object = nil)
-    %w[name]
+    %w[name email phone address radio_number team_number crew_number]
   end
 
   def self.ransackable_associations(auth_object = nil)

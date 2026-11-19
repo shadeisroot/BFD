@@ -79,8 +79,10 @@ if Rails.env.development?
 
   # Lots of made-up call-outs from January 2025 to the end of October 2026, so the scoreboard,
   # Løndata and the call-out list have something to show for many months and years.
+  # Numbers start over at 1 every year, like the real ones: 2025 runs 1-180, and 2026 runs 1-146,
+  # so the 5 real-looking call-outs above (147-151 in November 2026) follow straight on.
   # Random.new(2025) always gives the same "random" numbers, so running the seeds again gives the same data,
-  # and find_or_create_by! on the number means nothing is created twice. Numbers look like "2025-014".
+  # and find_or_create_by! on number + time means nothing is created twice.
   rng = Random.new(2025)
   descriptions = [
     "Automatisk brandalarm, fejlalarm", "Brand i køkken, lejlighed", "Trafikuheld med personbil", "Brand i container",
@@ -98,35 +100,45 @@ if Rails.env.development?
   # Some people go out more than others, so the scoreboard isn't a flat line.
   weights = crew_members.each_with_index.to_h { |user, i| [ user.id, 1 + (i * 7 % 5) ] }
 
-  first_day = Date.new(2025, 1, 1)
-  last_day = Date.new(2026, 10, 31)
-  days = (last_day - first_day).to_i
-  260.times do |i|
-    # All random values are drawn every time, also when the call-out already exists.
-    # Otherwise a second run would get different numbers and create new call-outs.
-    occurred_at = Time.zone.local(2025, 1, 1) + rng.rand(days + 1).days + rng.rand(24).hours + rng.rand(60).minutes
-    description = descriptions[rng.rand(descriptions.size)]
-    address = "#{streets[rng.rand(streets.size)]} #{rng.rand(1..90)}, #{towns[rng.rand(towns.size)]}"
-    hours = rng.rand(1..5)
-    vejle_number = format("%02d-%06d", occurred_at.year % 100, 100_000 + rng.rand(30_000))
-    vejle_number = nil if rng.rand(6).zero?
+  # How many call-outs each year, and the last day they can happen on.
+  years = { 2025 => [ 180, Date.new(2025, 12, 31) ], 2026 => [ 146, Date.new(2026, 10, 31) ] }
 
-    # 2 to 7 people, picked with the weights above.
-    picked = []
-    rng.rand(2..7).times do
-      pool = crew_members.reject { |user| picked.include?(user) }
-      total = pool.sum { |user| weights[user.id] }
-      roll = rng.rand(total)
-      picked << pool.find { |user| (roll -= weights[user.id]).negative? }
+  years.each do |year, (count, last_day)|
+    days = (last_day - Date.new(year, 1, 1)).to_i
+
+    # First make all the call-outs for the year. All random values are drawn every time,
+    # also when the call-out already exists, so a second run gives exactly the same data.
+    callouts = Array.new(count) do
+      occurred_at = Time.zone.local(year, 1, 1) + rng.rand(days + 1).days + rng.rand(24).hours + rng.rand(60).minutes
+      vejle_number = format("%02d-%06d", year % 100, 100_000 + rng.rand(30_000))
+      vejle_number = nil if rng.rand(6).zero?
+
+      # 2 to 7 people, picked with the weights above.
+      picked = []
+      rng.rand(2..7).times do
+        pool = crew_members.reject { |user| picked.include?(user) }
+        total = pool.sum { |user| weights[user.id] }
+        roll = rng.rand(total)
+        picked << pool.find { |user| (roll -= weights[user.id]).negative? }
+      end
+
+      { occurred_at: occurred_at,
+        description: descriptions[rng.rand(descriptions.size)],
+        address: "#{streets[rng.rand(streets.size)]} #{rng.rand(1..90)}, #{towns[rng.rand(towns.size)]}",
+        hours: rng.rand(1..5),
+        vejle_number: vejle_number,
+        users: picked }
     end
 
-    Incident.find_or_create_by!(incident_number: format("%d-%03d", occurred_at.year, i + 1)) do |incident|
-      incident.occurred_at = occurred_at
-      incident.incident_description = description
-      incident.address = address
-      incident.compensation = hours
-      incident.vejle_incident_number = vejle_number
-      incident.users = picked
+    # Then number them 1, 2, 3 ... in date order, like a real station does through the year.
+    callouts.sort_by { |c| c[:occurred_at] }.each.with_index(1) do |c, number|
+      Incident.find_or_create_by!(incident_number: number.to_s, occurred_at: c[:occurred_at]) do |incident|
+        incident.incident_description = c[:description]
+        incident.address = c[:address]
+        incident.compensation = c[:hours]
+        incident.vejle_incident_number = c[:vejle_number]
+        incident.users = c[:users]
+      end
     end
   end
 

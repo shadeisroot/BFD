@@ -6,6 +6,10 @@ class IncidentsController < ApplicationController
     @q = Incident.ransack(params[:q])
     @incidents = @q.result(distinct: true)
     @incidents = @incidents.order(Incident.arel_table[:occurred_at].desc.nulls_last, id: :desc) if @q.sorts.empty?
+
+    # 25 at a time. ?page=2 in the URL gives the next 25. Search and sort above are kept,
+    # because Pagy keeps the rest of the URL (?q[...]) in its page links.
+    @pagy, @incidents = pagy(:offset, @incidents, limit: 25)
   end
 
   def show

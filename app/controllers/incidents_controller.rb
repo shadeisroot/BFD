@@ -17,14 +17,16 @@ class IncidentsController < ApplicationController
   end
 
   def new
-    @incident = Incident.new
+    # Starts with the time right now, so the number shown on the form is for the right year.
+    @incident = Incident.new(occurred_at: Time.current.change(sec: 0))
   end
 
   def create
-    @incident = Incident.new(incident_params)
+    # The number is never taken from the form: the model gives the next number in the year (see Incident#assign_number).
+    @incident = Incident.new(incident_params.except(:incident_number))
 
-    if @incident.save
-      flash[:notice] = "Incident created succesfully!"
+    if save_with_next_number(@incident)
+      flash[:notice] = "Udrykning #{@incident.incident_number} er oprettet."
       redirect_to incident_path(@incident)
     else
       render :new, status: :unprocessable_entity
@@ -55,6 +57,18 @@ class IncidentsController < ApplicationController
   end
 
   private
+  # If two people create a call-out at the same moment, they can both be given the same number.
+  # The database then refuses the second one, so it simply gets the next number and is saved again.
+  def save_with_next_number(incident, attempts: 3)
+    incident.save
+  rescue ActiveRecord::RecordNotUnique
+    attempts -= 1
+    raise if attempts.zero?
+
+    incident.incident_number = nil
+    retry
+  end
+
   def incident_params
     params.expect(incident: [
       :incident_number,

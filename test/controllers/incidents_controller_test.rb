@@ -39,6 +39,32 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav.pagy", 0 # 25 results fit on one page, so no page links
   end
 
+  test "the new call-out form shows the next number and has no number field" do
+    travel_to Time.zone.local(2030, 3, 1) do
+      get new_incident_url
+      assert_select "span", /1\s*· sættes automatisk/
+      assert_select "input[name='incident[incident_number]']", 0
+    end
+  end
+
+  test "creating a call-out gives it the next number and ignores a number sent from the form" do
+    post incidents_url, params: { incident: { incident_number: "999", occurred_at: Time.zone.local(2030, 3, 1, 10), compensation: 2 } }
+    callout = Incident.order(:created_at).last
+    assert_equal "1", callout.incident_number
+    assert_redirected_to incident_url(callout)
+
+    post incidents_url, params: { incident: { occurred_at: Time.zone.local(2030, 3, 2, 10), compensation: 2 } }
+    assert_equal "2", Incident.order(:created_at).last.incident_number
+  end
+
+  test "the number can still be corrected when editing" do
+    callout = Incident.create!(occurred_at: Time.zone.local(2030, 3, 1), compensation: 1)
+    get edit_incident_url(callout)
+    assert_select "input[name='incident[incident_number]']"
+    patch incident_url(callout), params: { incident: { incident_number: "42" } }
+    assert_equal "42", callout.reload.incident_number
+  end
+
   test "a page past the end does not crash" do
     get incidents_url(page: 99)
     assert_response :success

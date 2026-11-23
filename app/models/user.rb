@@ -23,6 +23,11 @@ class User < ApplicationRecord
 
   validates :email, presence: true, uniqueness: true
   validates :name, presence: true
+  validates :address, length: { maximum: 100 }
+  validates :phone, length: { maximum: 30 }
+  validates :radio_number, length: { maximum: 30 }
+  validates :team_number, length: { maximum: 30 }
+  validates :crew_number, length: { maximum: 30 }
 
   def role_name
     ROLE_NAMES[role]

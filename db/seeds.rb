@@ -142,6 +142,26 @@ if Rails.env.development?
     end
   end
 
+  # Roles on the call-outs above. Everyone starts as Indsat; here each call-out gets
+  # - a team leader: a team leader who was on it, or else one of the team leaders is added
+  # - a driver (Chauffør), if there is anyone besides the leader
+  # - about 1 in 4 call-outs also has someone who was Ej indsat
+  # Call-outs that already have a leader are skipped, so running the seeds again changes nothing.
+  team_leaders = User.team_leader.order(:id).to_a
+  role_rng = Random.new(150)
+  Incident.includes(incident_participations: :user).order(:occurred_at, :id).each do |incident|
+    next if incident.incident_participations.any?(&:leader?)
+
+    crew = incident.incident_participations.to_a
+    leader = crew.select { |p| p.user.team_leader? }.sample(random: role_rng)
+    leader ||= incident.incident_participations.create!(user: team_leaders.sample(random: role_rng))
+    leader.update!(role: :leader)
+
+    others = (crew - [ leader ]).shuffle(random: role_rng)
+    others[0]&.update!(role: :driver)
+    others[1]&.update!(role: :not_deployed) if role_rng.rand(4).zero?
+  end
+
   # Dummy drills: title, type, start, hours long, place, leader, team.
   [
     [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil ],

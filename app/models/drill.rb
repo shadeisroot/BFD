@@ -14,7 +14,7 @@ class Drill < ApplicationRecord
   normalizes :team_number, :location, :description, with: ->(value) { value.presence }
 
   validates :title, presence: true, length: { maximum: 100 }
-  validates :description, length: { maximum: 2000 }
+  validates :description, length: { maximum: 280 }
   validates :held_at, presence: true
   validates :drill_type, inclusion: { in: TYPES.keys }
   validates :location, length: { maximum: 200 }

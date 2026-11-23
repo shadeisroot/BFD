@@ -13,17 +13,20 @@ class IncidentsController < ApplicationController
   end
 
   def show
-    @incident = Incident.find(params[:id])
+    @incident = Incident.includes(incident_participations: :user).find(params[:id])
   end
 
   def new
     # Starts with the time right now, so the number shown on the form is for the right year.
     @incident = Incident.new(occurred_at: Time.current.change(sec: 0))
+    # A team leader who creates a call-out is its team leader. The admin picks one on the form.
+    @incident.assign_crew({}, Current.user.id) if Current.user.team_leader?
   end
 
   def create
     # The number is never taken from the form: the model gives the next number in the year (see Incident#assign_number).
-    @incident = Incident.new(incident_params.except(:incident_number))
+    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id))
+    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident))
 
     if save_with_next_number(@incident)
       flash[:notice] = "Udrykning #{@incident.incident_number} er oprettet."
@@ -40,8 +43,12 @@ class IncidentsController < ApplicationController
   def update
     @incident = Incident.find(params[:id])
 
-    if @incident.update(incident_params)
-      flash[:notice] = "Incident updated succesfully!"
+    @incident.assign_attributes(incident_params.except(:crew, :leader_id))
+    # Only when the crew was on the form (it always is), so other updates leave the crew alone.
+    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident)) if incident_params.key?(:crew)
+
+    if @incident.save
+      flash[:notice] = "Udrykning #{@incident.incident_number} er gemt."
       redirect_to incident_path(@incident)
     else
       render :edit, status: :unprocessable_entity
@@ -52,11 +59,20 @@ class IncidentsController < ApplicationController
     @incident = Incident.find(params[:id])
 
     @incident.destroy
-    flash[:notice] = "Incident deleted"
+    flash[:notice] = "Udrykning #{@incident.incident_number} er slettet."
     redirect_to incidents_path
   end
 
   private
+  # Who was team leader on the call-out:
+  # - the admin account picks one on the form (it is not a real person, so it is never on the call-out itself)
+  # - a team leader who creates a call-out is its leader; when editing, the leader stays who it was
+  def leader_id_for(incident)
+    return incident_params[:leader_id] if Current.user.admin?
+
+    incident.leader&.user_id || Current.user.id
+  end
+
   # If two people create a call-out at the same moment, they can both be given the same number.
   # The database then refuses the second one, so it simply gets the next number and is saved again.
   def save_with_next_number(incident, attempts: 3)
@@ -77,7 +93,8 @@ class IncidentsController < ApplicationController
       :address,
       :compensation,
       :vejle_incident_number,
-      user_ids: []
+      :leader_id,
+      crew: {} # { "user_id" => "deployed" | "driver" | "not_deployed" }
     ])
   end
 end

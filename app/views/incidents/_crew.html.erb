@@ -1,0 +1,103 @@
+<%# The crew on a call-out, in two steps. JavaScript: crew_controller.js (on the form).
+    Step 1: tap who was there. Step 2: pick what each of them did (Indsat, Chauffør or Ej indsat).
+    The team leader is set apart: the team leader who creates the call-out, or the one the admin picks.
+    What is sent: incident[crew][USER_ID] = role for everyone picked, and incident[leader_id] (admin only). %>
+<% people = User.where.not(role: :admin).order(:name).to_a %>
+<% crew = people.group_by { |user| user.team_number.presence } %>
+<% teams = crew.keys.compact.sort_by(&:to_i) + (crew.key?(nil) ? [ nil ] : []) %>
+<% roles = incident.crew.to_h { |p| [ p.user_id, p.role ] } %>
+<% leader_id = incident.leader&.user_id %>
+<% initials = ->(user) { user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase } %>
+<% team_name = ->(team) { team ? "Hold #{team}" : "Uden hold" } %>
+<% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4" %>
+<% heading = "flex items-center gap-2.5 text-base font-bold text-slate-900" %>
+<% step = "grid h-6 w-6 flex-none place-items-center rounded-full bg-slate-900 text-xs font-extrabold text-white" %>
+
+<%# The blank one makes sure the crew is always sent, also when only the team leader was there. %>
+<%= hidden_field_tag "incident[crew][0]", "", id: nil %>
+
+<% if Current.user.admin? %>
+  <section class="<%= section %>">
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
+      <h2 class="<%= heading %>">Hvem var holdleder?</h2>
+      <span class="text-[13px] text-slate-500">Kun admin vælger det</span>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= select_tag "incident[leader_id]",
+            options_for_select(User.team_leader.order(:name).map { |u| [ u.team_number.present? ? "#{u.name} (Hold #{u.team_number})" : u.name, u.id ] }, leader_id),
+            include_blank: "Vælg holdleder", id: "incident_leader_id", aria: { label: "Holdleder" },
+            data: { crew_target: "leaderSelect", action: "crew#changeLeader" },
+            class: "block w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-semibold text-slate-900 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10" %>
+      <p class="text-slate-500">Admin-kontoen er ikke en person og kommer aldrig selv med på udrykningen.</p>
+    </div>
+  </section>
+<% end %>
+
+<section class="<%= section %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 class="<%= heading %>"><span class="<%= step %>">1</span>Hvem var med?</h2>
+    <span class="text-[13px] tabular-nums text-slate-500" data-crew-target="pickedCount"></span>
+  </div>
+
+  <div class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
+    <% teams.each do |team| %>
+      <div class="flex min-w-0 flex-col gap-1.5 rounded-xl border-t-4 bg-slate-100 p-2.5 <%= team_color(team, :border) %>" data-crew-target="team">
+        <span class="flex items-baseline justify-between px-0.5 pb-0.5 text-[13px] font-extrabold <%= team_color(team, :text) %>">
+          <%= team_name.(team) %>
+          <small class="text-[11.5px] font-semibold tabular-nums text-slate-500" data-crew-target="teamCount"></small>
+        </span>
+        <% crew[team].each do |user| %>
+          <button type="button" data-crew-target="pill" data-user-id="<%= user.id %>" data-action="crew#toggle"
+                  aria-pressed="<%= roles.key?(user.id) %>"
+                  class="group flex min-w-0 items-center gap-2 rounded-[10px] bg-white py-1.5 pl-1.5 pr-2 text-left font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 cursor-pointer aria-pressed:bg-red-600 aria-pressed:text-white aria-pressed:ring-red-600 data-leader:cursor-default">
+            <span class="grid h-[26px] w-[26px] flex-none place-items-center rounded-full text-[9.5px] font-bold <%= team_color(team, :avatar) %> group-aria-pressed:bg-white/25 group-aria-pressed:text-white"><%= initials.(user) %></span>
+            <span class="min-w-0 flex-1 truncate" title="<%= user.name %>"><%= user.name %></span>
+            <span class="hidden flex-none rounded-full bg-white px-1.5 py-px text-[10.5px] font-extrabold text-red-700 group-data-leader:inline">Holdleder</span>
+            <span class="hidden font-extrabold group-aria-pressed:inline group-data-leader:hidden" aria-hidden="true">✓</span>
+          </button>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>
+
+<section class="<%= section %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 class="<%= heading %>"><span class="<%= step %>">2</span>Hvad lavede de?</h2>
+    <span class="text-[13px] text-slate-500">Alle starter som Indsat · ej indsat får altid <%= IncidentParticipation::NOT_DEPLOYED_HOURS %> timer</span>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <% people.each do |user| %>
+      <% team = user.team_number.presence %>
+      <% picked = roles.key?(user.id) && user.id != leader_id %>
+      <%# One row per person, hidden until they are picked. A hidden row's dropdown is disabled, so it is not sent. %>
+      <div data-crew-target="row" data-user-id="<%= user.id %>" <%= "hidden" unless roles.key?(user.id) %>
+           class="grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-x-3.5 gap-y-2 rounded-xl bg-slate-50 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_11rem_5rem]">
+        <span class="grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] items-center gap-2.5">
+          <span class="grid h-8 w-8 place-items-center rounded-full text-[11px] font-bold <%= team_color(team, :avatar) %>"><%= initials.(user) %></span>
+          <span class="min-w-0">
+            <b class="block truncate font-semibold text-slate-900"><%= user.name %></b>
+            <small class="text-xs font-bold <%= team_color(team, :text) %>"><%= team_name.(team) %></small>
+          </span>
+        </span>
+        <span data-crew-target="fixedRole" <%= "hidden" unless user.id == leader_id %>
+              class="col-span-2 rounded-lg bg-white px-2.5 py-2 font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 sm:col-span-1">
+          Holdleder<% if incident.new_record? && !Current.user.admin? %> <small class="font-medium text-slate-500">· opretter</small><% end %>
+        </span>
+        <%= select_tag "incident[crew][#{user.id}]",
+              options_for_select(IncidentParticipation::PICKABLE_ROLES.map { |r| [ IncidentParticipation::ROLE_NAMES[r], r ] }, picked ? roles[user.id] : "deployed"),
+              id: "incident_crew_#{user.id}", disabled: !picked, hidden: !picked, aria: { label: "Rolle for #{user.name}" },
+              data: { crew_target: "role", action: "crew#refresh" },
+              class: "col-span-2 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10 sm:col-span-1" %>
+        <span data-crew-target="hours" class="col-start-2 row-start-1 whitespace-nowrap text-right font-bold tabular-nums text-slate-900 sm:col-start-3"></span>
+      </div>
+    <% end %>
+    <p data-crew-target="empty" class="px-0.5 py-2 text-slate-400" hidden>Vælg først hvem der var med i trin 1.</p>
+  </div>
+
+  <div class="flex flex-wrap justify-between gap-x-4 gap-y-1.5 border-t-2 border-slate-200 px-0.5 pt-3">
+    <span class="tabular-nums text-slate-500" data-crew-target="summary"></span>
+    <b class="tabular-nums text-slate-900" data-crew-target="total"></b>
+  </div>
+</section>

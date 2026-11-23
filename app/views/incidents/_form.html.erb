@@ -4,7 +4,8 @@
 <% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5" %>
 <% heading = "text-base font-bold text-slate-900" %>
 
-<%= form_with(model: incident, class: "flex flex-col gap-5 text-sm") do |f| %>
+<%= form_with(model: incident, class: "flex flex-col gap-5 text-sm",
+              data: { controller: "crew", crew_leader_value: incident.leader&.user_id.to_i, crew_not_deployed_hours_value: IncidentParticipation::NOT_DEPLOYED_HOURS }) do |f| %>
   <% if incident.errors.any? %>
     <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
       <h2 class="font-semibold">Udrykningen kunne ikke gemmes:</h2>
@@ -47,7 +48,8 @@
       </div>
       <div class="flex flex-col gap-1.5">
         <%= f.label :compensation, "Aflønning (timer)", class: label %>
-        <%= f.number_field :compensation, min: 0, step: 1, class: input.(:compensation) %>
+        <%= f.number_field :compensation, min: 0, step: 1, class: input.(:compensation), data: { crew_target: "compensation", action: "input->crew#refresh" } %>
+        <span class="text-slate-500">Holdleder, indsatte og chauffører får dette. Ej indsatte får altid <%= IncidentParticipation::NOT_DEPLOYED_HOURS %> timer.</span>
       </div>
       <div class="flex flex-col gap-1.5">
         <%= f.label :vejle_incident_number, "Vejle nr", class: label %>
@@ -56,7 +58,7 @@
     </div>
   </section>
 
-  <%= render "shared/crew_picker", field_name: "#{f.object_name}[user_ids][]", selected_ids: incident.user_ids %>
+  <%= render "crew", incident: incident %>
 
   <div class="flex flex-wrap items-center gap-2">
     <%= f.submit incident.new_record? ? "Opret udrykning" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>

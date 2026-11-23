@@ -48,12 +48,13 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "creating a call-out gives it the next number and ignores a number sent from the form" do
-    post incidents_url, params: { incident: { incident_number: "999", occurred_at: Time.zone.local(2030, 3, 1, 10), compensation: 2 } }
+    leader = User.create!(name: "Carl", email: "carl@example.com", password: "secret123", role: :team_leader)
+    post incidents_url, params: { incident: { incident_number: "999", occurred_at: Time.zone.local(2030, 3, 1, 10), compensation: 2, leader_id: leader.id } }
     callout = Incident.order(:created_at).last
     assert_equal "1", callout.incident_number
     assert_redirected_to incident_url(callout)
 
-    post incidents_url, params: { incident: { occurred_at: Time.zone.local(2030, 3, 2, 10), compensation: 2 } }
+    post incidents_url, params: { incident: { occurred_at: Time.zone.local(2030, 3, 2, 10), compensation: 2, leader_id: leader.id } }
     assert_equal "2", Incident.order(:created_at).last.incident_number
   end
 

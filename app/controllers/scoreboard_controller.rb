@@ -23,10 +23,15 @@ class ScoreboardController < ApplicationController
     @incident_count = incidents.count
 
     # One query: per person, the number of call-outs and the sum of hours.
+    # Every role counts as a call-out, also Ej indsat. Ej indsat always gets 2 hours, the others the compensation
+    # (the same rule as IncidentParticipation#hours).
     # Gives e.g. [[2, 2, 7], [9, 1, 4]] = [user_id, call-outs, hours]
+    not_deployed = IncidentParticipation.roles[:not_deployed]
+    hours = "SUM(CASE WHEN incident_participations.role = #{not_deployed} " \
+            "THEN #{IncidentParticipation::NOT_DEPLOYED_HOURS} ELSE incidents.compensation END)"
     counts = IncidentParticipation.joins(:incident).merge(incidents)
                                   .group(:user_id)
-                                  .pluck(:user_id, Arel.sql("COUNT(*)"), Arel.sql("SUM(incidents.compensation)"))
+                                  .pluck(:user_id, Arel.sql("COUNT(*)"), Arel.sql(hours))
     totals = counts.to_h { |user_id, n, hours| [ user_id, { incidents: n, hours: hours.to_i } ] }
 
     # Everyone gets a line, also the people with 0. Administrators are left out of the scoreboard.

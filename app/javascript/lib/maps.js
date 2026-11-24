@@ -17,7 +17,7 @@ export function stationMap(element, station, { zoom = 12 } = {}) {
   // The station: drawn on top of everything, so call-out pins never hide it.
   const icon = L.divIcon({
     className: "", iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -18],
-    html: `<div class="map-station"><img src="${station.icon}" alt=""><span>Stationen</span></div>`
+    html: `<div class="map-station"><img src="${escapeHtml(station.icon)}" alt=""><span>Stationen</span></div>`
   })
   L.marker([station.lat, station.lng], { icon, zIndexOffset: 1000, title: station.name, keyboard: true })
     .bindPopup(`<b class="text-slate-900">${escapeHtml(station.name)}</b><br>${escapeHtml(station.address)}`)
@@ -28,7 +28,7 @@ export function stationMap(element, station, { zoom = 12 } = {}) {
     onAdd() {
       const button = L.DomUtil.create("button", "map-button")
       button.type = "button"
-      button.innerHTML = `<img src="${station.icon}" alt="">Vis stationen`
+      button.innerHTML = `<img src="${escapeHtml(station.icon)}" alt="">Vis stationen`
       L.DomEvent.disableClickPropagation(button)
       button.addEventListener("click", () => map.flyTo([station.lat, station.lng], 15, { duration: 0.6 }))
       return button

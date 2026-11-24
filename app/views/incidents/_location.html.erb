@@ -6,7 +6,7 @@
 
 <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4"
          data-controller="location-picker"
-         data-location-picker-station-value="<%= Station.to_map.merge(icon: image_path("bfc-emblem-red.svg")).to_json %>">
+         data-location-picker-station-value="<%= station_map_json %>">
   <div class="flex flex-wrap items-baseline justify-between gap-3">
     <h2 class="text-base font-bold text-slate-900">Sted</h2>
     <span class="text-[13px] text-slate-500">Skriv adressen, eller klik på kortet</span>

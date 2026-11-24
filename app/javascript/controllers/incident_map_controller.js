@@ -88,7 +88,7 @@ export default class extends Controller {
         <div class="font-semibold text-slate-900">${escapeHtml(c.description) || "Ingen beskrivelse"}</div>
         <div>${escapeHtml(c.address) || "Ingen adresse"}</div>
         <div class="mt-1.5 text-xs text-slate-500">${c.leader ? `Holdleder: ${escapeHtml(c.leader)} · ` : ""}${c.crew} ${c.crew === 1 ? "person" : "personer"}${role(c)}</div>
-        <a href="${c.url}" class="mt-2 inline-block">Åbn udrykning ›</a>`
+        <a href="${escapeHtml(c.url)}" class="mt-2 inline-block">Åbn udrykning ›</a>`
     }
 
     return `
@@ -101,7 +101,7 @@ export default class extends Controller {
             <span class="min-w-0">
               <b class="block font-semibold text-slate-900">${escapeHtml(c.description) || "Ingen beskrivelse"}</b>
               <small class="block text-[11.5px] tabular-nums text-slate-500">${escapeHtml(c.date)} kl. ${escapeHtml(c.time)}${role(c)}</small>
-              <a href="${c.url}" class="text-xs">Åbn ›</a>
+              <a href="${escapeHtml(c.url)}" class="text-xs">Åbn ›</a>
             </span>
           </div>`).join("")}
       </div>`

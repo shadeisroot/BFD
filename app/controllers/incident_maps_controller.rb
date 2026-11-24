@@ -1,8 +1,7 @@
 # Udrykningskort: where the call-outs were, on a map, for a month or a year.
 # Everyone logged in can see it. ?vis=mine shows only the call-outs you were on.
 class IncidentMapsController < ApplicationController
-  # Pins from the last 30 days are red, older ones grey.
-  RECENT = 30.days
+  include PeriodNavigation
 
   def show
     today = Date.current
@@ -30,21 +29,7 @@ class IncidentMapsController < ApplicationController
     @place_size = @places.flat_map { |place| place.map { |i| [ i.id, place.size ] } }.to_h
     @without_pin = @incidents.size - @place_size.size
 
-    set_arrows(today)
+    # Where the ‹ › arrows go (see PeriodNavigation).
+    set_period_arrows(today)
   end
-
-  private
-    # Where the ‹ › arrows go. nil = no arrow (before the first call-out, or after this month).
-    def set_arrows(today)
-      first_day = Incident.minimum(:occurred_at)&.to_date || today
-
-      if @mode == "maaned"
-        current = Date.new(@year, @month, 1)
-        @prev = { aar: current.prev_month.year, maaned: current.prev_month.month } if current.prev_month >= first_day.beginning_of_month
-        @next = { aar: current.next_month.year, maaned: current.next_month.month } if current.next_month <= today.beginning_of_month
-      else
-        @prev = { aar: @year - 1 } if @year - 1 >= first_day.year
-        @next = { aar: @year + 1 } if @year + 1 <= today.year
-      end
-    end
 end

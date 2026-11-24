@@ -8,8 +8,6 @@ module IncidentMapsHelper
 
   # Everything the map's JavaScript needs about the pins: one array per place, newest call-out first.
   def incident_map_places_json(places, my_roles)
-    recent_since = IncidentMapsController::RECENT.ago
-
     places.map do |place|
       place.map do |incident|
         leader = incident.incident_participations.find(&:leader?)
@@ -24,7 +22,7 @@ module IncidentMapsHelper
           leader: leader&.user&.name,
           crew: incident.incident_participations.size,
           my_role: my_roles[incident.id],
-          recent: incident.occurred_at.present? && incident.occurred_at >= recent_since,
+          recent: incident.recent?,
           url: incident_path(incident) }
       end
     end.to_json

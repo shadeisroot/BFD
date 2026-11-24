@@ -7,12 +7,11 @@
 <% seg_off = "text-slate-500 hover:text-slate-900" %>
 <% arrow_left = '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06L6.47 10.53a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z"/></svg>'.html_safe %>
 <% arrow_right = '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.2 4.2a.75.75 0 0 1 1.06 0l5.27 5.27a.75.75 0 0 1 0 1.06L8.26 15.8a.75.75 0 1 1-1.06-1.06L11.94 10 7.2 5.26a.75.75 0 0 1 0-1.06Z"/></svg>'.html_safe %>
-<% period = scoreboard_period_label(@mode, @year, @month) %>
-<% recent_since = IncidentMapsController::RECENT.ago %>
+<% period = period_label(@mode, @year, @month) %>
 
 <div class="w-full flex flex-col gap-5 text-sm"
      data-controller="incident-map"
-     data-incident-map-station-value="<%= Station.to_map.merge(icon: image_path("bfc-emblem-red.svg")).to_json %>"
+     data-incident-map-station-value="<%= station_map_json %>"
      data-incident-map-places-value="<%= incident_map_places_json(@places, @my_roles) %>"
      data-incident-map-period-value="<%= period %>">
   <%# Heading and the controls: Alle/Mine, Måned/År and ‹ › (like the scoreboard) %>
@@ -77,7 +76,7 @@
     <section class="<%= card %> flex flex-col xl:max-h-[668px]">
       <div class="flex items-baseline justify-between gap-2.5 border-b border-slate-200 px-5 pt-4 pb-2.5">
         <h2 class="text-base font-bold text-slate-900">Udrykninger</h2>
-        <span class="text-[13px] tabular-nums text-slate-500"><%= scoreboard_count(@incidents.size, "udrykning", "udrykninger") %></span>
+        <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(@incidents.size, "udrykning", "udrykninger") %></span>
       </div>
 
       <% if @incidents.empty? %>
@@ -87,11 +86,10 @@
       <% else %>
         <div class="flex flex-col gap-0.5 overflow-y-auto p-1.5">
           <% @incidents.each do |incident| %>
-            <% recent = incident.occurred_at.present? && incident.occurred_at >= recent_since %>
             <% here = @place_size[incident.id] %>
             <%# With a pin: a button that finds it on the map. Without: a link to the call-out, so a pin can be added. %>
             <% row_content = capture do %>
-              <span class="grid h-[26px] place-items-center rounded-lg text-xs font-extrabold tabular-nums text-white <%= recent ? "bg-red-600" : "bg-slate-600" %>"><%= incident.incident_number %></span>
+              <span class="grid h-[26px] place-items-center rounded-lg text-xs font-extrabold tabular-nums text-white <%= incident.recent? ? "bg-red-600" : "bg-slate-600" %>"><%= incident.incident_number %></span>
               <span class="min-w-0">
                 <b class="block truncate font-semibold text-slate-900"><%= incident.incident_description.presence || "Ingen beskrivelse" %></b>
                 <small class="block truncate text-xs tabular-nums text-slate-500">

@@ -34,7 +34,7 @@ export default class extends Controller {
     // Editing a call-out that has a pin, or the form shown again after an error: show the saved pin.
     const lat = parseFloat(this.latitudeTarget.value)
     const lng = parseFloat(this.longitudeTarget.value)
-    if (lat && lng) {
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
       this.placePin(lat, lng, { zoom: true })
       this.setStatus("info", "Pinnen er sat. Træk den for at flytte den.")
     } else {

@@ -1,4 +1,6 @@
 class ScoreboardController < ApplicationController
+  include PeriodNavigation
+
   def index
     # Which kind of period: "maaned" (month), "aar" (year) or "alle" (all time).
     # Opening the page without anything in the URL (e.g. from the sidebar) shows this year.
@@ -69,23 +71,6 @@ class ScoreboardController < ApplicationController
                     .sort_by { |t| [ -t[@first], -t[@second], t[:team].to_i ] }
 
     # Where the ‹ › arrows go. nil = no arrow (before the first call-out, or after this month).
-    set_arrows(today)
+    set_period_arrows(today)
   end
-
-  private
-    def set_arrows(today)
-      first_day = Incident.minimum(:occurred_at)&.to_date || today
-
-      case @mode
-      when "maaned"
-        current = Date.new(@year, @month, 1)
-        prev_month = current.prev_month
-        next_month = current.next_month
-        @prev = { aar: prev_month.year, maaned: prev_month.month } if prev_month >= first_day.beginning_of_month
-        @next = { aar: next_month.year, maaned: next_month.month } if next_month <= today.beginning_of_month
-      when "aar"
-        @prev = { aar: @year - 1 } if @year - 1 >= first_day.year
-        @next = { aar: @year + 1 } if @year + 1 <= today.year
-      end
-    end
 end

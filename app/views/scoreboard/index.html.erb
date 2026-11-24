@@ -16,8 +16,8 @@
     <div>
       <h1 class="text-2xl font-bold text-slate-900">Scoretavle</h1>
       <p class="text-slate-500 tabular-nums">
-        Flest <%= @sort == "timer" ? "timer" : "udrykninger" %> · <%= scoreboard_period_label(@mode, @year, @month) %> ·
-        <%= scoreboard_count(@incident_count, "udrykning", "udrykninger") %>
+        Flest <%= @sort == "timer" ? "timer" : "udrykninger" %> · <%= period_label(@mode, @year, @month) %> ·
+        <%= count_label(@incident_count, "udrykning", "udrykninger") %>
       </p>
     </div>
 
@@ -39,7 +39,7 @@
           <% else %>
             <span class="grid h-8 w-8 place-items-center text-slate-200"><%= arrow_left %></span>
           <% end %>
-          <span class="min-w-[8.5rem] text-center font-bold text-slate-900 tabular-nums"><%= scoreboard_period_label(@mode, @year, @month).sub(/\A./, &:upcase) %></span>
+          <span class="min-w-[8.5rem] text-center font-bold text-slate-900 tabular-nums"><%= period_label(@mode, @year, @month).sub(/\A./, &:upcase) %></span>
           <% if @next %>
             <%= link_to arrow_right, scoreboard_path(scoreboard_link_params(@next)), class: "grid h-8 w-8 place-items-center rounded-full text-slate-500 hover:bg-slate-50 hover:text-slate-900", aria: { label: "Næste" } %>
           <% else %>
@@ -123,11 +123,11 @@
           <span class="text-slate-500">Din placering</span>
           <% if @mine %>
             <span class="text-3xl font-extrabold leading-tight text-red-700 tabular-nums"><%= @mine[:place] %>. <small class="text-[15px] font-semibold text-slate-500">af <%= @ranked.size %></small></span>
-            <span class="text-slate-700 tabular-nums"><%= scoreboard_count(@mine[:incidents], "udrykning", "udrykninger") %> · <%= scoreboard_count(@mine[:hours], "time", "timer") %></span>
+            <span class="text-slate-700 tabular-nums"><%= count_label(@mine[:incidents], "udrykning", "udrykninger") %> · <%= count_label(@mine[:hours], "time", "timer") %></span>
             <span class="mt-1 text-[13px] text-slate-500 tabular-nums">
               <% if @above_me %>
                 <% gap = @above_me[@first] - @mine[@first] %>
-                <%= gap.zero? ? "Lige med" : "#{scoreboard_count(gap, unit[0], unit[1])} efter" %> <%= @above_me[:user].name.split.first %> på <%= @above_me[:place] %>. pladsen.
+                <%= gap.zero? ? "Lige med" : "#{count_label(gap, unit[0], unit[1])} efter" %> <%= @above_me[:user].name.split.first %> på <%= @above_me[:place] %>. pladsen.
               <% else %>
                 Du ligger nummer 1.
               <% end %>
@@ -154,7 +154,7 @@
                 </div>
                 <span class="h-2 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full rounded-full <%= team_color(t[:team], :dot) %>" style="width: <%= t[@first].zero? ? 0 : [ (t[@first] * 100.0 / team_max).round, 3 ].max %>%"></span></span>
                 <span class="text-[12.5px] text-slate-500 tabular-nums">
-                  <%= @sort == "timer" ? scoreboard_count(t[:incidents], "udrykning", "udrykninger") : scoreboard_count(t[:hours], "time", "timer") %> · <%= t[:size] %> personer
+                  <%= @sort == "timer" ? count_label(t[:incidents], "udrykning", "udrykninger") : count_label(t[:hours], "time", "timer") %> · <%= t[:size] %> personer
                 </span>
               </div>
             <% end %>

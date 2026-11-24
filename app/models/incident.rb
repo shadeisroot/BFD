@@ -33,11 +33,19 @@ class Incident < ApplicationRecord
   DENMARK_LATITUDES = 54.5..57.8
   DENMARK_LONGITUDES = 8.0..15.3
 
+  # How far back a call-out counts as recent (see recent?).
+  RECENT = 30.days
+
   # Call-outs with a pin on the map.
   scope :with_pin, -> { where.not(latitude: nil).where.not(longitude: nil) }
 
   def pin?
     latitude.present? && longitude.present?
+  end
+
+  # A call-out from the last 30 days. Its pin on Udrykningskort is red; older ones are grey.
+  def recent?
+    occurred_at.present? && occurred_at >= RECENT.ago
   end
 
   # The crew from the form: { user_id => "deployed" | "driver" | "not_deployed" } and who was team leader.

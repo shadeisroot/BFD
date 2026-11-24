@@ -159,4 +159,12 @@ class IncidentTest < ActiveSupport::TestCase
     incident("2", Time.zone.local(2030, 3, 2)).save!
     assert_equal [ with ], Incident.with_pin.where(occurred_at: Time.zone.local(2030).all_year).to_a
   end
+
+  test "recent means the last 30 days" do
+    travel_to Time.zone.local(2030, 6, 30, 12) do
+      assert incident("1", 29.days.ago).recent?
+      assert_not incident("2", 31.days.ago).recent?
+      assert_not Incident.new.recent?, "no date is not recent"
+    end
+  end
 end

@@ -18,12 +18,7 @@ export default class extends Controller {
     const places = [ ...this.placesValue ].reverse()
     places.forEach(place => this.addPlace(place))
 
-    // Zoom to the period's pins, always with the station in view.
-    const points = this.placesValue.map(place => [ place[0].lat, place[0].lng ])
-    if (points.length) {
-      points.push([ this.stationValue.lat, this.stationValue.lng ])
-      this.map.fitBounds(L.latLngBounds(points), { padding: [ 50, 50 ], maxZoom: 15 })
-    }
+    this.centerOnStation()
   }
 
   disconnect() {
@@ -44,6 +39,22 @@ export default class extends Controller {
   }
 
   // Private
+
+  // The station is always in the middle. The map zooms out just far enough to show all of the period's pins
+  // around it (with the station in the middle, the farthest pin decides the zoom). Without pins it stays at the start zoom.
+  centerOnStation() {
+    const station = L.latLng(this.stationValue.lat, this.stationValue.lng)
+    if (!this.placesValue.length) return
+
+    // Each pin mirrored through the station gives bounds with the station exactly in the middle.
+    const bounds = L.latLngBounds([ station ])
+    this.placesValue.forEach(([ { lat, lng } ]) => {
+      bounds.extend([ lat, lng ])
+      bounds.extend([ 2 * station.lat - lat, 2 * station.lng - lng ])
+    })
+    const zoom = Math.min(this.map.getBoundsZoom(bounds, false, L.point(80, 80)), 15)
+    this.map.setView(station, zoom)
+  }
 
   addPlace(place) {
     const recent = place.some(c => c.recent)

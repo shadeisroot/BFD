@@ -5,3 +5,6 @@ pin "@hotwired/turbo-rails", to: "turbo.min.js"
 pin "@hotwired/stimulus", to: "stimulus.min.js"
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"
 pin_all_from "app/javascript/controllers", under: "controllers"
+# Shared code for the maps (used by the map Stimulus controllers): app/javascript/lib/maps.js
+pin_all_from "app/javascript/lib", under: "lib"
+pin "leaflet" # @1.9.4

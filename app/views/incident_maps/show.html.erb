@@ -1,0 +1,119 @@
+<% content_for :title, "Udrykningskort" %>
+
+<% card = "rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5" %>
+<% seg = "inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5" %>
+<% seg_btn = "rounded-full px-3.5 py-1.5 font-semibold" %>
+<% seg_on = "bg-red-600 text-white" %>
+<% seg_off = "text-slate-500 hover:text-slate-900" %>
+<% arrow_left = '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06L6.47 10.53a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z"/></svg>'.html_safe %>
+<% arrow_right = '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.2 4.2a.75.75 0 0 1 1.06 0l5.27 5.27a.75.75 0 0 1 0 1.06L8.26 15.8a.75.75 0 1 1-1.06-1.06L11.94 10 7.2 5.26a.75.75 0 0 1 0-1.06Z"/></svg>'.html_safe %>
+<% period = period_label(@mode, @year, @month) %>
+
+<div class="w-full flex flex-col gap-5 text-sm"
+     data-controller="incident-map"
+     data-incident-map-station-value="<%= station_map_json %>"
+     data-incident-map-places-value="<%= incident_map_places_json(@places, @my_roles) %>"
+     data-incident-map-period-value="<%= period %>">
+  <%# Heading and the controls: Alle/Mine, Måned/År and ‹ › (like the scoreboard) %>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Udrykningskort</h1>
+      <p class="text-slate-500"><%= @mine ? "Steder du selv har været på udrykning." : "Hvor stationen har været på udrykning." %></p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <nav class="<%= seg %>" aria-label="Hvis udrykninger">
+        <%= link_to "Alle", incident_map_path(incident_map_link_params(vis: nil)), class: [ seg_btn, @mine ? seg_off : seg_on ], aria: { current: (@mine ? nil : "page") } %>
+        <%= link_to "Mine", incident_map_path(incident_map_link_params(vis: "mine")), class: [ seg_btn, @mine ? seg_on : seg_off ], aria: { current: (@mine ? "page" : nil) } %>
+      </nav>
+
+      <nav class="<%= seg %>" aria-label="Periode">
+        <%= link_to "Måned", incident_map_path(incident_map_link_params(periode: nil, maaned: (@mode == "maaned" ? @month : Date.current.month))),
+              class: [ seg_btn, @mode == "maaned" ? seg_on : seg_off ], aria: { current: (@mode == "maaned" ? "page" : nil) } %>
+        <%= link_to "År", incident_map_path(incident_map_link_params(periode: "aar", maaned: nil)),
+              class: [ seg_btn, @mode == "aar" ? seg_on : seg_off ], aria: { current: (@mode == "aar" ? "page" : nil) } %>
+      </nav>
+
+      <%# ‹ › go one month or year back or forward. They are grey where there is nothing more to see. %>
+      <div class="<%= seg %> items-center">
+        <% if @prev %>
+          <%= link_to arrow_left, incident_map_path(incident_map_link_params(@prev)), class: "grid h-8 w-8 place-items-center rounded-full text-slate-500 hover:bg-slate-50 hover:text-slate-900", aria: { label: "Forrige" } %>
+        <% else %>
+          <span class="grid h-8 w-8 place-items-center text-slate-200"><%= arrow_left %></span>
+        <% end %>
+        <span class="min-w-[8.5rem] text-center font-bold text-slate-900 tabular-nums"><%= period.sub(/\A./, &:upcase) %></span>
+        <% if @next %>
+          <%= link_to arrow_right, incident_map_path(incident_map_link_params(@next)), class: "grid h-8 w-8 place-items-center rounded-full text-slate-500 hover:bg-slate-50 hover:text-slate-900", aria: { label: "Næste" } %>
+        <% else %>
+          <span class="grid h-8 w-8 place-items-center text-slate-200"><%= arrow_right %></span>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px] items-start">
+    <%# The map. The pins are drawn by incident_map_controller.js from data-incident-map-places-value above. %>
+    <section class="<%= card %> flex flex-col gap-2.5 p-2.5">
+      <div data-incident-map-target="map" class="z-0 h-[420px] rounded-xl xl:h-[600px]" aria-label="Kort over udrykningerne i perioden"></div>
+      <div class="flex flex-wrap justify-between gap-x-4 gap-y-1.5 px-1.5 pb-1 text-[13px] text-slate-500">
+        <span class="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+          <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded-full border-2 border-white bg-red-600 ring-1 ring-slate-900/20"></i>Seneste 30 dage</span>
+          <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded-full border-2 border-white bg-slate-600 ring-1 ring-slate-900/20"></i>Ældre</span>
+          <span class="inline-flex items-center gap-1.5"><i class="grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-white bg-slate-600 text-[10px] font-extrabold not-italic text-white ring-1 ring-slate-900/20">3</i>Flere samme sted</span>
+          <span class="inline-flex items-center gap-1.5"><%= image_tag "bfc-emblem-red.svg", alt: "", class: "w-4" %>Stationen</span>
+        </span>
+        <span class="tabular-nums">
+          <% if @without_pin.zero? %>
+            Alle <%= @incidents.size %> har en pin
+          <% else %>
+            <%= @without_pin %> uden pin vises ikke på kortet
+          <% end %>
+        </span>
+      </div>
+    </section>
+
+    <%# The call-outs in the period, newest first. Tapping one finds it on the map. %>
+    <section class="<%= card %> flex flex-col xl:max-h-[668px]">
+      <div class="flex items-baseline justify-between gap-2.5 border-b border-slate-200 px-5 pt-4 pb-2.5">
+        <h2 class="text-base font-bold text-slate-900">Udrykninger</h2>
+        <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(@incidents.size, "udrykning", "udrykninger") %></span>
+      </div>
+
+      <% if @incidents.empty? %>
+        <p class="px-5 py-8 text-center text-slate-400">
+          <%= @mine ? "Du var ikke med på nogen udrykninger i perioden." : "Ingen udrykninger i perioden." %>
+        </p>
+      <% else %>
+        <div class="flex flex-col gap-0.5 overflow-y-auto p-1.5">
+          <% @incidents.each do |incident| %>
+            <% here = @place_size[incident.id] %>
+            <%# With a pin: a button that finds it on the map. Without: a link to the call-out, so a pin can be added. %>
+            <% row_content = capture do %>
+              <span class="grid h-[26px] place-items-center rounded-lg text-xs font-extrabold tabular-nums text-white <%= incident.recent? ? "bg-red-600" : "bg-slate-600" %>"><%= incident.incident_number %></span>
+              <span class="min-w-0">
+                <b class="block truncate font-semibold text-slate-900"><%= incident.incident_description.presence || "Ingen beskrivelse" %></b>
+                <small class="block truncate text-xs tabular-nums text-slate-500">
+                  <%= incident.occurred_at&.strftime("%d-%m-%Y") %> · <%= incident.address.presence || "Ingen adresse" %><% if here && here > 1 %> · <span class="font-bold text-red-700"><%= here %> her i perioden</span><% end %>
+                </small>
+                <% if @my_roles[incident.id] %>
+                  <small class="block text-xs font-bold text-red-700">Du var <%= @my_roles[incident.id].downcase %></small>
+                <% end %>
+                <% unless here %>
+                  <small class="block text-xs font-semibold text-amber-700">Ingen pin · tryk for at åbne udrykningen</small>
+                <% end %>
+              </span>
+            <% end %>
+            <% row = "grid w-full grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-slate-50 aria-[current=true]:bg-red-50" %>
+            <% if here %>
+              <button type="button" class="<%= row %> cursor-pointer" data-incident-map-target="row" data-incident-id="<%= incident.id %>" data-action="incident-map#select" aria-current="false">
+                <%= row_content %>
+              </button>
+            <% else %>
+              <%= link_to row_content, incident, class: row %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  </div>
+</div>

@@ -91,6 +91,8 @@ class IncidentsController < ApplicationController
       :occurred_at,
       :incident_description,
       :address,
+      :latitude,  # the pin from the map on the form (hidden fields)
+      :longitude,
       :compensation,
       :vejle_incident_number,
       :leader_id,

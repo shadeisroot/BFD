@@ -130,4 +130,41 @@ class IncidentTest < ActiveSupport::TestCase
     callout.assign_crew({ users(:two).id.to_s => "not_deployed" }, team_leader("Carl").id)
     assert_equal 5 + 2, callout.total_hours
   end
+
+  # The pin (latitude + longitude)
+
+  test "a pin is both numbers or neither" do
+    callout = incident("1", Time.zone.local(2030, 3, 1))
+    assert callout.valid?, "no pin is fine"
+
+    callout.latitude = 55.64
+    assert_not callout.valid?
+    assert_includes callout.errors[:base], "Pinnen mangler en koordinat. Sæt pinnen igen på kortet"
+
+    callout.longitude = 9.67
+    assert callout.valid?
+    assert callout.pin?
+  end
+
+  test "the pin must be in Denmark" do
+    callout = incident("1", Time.zone.local(2030, 3, 1))
+    callout.latitude, callout.longitude = 52.52, 13.40 # Berlin
+    assert_not callout.valid?
+    assert_includes callout.errors[:base], "Pinnen skal ligge i Danmark"
+  end
+
+  test "with_pin only finds call-outs that have a pin" do
+    with = incident("1", Time.zone.local(2030, 3, 1)).tap { _1.assign_attributes(latitude: 55.64, longitude: 9.67) }
+    with.save!
+    incident("2", Time.zone.local(2030, 3, 2)).save!
+    assert_equal [ with ], Incident.with_pin.where(occurred_at: Time.zone.local(2030).all_year).to_a
+  end
+
+  test "recent means the last 30 days" do
+    travel_to Time.zone.local(2030, 6, 30, 12) do
+      assert incident("1", 29.days.ago).recent?
+      assert_not incident("2", 31.days.ago).recent?
+      assert_not Incident.new.recent?, "no date is not recent"
+    end
+  end
 end

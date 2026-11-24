@@ -30,3 +30,59 @@
     @apply text-slate-300;
   }
 }
+
+/* The maps (Leaflet). Leaflet draws the pins and popups itself as plain HTML, so they are styled here.
+   - .map-pin            one call-out (grey; red when it is from the last 30 days)
+   - .map-pin.is-many    several call-outs at the same place, with the count in it
+   - .map-station        the fire station: the red BFC emblem in a white circle, with "Stationen" under it
+   - .map-button         the "Vis stationen" button in the corner of the map */
+@layer components {
+  .map-pin {
+    @apply h-4 w-4 rounded-full border-2 border-white bg-slate-600 shadow-[0_1px_4px_rgba(15,23,42,.35)];
+  }
+  .map-pin.is-new {
+    @apply h-5 w-5 bg-red-600;
+  }
+  .map-pin.is-many {
+    @apply grid h-7 w-7 place-items-center border-[3px] text-xs font-extrabold text-white;
+  }
+  .map-pin.is-many.is-new {
+    @apply h-[30px] w-[30px];
+  }
+  .map-pin.is-picked {
+    @apply h-[22px] w-[22px] border-[3px] bg-red-600;
+  }
+
+  .map-station {
+    @apply relative grid h-8 w-8 place-items-center rounded-full bg-white shadow-[0_0_0_2px_var(--color-red-600),0_2px_8px_rgba(15,23,42,.3)];
+  }
+  .map-station img {
+    @apply block w-[23px];
+  }
+  .map-station span {
+    @apply absolute top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900 px-[7px] py-px text-[10px] font-extrabold text-white shadow;
+  }
+
+  .map-button {
+    @apply inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white py-[7px] pr-3 pl-2 text-[12.5px] font-bold text-slate-900 shadow-[0_1px_4px_rgba(15,23,42,.3)] hover:bg-slate-50;
+  }
+  .map-button img {
+    @apply w-[18px];
+  }
+}
+
+/* Leaflet's popups in the app's font and colors. These are outside @layer on purpose:
+   Leaflet's own stylesheet (app/assets/stylesheets/leaflet.css) isn't in a layer, and unlayered CSS
+   always beats layered CSS, so inside a layer these would lose (e.g. links would stay Leaflet blue). */
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+.leaflet-popup-content-wrapper {
+  @apply rounded-xl shadow-[0_6px_20px_rgba(15,23,42,.18)];
+}
+.leaflet-popup-content {
+  @apply mx-3.5 my-3 min-w-[210px] text-[13px] leading-snug text-slate-700;
+}
+.leaflet-container .leaflet-popup-content a {
+  @apply font-bold text-red-700 hover:text-red-800;
+}

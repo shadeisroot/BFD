@@ -77,4 +77,24 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav.pagy", 0
     assert_select "p", /2 udrykninger/
   end
+
+  test "the form has the map card, and the pin from it is saved" do
+    get new_incident_url
+    assert_select "[data-controller='location-picker']"
+    assert_select "input[type=hidden][name='incident[latitude]']"
+    assert_select "input[type=hidden][name='incident[longitude]']"
+
+    leader = User.create!(name: "Carl", email: "carl@example.com", password: "secret123", role: :team_leader)
+    post incidents_url, params: { incident: { occurred_at: Time.zone.local(2030, 3, 1, 10), compensation: 2, leader_id: leader.id,
+                                              address: "Industrivej 41, 7080 Børkop", latitude: "55.640223", longitude: "9.669008" } }
+    callout = Incident.order(:created_at).last
+    assert_equal BigDecimal("55.640223"), callout.latitude
+    assert_equal BigDecimal("9.669008"), callout.longitude
+  end
+
+  test "removing the pin when editing saves no coordinates" do
+    callout = Incident.create!(occurred_at: Time.zone.local(2030, 3, 1), compensation: 1, latitude: 55.64, longitude: 9.67)
+    patch incident_url(callout), params: { incident: { latitude: "", longitude: "" } }
+    assert_not callout.reload.pin?
+  end
 end

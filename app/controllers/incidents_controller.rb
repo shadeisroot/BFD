@@ -14,6 +14,13 @@ class IncidentsController < ApplicationController
     matching = @q.result.reorder(nil).select(:id)
     @incidents = Incident.where(id: matching).public_send(sort).preload(:users)
 
+    # How many call-outs each month has in this search, for the month headings, e.g. { [2026, 11] => 5 }.
+    # Counted over the whole search, so a month split across two pages still shows its full number.
+    @month_counts = Incident.where(id: matching)
+                            .group(Arel.sql(Incident::YEAR_SQL), Arel.sql(Incident::MONTH_SQL))
+                            .count
+                            .transform_keys { |year, month| [ year.to_i, month.to_i ] }
+
     # 25 at a time. ?page=2 in the URL gives the next 25. Search and sort above are kept,
     # because Pagy keeps the rest of the URL (?q[...]) in its page links.
     @pagy, @incidents = pagy(:offset, @incidents, limit: 25)

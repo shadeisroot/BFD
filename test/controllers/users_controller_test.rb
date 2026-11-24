@@ -18,7 +18,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
   test "should create user" do
     assert_difference("User.count") do
-      post users_url, params: { user: { address: @user.address, crew_number: @user.crew_number, date_of_birth: @user.date_of_birth, email: "carol@example.com", name: @user.name, password: "secret", password_confirmation: "secret", phone: @user.phone, radio_number: @user.radio_number, team_number: @user.team_number } }
+      post users_url, params: { user: { address: @user.address, crew_number: @user.crew_number, date_of_birth: @user.date_of_birth, email: "carol@example.com", name: @user.name, password: "secret", password_confirmation: "secret", phone: @user.phone, radio_number: @user.radio_number, team_id: @user.team_id } }
     end
 
     assert_redirected_to user_url(User.last)
@@ -35,7 +35,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should update user" do
-    patch user_url(@user), params: { user: { address: @user.address, crew_number: @user.crew_number, date_of_birth: @user.date_of_birth, email: @user.email, name: @user.name, password: "secret", password_confirmation: "secret", phone: @user.phone, radio_number: @user.radio_number, team_number: @user.team_number } }
+    patch user_url(@user), params: { user: { address: @user.address, crew_number: @user.crew_number, date_of_birth: @user.date_of_birth, email: @user.email, name: @user.name, password: "secret", password_confirmation: "secret", phone: @user.phone, radio_number: @user.radio_number, team_id: @user.team_id } }
     assert_redirected_to user_url(@user)
   end
 

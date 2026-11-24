@@ -1,28 +1,27 @@
 require "test_helper"
 
 class TeamsHelperTest < ActionView::TestCase
-  test "teams 1 to 3 keep their old colors" do
-    assert_includes team_color("1"), "red"
-    assert_includes team_color("2"), "sky"
-    assert_includes team_color("3"), "emerald"
+  test "a team's color comes from the color it picked" do
+    assert_includes team_color(Team.new(color: "red")), "red"
+    assert_includes team_color(Team.new(color: "teal")), "teal"
   end
 
-  test "new teams get a color by themselves" do
-    assert_includes team_color("4"), "amber"
-    assert_includes team_color("5"), "violet"
+  test "a color key works too (the color picker on the Hold form)" do
+    assert_equal "bg-sky-100 text-sky-700", team_color("sky", :avatar)
+    assert_equal "Blå", team_color("sky", :name)
   end
 
-  test "after the last color it starts over" do
-    assert_equal team_color("1"), team_color((TEAM_COLORS.size + 1).to_s)
-  end
-
-  test "no team is grey" do
+  test "no team, or an unknown color, is grey" do
     assert_includes team_color(nil), "slate"
-    assert_includes team_color(""), "slate"
+    assert_includes team_color(Team.new(color: "nope")), "slate"
   end
 
-  test "avatar, badge and dot are different classes" do
-    assert_equal "bg-red-100 text-red-700", team_color("1", :avatar)
-    assert_equal "bg-red-700", team_color("1", :dot)
+  test "every color a team can pick has classes" do
+    assert_equal Team::COLORS.sort, COLORS.keys.sort
+  end
+
+  test "team label" do
+    assert_equal "Hold 1", team_label(Team.new(name: "Hold 1"))
+    assert_equal "Uden hold", team_label(nil)
   end
 end

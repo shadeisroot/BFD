@@ -26,18 +26,15 @@ class ScoreboardController < ApplicationController
 
     # One query: per person, the number of call-outs and the sum of hours.
     # Every role counts as a call-out, also Ej indsat. Ej indsat always gets 2 hours, the others the compensation
-    # (the same rule as IncidentParticipation#hours).
+    # (IncidentParticipation.hours_sum, the same rule as IncidentParticipation#hours).
     # Gives e.g. [[2, 2, 7], [9, 1, 4]] = [user_id, call-outs, hours]
-    not_deployed = IncidentParticipation.roles[:not_deployed]
-    hours = "SUM(CASE WHEN incident_participations.role = #{not_deployed} " \
-            "THEN #{IncidentParticipation::NOT_DEPLOYED_HOURS} ELSE incidents.compensation END)"
     counts = IncidentParticipation.joins(:incident).merge(incidents)
                                   .group(:user_id)
-                                  .pluck(:user_id, Arel.sql("COUNT(*)"), Arel.sql(hours))
+                                  .pluck(:user_id, Arel.sql("COUNT(*)"), IncidentParticipation.hours_sum)
     totals = counts.to_h { |user_id, n, hours| [ user_id, { incidents: n, hours: hours.to_i } ] }
 
     # Everyone gets a line, also the people with 0. Administrators are left out of the scoreboard.
-    @scores = User.where.not(role: :admin).order(:name).map do |user|
+    @scores = User.where.not(role: :admin).includes(:team).order(:name).map do |user|
       score = totals.fetch(user.id, { incidents: 0, hours: 0 })
       { user: user, incidents: score[:incidents], hours: score[:hours] }
     end
@@ -65,10 +62,12 @@ class ScoreboardController < ApplicationController
     @above_me = @ranked.reverse.find { |s| s[:place] < @mine[:place] } if @mine
 
     # Teams: the sum for everyone on each team, best first.
-    @teams = @scores.select { |s| s[:user].team_number.present? }
-                    .group_by { |s| s[:user].team_number }
+    # Ties keep the teams' usual order (Team.ordered).
+    team_order = Team.ordered.ids
+    @teams = @scores.select { |s| s[:user].team }
+                    .group_by { |s| s[:user].team }
                     .map { |team, rows| { team: team, size: rows.size, incidents: rows.sum { |s| s[:incidents] }, hours: rows.sum { |s| s[:hours] } } }
-                    .sort_by { |t| [ -t[@first], -t[@second], t[:team].to_i ] }
+                    .sort_by { |t| [ -t[@first], -t[@second], team_order.index(t[:team].id) ] }
 
     # Where the ‹ › arrows go. nil = no arrow (before the first call-out, or after this month).
     set_period_arrows(today)

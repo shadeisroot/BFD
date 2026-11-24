@@ -37,10 +37,11 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "cannot change role, team or email here" do
-    patch profile_url, params: { user: { role: "admin", team_number: "9", email: "hacker@example.com" } }
+    team = Team.create!(name: "Hold 9", color: "red")
+    patch profile_url, params: { user: { role: "admin", team_id: team.id, email: "hacker@example.com" } }
     @user.reload
     assert @user.member?
-    assert_not_equal "9", @user.team_number
+    assert_nil @user.team
     assert_equal "bob@example.com", @user.email
   end
 

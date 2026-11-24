@@ -6,8 +6,10 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)
     @bob = users(:two)
-    @carl = User.create!(name: "Carl Holm", email: "carl@example.com", password: "secret123", role: :team_leader, team_number: "1")
-    @dina = User.create!(name: "Dina Lund", email: "dina@example.com", password: "secret123", role: :team_leader, team_number: "2")
+    hold1 = Team.create!(name: "Hold 1", color: "red")
+    hold2 = Team.create!(name: "Hold 2", color: "sky")
+    @carl = User.create!(name: "Carl Holm", email: "carl@example.com", password: "secret123", role: :team_leader, team: hold1)
+    @dina = User.create!(name: "Dina Lund", email: "dina@example.com", password: "secret123", role: :team_leader, team: hold2)
   end
 
   def callout_params(crew = {}, **extra)

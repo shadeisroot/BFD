@@ -135,4 +135,25 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 7 ], numbers_shown
     assert_select "p", /1 udrykning\b/
   end
+
+  # The map on a single call-out's page
+
+  test "a call-out with a pin shows it on a map, with a link to Udrykningskort for that month" do
+    callout = Incident.create!(occurred_at: Time.zone.local(2026, 3, 1, 10), compensation: 1, latitude: 55.6395, longitude: 9.662)
+    get incident_url(callout)
+    assert_select "[data-controller='incident-location'][data-incident-location-lat-value='55.6395'][data-incident-location-lng-value='9.662']"
+    assert_select "a[href=?]", incident_map_path(aar: 2026, maaned: 3), text: "Se på Udrykningskort"
+  end
+
+  test "a call-out without a pin says so, and team leaders and admins get a link to set it" do
+    callout = incidents(:one)
+    get incident_url(callout)
+    assert_select "[data-controller='incident-location']", 0
+    assert_select "p", /Udrykningen har ingen pin på kortet/
+    assert_select "a[href=?]", edit_incident_path(callout), text: "Sæt den under Rediger"
+
+    sign_in_as(users(:two)) # a member can't edit, so no link
+    get incident_url(callout)
+    assert_select "a", text: "Sæt den under Rediger", count: 0
+  end
 end

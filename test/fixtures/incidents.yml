@@ -1,7 +1,7 @@
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
 
 one:
-  incident_number: INC-001
+  incident_number: 901
   occurred_at: 2026-11-02 13:09:11
   incident_description: MyString
   address: MyString
@@ -9,7 +9,7 @@ one:
   vejle_incident_number: MyString
 
 two:
-  incident_number: INC-002
+  incident_number: 902
   occurred_at: 2026-11-02 13:09:11
   incident_description: MyString
   address: MyString

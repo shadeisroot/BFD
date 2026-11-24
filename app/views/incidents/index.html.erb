@@ -41,7 +41,7 @@
           class: "flex flex-wrap items-center gap-2",
           data: { controller: "search-form", turbo_frame: "incidents", turbo_action: "advance" }
         } do |f| %>
-    <%= f.search_field :incident_number_or_address_or_incident_description_or_users_name_i_cont,
+    <%= f.search_field :incident_number_text_or_address_or_incident_description_or_users_name_i_cont,
           placeholder: "Søg på nr, adresse, beskrivelse eller deltager...",
           data: { action: "input->search-form#submit" },
           class: "w-full max-w-sm rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>
@@ -68,7 +68,7 @@
 
   <%# data-turbo-action "advance": clicks inside the list (like the page links) also update the address bar. %>
   <%= turbo_frame_tag "incidents", data: { turbo_action: "advance" }, class: "flex flex-col gap-5 transition-opacity aria-busy:opacity-60" do %>
-    <% term = @q.incident_number_or_address_or_incident_description_or_users_name_i_cont %>
+    <% term = @q.incident_number_text_or_address_or_incident_description_or_users_name_i_cont %>
 
     <%# @pagy.count is the total for the whole search; @incidents is only the 25 on this page. %>
     <p class="text-sm text-slate-500 tabular-nums">
@@ -95,7 +95,7 @@
       </div>
     <% else %>
       <div class="hidden md:grid <%= columns %> gap-x-4 px-5 text-xs font-semibold text-slate-500">
-        <div><%= sort_link(@q, :incident_number, "Nr") %></div>
+        <div><%= sort_link(@q, :number, "Nr") %></div>
         <div>Beskrivelse</div>
         <div>Adresse</div>
 

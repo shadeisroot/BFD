@@ -4,10 +4,15 @@ class IncidentsController < ApplicationController
 
   def index
     @q = Incident.ransack(params[:q])
-    @incidents = @q.result(distinct: true)
-    @incidents = @incidents.order(Incident.arel_table[:occurred_at].desc.nulls_last, id: :desc) if @q.sorts.empty?
+    # Newest year first, and the highest number first within each year. Clicking "Nr" flips the numbers
+    # within each year; the years stay newest first (see Incident.sort_by_number_desc / _asc).
+    @q.sorts = "number desc" if @q.sorts.empty?
+    sort = @q.sorts.first.name == "number" && @q.sorts.first.dir == "asc" ? :sort_by_number_asc : :sort_by_number_desc
 
-    @incidents = @q.result(distinct: true).preload(:users)
+    # Searching for a person's name joins the crew, which would list a call-out once per person on it.
+    # So the search only picks out which call-outs match, and the list shows each of them once, in the order above.
+    matching = @q.result.reorder(nil).select(:id)
+    @incidents = Incident.where(id: matching).public_send(sort).preload(:users)
 
     # 25 at a time. ?page=2 in the URL gives the next 25. Search and sort above are kept,
     # because Pagy keeps the rest of the URL (?q[...]) in its page links.

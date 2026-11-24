@@ -33,25 +33,25 @@ class IncidentTest < ActiveSupport::TestCase
     incident("1", Time.zone.local(2030, 2, 1)).save!
     incident("7", Time.zone.local(2030, 3, 1)).save!
     callout = Incident.create!(occurred_at: Time.zone.local(2030, 4, 1), compensation: 1)
-    assert_equal "8", callout.incident_number
+    assert_equal 8, callout.incident_number
   end
 
   test "the first call-out of a new year gets number 1" do
     incident("180", Time.zone.local(2030, 12, 30)).save!
     callout = Incident.create!(occurred_at: Time.zone.local(2031, 1, 2), compensation: 1)
-    assert_equal "1", callout.incident_number
+    assert_equal 1, callout.incident_number
   end
 
   test "a call-out without a date gets the next number in this year" do
     travel_to Time.zone.local(2030, 6, 1) do
       incident("4", Time.zone.local(2030, 1, 1)).save!
-      assert_equal "5", Incident.create!(compensation: 1).incident_number
+      assert_equal 5, Incident.create!(compensation: 1).incident_number
     end
   end
 
   test "a number that is already set is kept" do
     callout = Incident.create!(incident_number: "99", occurred_at: Time.zone.local(2030, 5, 1), compensation: 1)
-    assert_equal "99", callout.incident_number
+    assert_equal 99, callout.incident_number
   end
 
   test "editing a call-out does not clash with itself" do
@@ -165,6 +165,22 @@ class IncidentTest < ActiveSupport::TestCase
       assert incident("1", 29.days.ago).recent?
       assert_not incident("2", 31.days.ago).recent?
       assert_not Incident.new.recent?, "no date is not recent"
+    end
+  end
+
+  test "numbers count as numbers: after 9 and 10 comes 11 (as text, 9 was the highest)" do
+    incident(9, Time.zone.local(2030, 1, 1)).save!
+    incident(10, Time.zone.local(2030, 1, 2)).save!
+    assert_equal 11, Incident.next_number_for(2030)
+  end
+
+  test "the number must be a whole number above 0" do
+    callout = incident(1, Time.zone.local(2030, 3, 1))
+    callout.save!
+    [ nil, 0, -3 ].each do |bad|
+      callout.incident_number = bad
+      assert_not callout.valid?, "#{bad.inspect} should not be allowed"
+      assert_includes callout.errors[:incident_number], "skal være et helt tal over 0"
     end
   end
 end

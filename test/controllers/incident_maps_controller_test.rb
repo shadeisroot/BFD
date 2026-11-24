@@ -40,7 +40,7 @@ class IncidentMapsControllerTest < ActionDispatch::IntegrationTest
 
     get incident_map_url
     assert_equal [ 1, 2 ], places.map(&:size).sort
-    assert_equal %w[202 201], places.find { _1.size == 2 }.map { _1["number"] }, "newest first"
+    assert_equal [ 202, 201 ], places.find { _1.size == 2 }.map { _1["number"] }, "newest first"
     assert_select "small span", text: "2 her i perioden", count: 2
   end
 
@@ -60,7 +60,7 @@ class IncidentMapsControllerTest < ActionDispatch::IntegrationTest
     callout("202", Time.zone.local(2026, 11, 11))
 
     get incident_map_url(vis: "mine")
-    assert_equal [ "201" ], places.flatten.map { _1["number"] }
+    assert_equal [ 201 ], places.flatten.map { _1["number"] }
     assert_equal "Chauffør", places.flatten.first["my_role"]
     assert_select "small", "Du var chauffør"
   end
@@ -69,7 +69,7 @@ class IncidentMapsControllerTest < ActionDispatch::IntegrationTest
     callout("1", Time.zone.local(2026, 2, 1))
     get incident_map_url(periode: "aar", aar: 2026)
     assert_select "span", "2026"
-    assert_includes places.flatten.map { _1["number"] }, "1"
+    assert_includes places.flatten.map { _1["number"] }, 1
     assert_select "a[aria-label=Næste]", 0
     assert_select "a[aria-label=Forrige]", 0
   end
@@ -79,7 +79,7 @@ class IncidentMapsControllerTest < ActionDispatch::IntegrationTest
     callout("202", Time.zone.local(2026, 9, 1), lat: 55.7, lng: 9.7)
     get incident_map_url(periode: "aar")
     recent = places.flatten.to_h { [ _1["number"], _1["recent"] ] }
-    assert_equal({ "201" => true, "202" => false }, recent)
+    assert_equal({ 201 => true, 202 => false }, recent)
   end
 
   test "should require login" do

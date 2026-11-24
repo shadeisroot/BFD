@@ -5,7 +5,7 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:one))
     # 2 call-outs come from the fixtures; 30 more gives 32 = two pages of 25.
     30.times do |i|
-      Incident.create!(incident_number: "T-#{i}", occurred_at: Time.zone.local(2026, 1, 1) + i.days, compensation: 1,
+      Incident.create!(incident_number: 100 + i, occurred_at: Time.zone.local(2026, 1, 1) + i.days, compensation: 1,
                        incident_description: i < 5 ? "Brand i skur" : "Trafikuheld")
     end
   end
@@ -33,7 +33,7 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "searching filters before paging, and the page links keep the search" do
-    get incidents_url(q: { incident_number_or_address_or_incident_description_or_users_name_i_cont: "Trafikuheld" })
+    get incidents_url(q: { incident_number_text_or_address_or_incident_description_or_users_name_i_cont: "Trafikuheld" })
     assert_select "p", /25 udrykninger/
     assert_equal 25, rows.size
     assert_select "nav.pagy", 0 # 25 results fit on one page, so no page links
@@ -51,11 +51,11 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     leader = User.create!(name: "Carl", email: "carl@example.com", password: "secret123", role: :team_leader)
     post incidents_url, params: { incident: { incident_number: "999", occurred_at: Time.zone.local(2030, 3, 1, 10), compensation: 2, leader_id: leader.id } }
     callout = Incident.order(:created_at).last
-    assert_equal "1", callout.incident_number
+    assert_equal 1, callout.incident_number
     assert_redirected_to incident_url(callout)
 
     post incidents_url, params: { incident: { occurred_at: Time.zone.local(2030, 3, 2, 10), compensation: 2, leader_id: leader.id } }
-    assert_equal "2", Incident.order(:created_at).last.incident_number
+    assert_equal 2, Incident.order(:created_at).last.incident_number
   end
 
   test "the number can still be corrected when editing" do
@@ -63,7 +63,7 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     get edit_incident_url(callout)
     assert_select "input[name='incident[incident_number]']"
     patch incident_url(callout), params: { incident: { incident_number: "42" } }
-    assert_equal "42", callout.reload.incident_number
+    assert_equal 42, callout.reload.incident_number
   end
 
   test "a page past the end does not crash" do
@@ -72,7 +72,7 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "no page links when everything fits on one page" do
-    Incident.where("incident_number LIKE 'T-%'").destroy_all
+    Incident.where(incident_number: 100...130).destroy_all
     get incidents_url
     assert_select "nav.pagy", 0
     assert_select "p", /2 udrykninger/
@@ -96,5 +96,43 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     callout = Incident.create!(occurred_at: Time.zone.local(2030, 3, 1), compensation: 1, latitude: 55.64, longitude: 9.67)
     patch incident_url(callout), params: { incident: { latitude: "", longitude: "" } }
     assert_not callout.reload.pin?
+  end
+
+  # Order: newest year first, highest number first within the year
+
+  def numbers_shown = rows.map { |row| Incident.find(row["id"].delete_prefix("incident_")).incident_number }
+
+  test "the list shows the newest year first, and the highest number first within each year" do
+    Incident.where(incident_number: 100...130).destroy_all
+    Incident.create!(incident_number: 180, occurred_at: Time.zone.local(2025, 12, 30), compensation: 1)
+    Incident.create!(incident_number: 9, occurred_at: Time.zone.local(2026, 2, 1), compensation: 1)
+    Incident.create!(incident_number: 10, occurred_at: Time.zone.local(2026, 1, 15), compensation: 1) # an earlier date, but a higher number
+
+    get incidents_url
+    assert_equal [ 902, 901, 10, 9, 180 ], numbers_shown
+  end
+
+  test "clicking Nr flips the numbers within each year, but the newest year stays first" do
+    Incident.where(incident_number: 100...130).destroy_all
+    Incident.create!(incident_number: 180, occurred_at: Time.zone.local(2025, 12, 30), compensation: 1)
+    Incident.create!(incident_number: 5, occurred_at: Time.zone.local(2026, 2, 1), compensation: 1)
+
+    get incidents_url(q: { s: "number asc" })
+    assert_equal [ 5, 901, 902, 180 ], numbers_shown
+  end
+
+  test "searching a number finds every number that contains it" do
+    get incidents_url(q: { incident_number_text_or_address_or_incident_description_or_users_name_i_cont: "12" })
+    assert_equal [ 129, 128, 127, 126, 125, 124, 123, 122, 121, 120, 112 ], numbers_shown
+  end
+
+  test "searching a name lists a call-out once, also when several on it match" do
+    Incident.where(incident_number: 100...130).destroy_all
+    callout = Incident.create!(incident_number: 7, occurred_at: Time.zone.local(2026, 3, 1), compensation: 1)
+    %w[Anna Hanna].each { |name| callout.users << User.create!(name: name, email: "#{name.downcase}@example.com", password: "secret123") }
+
+    get incidents_url(q: { incident_number_text_or_address_or_incident_description_or_users_name_i_cont: "anna" })
+    assert_equal [ 7 ], numbers_shown
+    assert_select "p", /1 udrykning\b/
   end
 end

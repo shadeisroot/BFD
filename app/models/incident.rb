@@ -1,7 +1,22 @@
 class Incident < ApplicationRecord
   def self.ransackable_attributes(auth_object = nil)
-    %w[incident_number incident_description address occurred_at compensation vejle_incident_number]
+    %w[incident_number incident_number_text incident_description address occurred_at compensation vejle_incident_number]
   end
+
+  # The number as text, for the search box: typing "15" finds 15, 115, 150 … (a number can't be searched for "contains").
+  ransacker :incident_number_text, type: :string do
+    Arel::Nodes::NamedFunction.new("CAST", [ arel_table[:incident_number].as("text") ])
+  end
+
+  # The year a call-out happened, in Danish time (just after midnight on 1 January belongs to the new year).
+  # The same as in the "number once per year" index in the database.
+  YEAR_SQL = "EXTRACT(YEAR FROM (incidents.occurred_at AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen')".freeze
+
+  # The order of the call-out list: the newest year first, and within each year by number.
+  # Numbers start over every year, so number 151 from 2026 must come before number 180 from 2025.
+  # Ransack uses these for sort_link(@q, :number): "Nr" flips the numbers within each year, the years stay newest first.
+  scope :sort_by_number_desc, -> { order(Arel.sql("#{YEAR_SQL} DESC NULLS LAST, incidents.incident_number DESC NULLS LAST, incidents.id DESC")) }
+  scope :sort_by_number_asc,  -> { order(Arel.sql("#{YEAR_SQL} DESC NULLS LAST, incidents.incident_number ASC NULLS LAST, incidents.id ASC")) }
 
   def self.ransackable_associations(auth_object = nil)
     %w[users]
@@ -11,6 +26,8 @@ class Incident < ApplicationRecord
   has_many :incident_participations, dependent: :destroy, autosave: true
   has_many :users, through: :incident_participations
 
+  # A new call-out gets its number before validation (see assign_number), so this only stops an empty or wrong number when editing.
+  validates :incident_number, numericality: { only_integer: true, greater_than: 0, message: "skal være et helt tal over 0" }
   validates :compensation, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :incident_description, length: { maximum: 200 }
   validates :address, length: { maximum: 200 }
@@ -22,11 +39,8 @@ class Incident < ApplicationRecord
   before_save :step_down_old_leader
 
   # The next free number in a year: the highest number used that year + 1, so 1 on the first call-out of a new year.
-  # incident_number is text, so it is turned into a number first (anything that isn't a digit is ignored).
   def self.next_number_for(year)
-    highest = where(occurred_at: Time.zone.local(year).all_year)
-              .maximum(Arel.sql("CAST(NULLIF(regexp_replace(incident_number, '[^0-9]', '', 'g'), '') AS integer)"))
-    highest.to_i + 1
+    where(occurred_at: Time.zone.local(year).all_year).maximum(:incident_number).to_i + 1
   end
 
   # Roughly Denmark, Bornholm included. A pin outside this is a mistake (e.g. a lookup that found a town abroad).
@@ -135,7 +149,7 @@ class Incident < ApplicationRecord
       return if incident_number.present?
 
       year = (occurred_at || Time.current).in_time_zone.year
-      self.incident_number = self.class.next_number_for(year).to_s
+      self.incident_number = self.class.next_number_for(year)
     end
 
     # Numbers start over at 1 every year, so a number may only be used once per year.

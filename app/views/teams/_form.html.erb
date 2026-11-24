@@ -1,0 +1,107 @@
+<%# The Hold form: name, team leader, color and members. JavaScript for the members: team_members_controller.js.
+    Locals: team. %>
+<% label = "font-semibold text-slate-900" %>
+<% hint = "text-[13px] text-slate-500" %>
+<% input = ->(attr) { [ "block w-full max-w-md rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-4",
+                         team.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+<% initials = ->(user) { user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase } %>
+<% other_teams = Team.where.not(id: team.id).includes(:leader) %>
+<% color_used_by = other_teams.to_h { |t| [ t.color, t.name ] } %>
+<% leaders_elsewhere = other_teams.filter_map(&:leader_id) %>
+<%# The members as they are on the form: what was sent (after an error), otherwise who is on the team now. %>
+<% member_ids = team.member_ids || team.users.ids %>
+<% people = User.where.not(role: :admin).includes(:team).order(:name) %>
+<% members, others = people.partition { |user| member_ids.include?(user.id) } %>
+
+<%= form_with(model: team, class: "flex flex-col gap-5 text-sm", data: { controller: "team-members", team_members_leader_value: team.leader_id.to_i }) do |f| %>
+  <% if team.errors.any? %>
+    <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
+      <h2 class="font-semibold">Holdet kunne ikke gemmes:</h2>
+      <ul class="mt-1 list-disc pl-5">
+        <% team.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-6">
+    <div class="flex flex-col gap-1.5">
+      <%= f.label :name, "Navn", class: label %>
+      <%= f.text_field :name, maxlength: 30, autocomplete: "off", placeholder: "F.eks. Hold 5", class: input.(:name) %>
+      <span class="<%= hint %>">Vises overalt, fx på Mandskab, scoretavlen og i mandskabsvælgeren på udrykninger.</span>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <%= f.label :leader_id, "Holdleder", class: label %>
+      <%= f.select :leader_id,
+            options_for_select(User.team_leader.order(:name).map { |u| [ u.id.in?(leaders_elsewhere) ? "#{u.name} (leder #{u.led_team.name})" : u.name, u.id ] },
+                               selected: team.leader_id, disabled: leaders_elsewhere),
+            { include_blank: "Ingen valgt" },
+            { class: input.(:leader), data: { action: "team-members#leaderChanged" } } %>
+      <span class="<%= hint %>">Kun personer med rollen Holdleder. En holdleder leder ét hold og er selv på holdet.</span>
+    </div>
+
+    <fieldset class="flex flex-col gap-2">
+      <legend class="<%= label %> mb-1.5">Farve</legend>
+      <div class="flex flex-wrap gap-2.5">
+        <% Team::COLORS.each do |color| %>
+          <% used_by = color_used_by[color] %>
+          <label class="relative cursor-pointer" title="<%= team_color(color, :name) %><%= " · bruges af #{used_by}" if used_by %>">
+            <%= f.radio_button :color, color, class: "peer sr-only" %>
+            <span class="grid h-10 w-10 place-items-center rounded-full ring-1 ring-inset ring-slate-900/10 peer-checked:ring-2 peer-checked:ring-slate-900 peer-checked:ring-offset-2 peer-focus-visible:ring-2 peer-focus-visible:ring-red-500 <%= team_color(color, :avatar) %>">
+              <span class="h-5 w-5 rounded-full <%= team_color(color, :dot) %>"></span>
+            </span>
+            <span class="sr-only"><%= team_color(color, :name) %><%= ", bruges af #{used_by}" if used_by %></span>
+            <% if used_by %>
+              <span class="absolute -right-1 -top-1 rounded-full bg-slate-900 px-1 text-[9px] font-extrabold leading-4 text-white" aria-hidden="true"><%= used_by.delete_prefix("Hold ").first(3) %></span>
+            <% end %>
+          </label>
+        <% end %>
+      </div>
+      <span class="<%= hint %>">Et lille tal på en farve viser, at et andet hold bruger den. Det er tilladt, men så er holdene sværere at skelne.</span>
+    </fieldset>
+  </section>
+
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4">
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
+      <h2 class="text-base font-bold text-slate-900">Medlemmer</h2>
+      <span class="<%= hint %> tabular-nums" data-team-members-target="count"><%= count_label(members.size, "person", "personer") %></span>
+    </div>
+
+    <%# The blank one makes sure the list is always sent, also when it is empty. %>
+    <%= hidden_field_tag "team[member_ids][]", "", id: nil %>
+
+    <div class="flex max-w-xl flex-col gap-1.5" data-team-members-target="list">
+      <% members.each do |user| %>
+        <%= render "teams/member_row", user: user, team: team, initials: initials.(user) %>
+      <% end %>
+    </div>
+    <p class="text-slate-400" data-team-members-target="empty" <%= "hidden" if members.any? %>>Ingen på holdet endnu. Tilføj nogen herunder.</p>
+
+    <%# The row added by "Tilføj" is a copy of this one, filled in with the chosen person. %>
+    <template data-team-members-target="template">
+      <%= render "teams/member_row", user: nil, team: team, initials: "" %>
+    </template>
+
+    <div class="flex max-w-xl flex-wrap gap-2">
+      <select data-team-members-target="select" aria-label="Tilføj person" class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10">
+        <option value="">Tilføj person …</option>
+        <% people.each do |user| %>
+          <option value="<%= user.id %>" data-name="<%= user.name %>" data-initials="<%= initials.(user) %>" <%= "hidden disabled" if user.in?(members) %>>
+            <%= user.name %> (<%= user.team && user.team != team ? "fra #{user.team.name}" : "uden hold" %>)
+          </option>
+        <% end %>
+      </select>
+      <button type="button" data-action="team-members#add" class="rounded-full bg-white px-4 py-2.5 font-semibold text-slate-900 ring-1 ring-slate-900/10 hover:bg-slate-50 cursor-pointer">Tilføj</button>
+    </div>
+    <span class="<%= hint %>">Tilføjer du en fra et andet hold, flytter personen hertil, når du gemmer. Fjerner du en, står personen under "Uden hold".</span>
+  </section>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <%= f.submit team.new_record? ? "Opret hold" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+      <%= link_to "Annuller", teams_path, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
+    </div>
+  </div>
+<% end %>

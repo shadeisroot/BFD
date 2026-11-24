@@ -1,0 +1,15 @@
+<%# One member on the Hold form, with a hidden field so the person is saved as a member.
+    With user: nil it is the empty template that team_members_controller.js fills in for "Tilføj".
+    Locals: user (or nil), team, initials. %>
+<div class="grid grid-cols-[2.1rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl bg-slate-50 px-2 py-1.5"
+     data-team-members-target="row" data-user-id="<%= user&.id %>">
+  <%= hidden_field_tag "team[member_ids][]", user&.id, id: nil %>
+  <span class="grid h-[30px] w-[30px] place-items-center rounded-full text-[10.5px] font-bold <%= team_color(team, :avatar) %>" data-field="initials"><%= initials %></span>
+  <span class="min-w-0">
+    <b class="block truncate font-semibold text-slate-900" data-field="name"><%= user&.name %></b>
+    <small class="text-xs font-semibold text-slate-500" data-field="leader" <%= "hidden" unless user && user.id == team.leader_id %>>Holdleder</small>
+  </span>
+  <button type="button" data-action="team-members#remove"
+          class="rounded-full px-3 py-1 font-bold text-slate-500 hover:bg-white hover:text-red-600 cursor-pointer disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
+          <%= "disabled" if user && user.id == team.leader_id %>>Fjern</button>
+</div>

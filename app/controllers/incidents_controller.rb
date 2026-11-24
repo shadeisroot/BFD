@@ -20,7 +20,7 @@ class IncidentsController < ApplicationController
   end
 
   def show
-    @incident = Incident.includes(incident_participations: :user).find(params[:id])
+    @incident = Incident.includes(incident_participations: { user: :team }).find(params[:id])
   end
 
   def new

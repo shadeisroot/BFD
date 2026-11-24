@@ -60,7 +60,7 @@
       <div class="grid gap-5 sm:grid-cols-3">
         <div class="flex flex-col gap-1.5 sm:col-span-3"><span class="<%= label %>">Email (bruges til login)</span><span class="<%= fixed %>"><%= @user.email %></span></div>
         <div class="flex flex-col gap-1.5"><span class="<%= label %>">Radionr</span><span class="<%= fixed %>"><%= @user.radio_number.presence || "—" %></span></div>
-        <div class="flex flex-col gap-1.5"><span class="<%= label %>">Hold</span><span class="<%= fixed %>"><%= @user.team_number.presence || "—" %></span></div>
+        <div class="flex flex-col gap-1.5"><span class="<%= label %>">Hold</span><span class="<%= fixed %>"><%= @user.team&.name || "—" %></span></div>
         <div class="flex flex-col gap-1.5"><span class="<%= label %>">Mandskabsnr</span><span class="<%= fixed %>"><%= @user.crew_number.presence || "—" %></span></div>
         <div class="flex flex-col gap-1.5"><span class="<%= label %>">Rolle</span><span class="<%= fixed %>"><%= @user.role_name %></span></div>
       </div>

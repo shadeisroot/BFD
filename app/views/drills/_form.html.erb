@@ -75,10 +75,6 @@
         <%= f.collection_select :leader_id, User.order(:name), :id, :name, { include_blank: "Ingen leder" }, { class: input.(:leader) } %>
       </div>
 
-      <div class="<%= field %>">
-        <%= f.label :team_number, "Hvem kan deltage", class: label %>
-        <%= f.select :team_number, [ [ "Alle", "" ] ] + %w[1 2 3 4].map { |t| [ "Hold #{t}", t ] }, {}, { class: input.(:team_number) } %>
-      </div>
       <div class="<%= field %> sm:col-span-2">
         <%= f.label :description, class: label do %>
           Beskrivelse <span class="font-medium text-slate-400">(valgfri)</span>

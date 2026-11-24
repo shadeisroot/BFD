@@ -14,13 +14,6 @@ class DrillTest < ActiveSupport::TestCase
     assert_not @drill.valid?
   end
 
-  test "team must be 1 to 4 or empty" do
-    @drill.team_number = "7"
-    assert_not @drill.valid?
-    @drill.team_number = ""
-    assert @drill.valid?
-  end
-
   test "end_time puts the end on the same day as the start" do
     @drill.end_time = "21:00"
     @drill.valid?

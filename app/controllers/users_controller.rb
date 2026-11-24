@@ -6,7 +6,7 @@ class UsersController < ApplicationController
   # GET /users or /users.json
   def index
     @q = User.ransack(params[:q])
-    @users = @q.result
+    @users = @q.result.includes(:team)
     @users = @users.order(:name) if @q.sorts.empty?
   end
 
@@ -69,7 +69,7 @@ class UsersController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def user_params
-      permitted = params.expect(user: [ :password, :password_confirmation, :name, :address, :phone, :email, :date_of_birth, :radio_number, :team_number, :crew_number, :role ])
+      permitted = params.expect(user: [ :password, :password_confirmation, :name, :address, :phone, :email, :date_of_birth, :radio_number, :team_id, :crew_number, :role ])
       # Nobody can change their own role, even by sending it without the form.
       permitted.delete(:role) if @user.present? && @user == Current.user
       permitted

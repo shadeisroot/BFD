@@ -17,6 +17,17 @@ class IncidentParticipation < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: :incident_id }
 
+  # The same rule as hours below, as SQL, for adding up hours in the database (scoreboard, Hold).
+  # Written out in full: role 2 is not_deployed (Ej indsat), and it gets NOT_DEPLOYED_HOURS = 2.
+  # A test checks that these numbers still match the role and the constant.
+  HOURS_SUM_SQL = "SUM(CASE WHEN incident_participations.role = 2 THEN 2 ELSE incidents.compensation END)".freeze
+
+  # The hours added up, for pluck or select. Needs incidents joined, e.g.
+  # IncidentParticipation.joins(:incident).group(:user_id).pluck(:user_id, IncidentParticipation.hours_sum)
+  def self.hours_sum
+    Arel.sql(HOURS_SUM_SQL)
+  end
+
   def role_name
     ROLE_NAMES[role]
   end

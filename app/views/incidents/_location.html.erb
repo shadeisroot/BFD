@@ -1,0 +1,45 @@
+<%# Where the call-out was: the address (free text) and a pin on the map (latitude + longitude, in hidden fields).
+    JavaScript: location_picker_controller.js. Type an address and press "Find på kort", or click the map.
+    Locals: f (the form builder) and incident. %>
+<% input = [ "block w-full min-w-0 flex-1 rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+             incident.errors[:address].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] %>
+
+<section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4"
+         data-controller="location-picker"
+         data-location-picker-station-value="<%= Station.to_map.merge(icon: image_path("bfc-emblem-red.svg")).to_json %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 class="text-base font-bold text-slate-900">Sted</h2>
+    <span class="text-[13px] text-slate-500">Skriv adressen, eller klik på kortet</span>
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <%= f.label :address, "Adresse", class: "font-semibold text-slate-900" %>
+    <div class="flex gap-2">
+      <%= f.text_field :address, maxlength: 200, autocomplete: "off", placeholder: "F.eks. Vestergade 1, Børkop", class: input,
+            data: { location_picker_target: "address",
+                    action: "keydown.enter->location-picker#find:prevent change->location-picker#addressChanged input->location-picker#addressTyped" } %>
+      <button type="button" data-location-picker-target="findButton" data-action="location-picker#find"
+              class="flex-none rounded-full bg-slate-900 px-4 py-2.5 font-semibold text-white hover:bg-slate-800 cursor-pointer disabled:opacity-50">Find på kort</button>
+    </div>
+  </div>
+
+  <div data-location-picker-target="status" aria-live="polite" class="rounded-lg bg-slate-50 px-3 py-2 text-[13px] font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">
+    Kortet indlæses …
+  </div>
+
+  <div class="relative">
+    <div data-location-picker-target="map" class="z-0 h-80 rounded-xl ring-1 ring-slate-200 sm:h-96" aria-label="Kort. Klik for at sætte udrykningens sted."></div>
+    <span data-location-picker-target="hint" class="pointer-events-none absolute bottom-2.5 left-2.5 z-[500] rounded-full bg-slate-900/85 px-2.5 py-1 text-xs font-semibold text-white">
+      Klik på kortet for at sætte en pin · træk pinnen for at flytte den
+    </span>
+  </div>
+
+  <%= f.hidden_field :latitude, data: { location_picker_target: "latitude" } %>
+  <%= f.hidden_field :longitude, data: { location_picker_target: "longitude" } %>
+
+  <div class="flex flex-wrap items-center justify-between gap-2.5 text-[13px] text-slate-500">
+    <span>Gemmes som: <code data-location-picker-target="coords" class="rounded-md bg-slate-50 px-1.5 py-0.5 font-mono text-[12.5px] tabular-nums text-slate-900">ingen pin</code></span>
+    <button type="button" data-location-picker-target="clear" data-action="location-picker#clearPin" hidden
+            class="rounded-full px-2.5 py-1 font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-900 cursor-pointer">Fjern pin</button>
+  </div>
+</section>

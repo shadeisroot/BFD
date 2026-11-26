@@ -7,6 +7,11 @@ class User < ApplicationRecord
     []
   end
 
+  ransacker :phone, type: :string,
+            formatter: proc { |v| v.to_s.gsub(/[[:space:]().-]/, "") } do |parent|
+   parent.table[:phone]
+  end
+
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_many :incident_participations, dependent: :destroy
@@ -14,6 +19,11 @@ class User < ApplicationRecord
   # Drills this user leads. If the user is deleted, the drills stay and just lose their leader.
   has_many :led_drills, class_name: "Drill", foreign_key: :leader_id, inverse_of: :leader, dependent: :nullify
   normalizes :email, with: ->(e) { e.strip.downcase }
+
+  normalizes :phone, with: ->(value) {
+    phone = Phonelib.parse(value, "DK")
+    phone.possible? ? phone.e164 : value.strip
+  }
 
   # The number in the role column gets a name. Never change the numbers, only add new ones.
   enum :role, { member: 0, team_leader: 1, admin: 2 }, default: :member, validate: true
@@ -24,7 +34,7 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true
   validates :name, presence: true
   validates :address, length: { maximum: 100 }
-  validates :phone, length: { maximum: 30 }
+  validates :phone, length: { maximum: 30, possible: true, allow_blank: true }
   validates :radio_number, length: { maximum: 30 }
   validates :team_number, length: { maximum: 30 }
   validates :crew_number, length: { maximum: 30 }

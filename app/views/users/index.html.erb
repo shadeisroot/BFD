@@ -69,7 +69,7 @@
             </div>
 
             <div class="min-w-0">
-              <div class="tabular-nums text-slate-700"><%= user.phone.presence || "—" %></div>
+              <div class="tabular-nums text-slate-700"><%= display_phone(user.phone) %></div>
               <div class="text-slate-500"><%= user.address.presence || "Ingen adresse" %></div>
             </div>
 

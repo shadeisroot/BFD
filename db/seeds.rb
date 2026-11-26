@@ -61,11 +61,10 @@ if Rails.env.development?
     end
   end
 
-  # One team leader per team, who also leads that team on the Hold page. Everyone else stays a member (the default).
+  # One team leader per team to start with (a team may have several: everyone on it with the Holdleder role).
+  # Everyone else stays a member (the default).
   %w[mette.sorensen line.bach soren.madsen rasmus.olsen].each do |name|
-    leader = User.find_by!(email: "#{name}@example.dk")
-    leader.team_leader!
-    leader.team.update!(leader: leader) if leader.team && leader.team.leader.nil?
+    User.find_by!(email: "#{name}@example.dk").team_leader!
   end
 
   # Dummy incidents. compensation is hours.

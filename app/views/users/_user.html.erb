@@ -28,7 +28,7 @@
     <div class="flex items-baseline justify-between gap-3 sm:block rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5">
       <div class="text-slate-500">Hold</div>
       <% if user.team %>
-        <span class="mt-0.5 inline-flex rounded-full px-3 py-0.5 text-base font-bold ring-1 ring-inset <%= team_color(user.team) %>"><%= user.team.name %><%= " · holdleder" if user.led_team == user.team %></span>
+        <span class="mt-0.5 inline-flex rounded-full px-3 py-0.5 text-base font-bold ring-1 ring-inset <%= team_color(user.team) %>"><%= user.team.name %><%= " · holdleder" if user.team_leader? %></span>
       <% else %>
         <div class="text-xl font-bold text-slate-900">—</div>
       <% end %>

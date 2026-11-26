@@ -1,11 +1,12 @@
 # Hold: the teams on the station. Only admins can see and change them (the sidebar link is admin only too).
-# A team has a name, a color, a team leader and members. There is no page per team; the list shows everything.
+# A team has a name, a color and members; its team leaders are the members with the Holdleder role.
+# There is no page per team; the list shows everything.
 class TeamsController < ApplicationController
   before_action :require_admin
   before_action :set_team, only: %i[ edit update destroy ]
 
   def index
-    @teams = Team.ordered.includes(:leader, :users)
+    @teams = Team.ordered.includes(:users)
     @without_team = User.where(team_id: nil).where.not(role: :admin).order(:name)
 
     # This year's numbers per team: call-outs where someone from the team was on, and the team's hours together.
@@ -58,6 +59,6 @@ class TeamsController < ApplicationController
     end
 
     def team_params
-      params.expect(team: [ :name, :color, :leader_id, member_ids: [] ])
+      params.expect(team: [ :name, :color, member_ids: [] ])
     end
 end

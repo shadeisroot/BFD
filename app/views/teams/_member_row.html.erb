@@ -7,9 +7,9 @@
   <span class="grid h-[30px] w-[30px] place-items-center rounded-full text-[10.5px] font-bold <%= team_color(team, :avatar) %>" data-field="initials"><%= initials %></span>
   <span class="min-w-0">
     <b class="block truncate font-semibold text-slate-900" data-field="name"><%= user&.name %></b>
-    <small class="text-xs font-semibold text-slate-500" data-field="leader" <%= "hidden" unless user && user.id == team.leader_id %>>Holdleder</small>
+    <%# People with the Holdleder role are the team's leaders. %>
+    <small class="text-xs font-semibold <%= team_color(team, :text) %>" data-field="leader" <%= "hidden" unless user&.team_leader? %>>Holdleder</small>
   </span>
   <button type="button" data-action="team-members#remove"
-          class="rounded-full px-3 py-1 font-bold text-slate-500 hover:bg-white hover:text-red-600 cursor-pointer disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
-          <%= "disabled" if user && user.id == team.leader_id %>>Fjern</button>
+          class="rounded-full px-3 py-1 font-bold text-slate-500 hover:bg-white hover:text-red-600 cursor-pointer">Fjern</button>
 </div>

@@ -17,6 +17,10 @@ class IncidentParticipation < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: :incident_id }
 
+  # Only the team leader can also have been the driver (also_driver). Anyone else's is always false,
+  # e.g. when the admin picks another leader and the old one becomes Indsat.
+  before_validation -> { self.also_driver = false unless leader? }
+
   # The same rule as hours below, as SQL, for adding up hours in the database (scoreboard, Hold).
   # Written out in full: role 2 is not_deployed (Ej indsat), and it gets NOT_DEPLOYED_HOURS = 2.
   # A test checks that these numbers still match the role and the constant.
@@ -30,6 +34,11 @@ class IncidentParticipation < ApplicationRecord
 
   def role_name
     ROLE_NAMES[role]
+  end
+
+  # A driver: Chauffør, or the team leader who also drove.
+  def drove?
+    driver? || (leader? && also_driver?)
   end
 
   # Holdleder, Indsat and Chauffør get the call-out's compensation. Ej indsat always gets 2 hours.

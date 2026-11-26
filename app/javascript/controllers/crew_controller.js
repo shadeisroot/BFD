@@ -3,14 +3,15 @@ import { Controller } from "@hotwired/stimulus"
 // The crew picker on the call-out form (app/views/incidents/_crew.html.erb).
 // Step 1: tapping a person picks them (they turn red) or takes them off again.
 // Step 2: everyone picked gets a row with a dropdown: Indsat, Chauffør or Ej indsat.
-// The team leader is always on, can't be removed, and has no dropdown.
+// The team leader is always on, can't be removed, and has no dropdown. In rare cases the leader also drove:
+// then "Også chauffør" is ticked on the leader's row, and the leader counts as a driver too (hours don't change).
 // Hours follow along: everyone gets the compensation, except Ej indsat who always gets 2.
 //
 // What is sent to the server: only the dropdowns of picked people (the others are disabled),
-// as incident[crew][USER_ID] = role, plus the admin's leader dropdown.
+// as incident[crew][USER_ID] = role, plus the admin's leader dropdown and the leader's "Også chauffør".
 export default class extends Controller {
   static targets = [ "pill", "team", "teamCount", "pickedCount", "row", "role", "fixedRole", "hours",
-                     "empty", "summary", "total", "compensation", "leaderSelect" ]
+                     "empty", "summary", "total", "compensation", "leaderSelect", "alsoDriver" ]
   static values = { leader: Number, notDeployedHours: { type: Number, default: 2 } }
 
   connect() {
@@ -32,8 +33,10 @@ export default class extends Controller {
   }
 
   // Admin only: pick who was team leader. The old leader stays on the call-out as Indsat.
+  // "Også chauffør" starts unticked for the new leader.
   changeLeader() {
     const old = this.leaderValue
+    this.alsoDriverTargets.forEach(box => { box.checked = false })
     this.leaderValue = Number(this.leaderSelectTarget.value) || 0
     if (old) this.showRow(this.rowFor(old), "deployed")
     if (this.leaderValue) this.rowFor(this.leaderValue).hidden = false
@@ -52,10 +55,12 @@ export default class extends Controller {
       const isLeader = id === this.leaderValue
       const select = row.querySelector("select")
       const fixed = row.querySelector("[data-crew-target='fixedRole']")
+      const alsoDriver = row.querySelector("[data-crew-target='alsoDriver']")
 
       if (isLeader) row.hidden = false
       // The leader's row has a fixed "Holdleder" label instead of a dropdown, and comes first.
       fixed.hidden = !isLeader
+      alsoDriver.disabled = !isLeader // only the leader's box is sent
       select.hidden = isLeader || row.hidden
       select.disabled = isLeader || row.hidden
       row.style.order = isLeader ? -1 : 0
@@ -71,6 +76,7 @@ export default class extends Controller {
       const hours = role === "not_deployed" ? this.notDeployedHoursValue : compensation
       row.querySelector("[data-crew-target='hours']").textContent = this.hoursText(hours)
       counts[role] += 1
+      if (isLeader && alsoDriver.checked) counts.driver += 1
       total += hours
       picked += 1
     })

@@ -6,7 +6,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     @admin = users(:one)
     @bob = users(:two)
     @carl = User.create!(name: "Carl Holm", email: "carl@example.com", password: "secret123", role: :team_leader)
-    @hold1 = Team.create!(name: "Hold 1", color: "red", leader: @carl, member_ids: [ @bob.id ])
+    @hold1 = Team.create!(name: "Hold 1", color: "red", member_ids: [ @carl.id, @bob.id ])
     sign_in_as(@admin)
   end
 
@@ -39,16 +39,29 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "create a team with a leader, color and members" do
+  test "create a team with a color and members" do
     dina = User.create!(name: "Dina Lund", email: "dina@example.com", password: "secret123", role: :team_leader)
     assert_difference("Team.count", 1) do
-      post teams_url, params: { team: { name: "Hold 2", color: "teal", leader_id: dina.id, member_ids: [ "", @bob.id ] } }
+      post teams_url, params: { team: { name: "Hold 2", color: "teal", member_ids: [ "", @bob.id, dina.id ] } }
     end
     hold2 = Team.find_by!(name: "Hold 2")
     assert_redirected_to teams_url
     assert_equal "Hold 2 er oprettet.", flash[:notice]
     assert_equal "teal", hold2.color
-    assert_equal [ "Bob", "Dina Lund" ], hold2.users.order(:name).pluck(:name), "Bob moved from Hold 1, and the leader is on the team"
+    assert_equal [ "Bob", "Dina Lund" ], hold2.users.order(:name).pluck(:name), "Bob moved from Hold 1"
+    assert_equal [ dina ], hold2.leaders
+  end
+
+  test "a team can have several leaders, and the card lists them all" do
+    dina = User.create!(name: "Dina Lund", email: "dina@example.com", password: "secret123", role: :team_leader)
+    @hold1.update!(member_ids: [ @carl.id, dina.id, @bob.id ])
+
+    get teams_url
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@hold1)}" do
+      assert_select "small", "Holdledere"
+      assert_select "a b", text: "Carl Holm"
+      assert_select "a b", text: "Dina Lund"
+    end
   end
 
   test "a bad team shows the form again with the errors" do
@@ -63,12 +76,14 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @hold1.users, @bob
 
     patch team_url(@hold1), params: { team: { member_ids: [ "" ] } }
-    assert_equal [ @carl ], @hold1.reload.users.to_a, "only the leader is left"
+    assert_empty @hold1.reload.users, "team leaders can be taken off the team too"
   end
 
   test "the edit form lists the members and the people who can be added" do
     get edit_team_url(@hold1)
     assert_select "[data-team-members-target='row'][data-user-id='#{@bob.id}']"
+    assert_select "[data-team-members-target='row'][data-user-id='#{@carl.id}'] small:not([hidden])", "Holdleder"
+    assert_select "select[name='team[leader_id]']", 0, "no leader dropdown: leaders come from the Holdleder role"
     assert_select "input[type=radio][name='team[color]'][value='red'][checked]"
     assert_select "button[disabled]", text: "Slet hold"
   end

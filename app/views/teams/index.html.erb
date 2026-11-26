@@ -24,7 +24,7 @@
       Der er ingen hold endnu. Tryk på "Nyt hold" for at oprette det første.
     </div>
   <% else %>
-    <%# One card per team: name and count, the team leader, the members by name, and this year's call-outs and hours. %>
+    <%# One card per team: name and count, its team leaders, the other members by name, and this year's call-outs and hours. %>
     <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))]">
       <% @teams.each do |team| %>
         <% members = team.users.sort_by(&:name) %>
@@ -38,15 +38,25 @@
             <%= link_to "Rediger", edit_team_path(team), class: "rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold text-slate-900 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
           </div>
 
-          <div class="flex items-center gap-2.5 rounded-xl bg-slate-50 px-2.5 py-2">
-            <span class="grid h-[34px] w-[34px] flex-none place-items-center rounded-full text-[11.5px] font-bold <%= team_color(team, :avatar) %>"><%= team.leader ? initials.(team.leader) : "?" %></span>
-            <span>
-              <small class="block text-[11.5px] font-bold uppercase tracking-wide text-slate-500">Holdleder</small>
-              <b class="<%= team.leader ? "font-bold text-slate-900" : "font-semibold text-slate-400" %>"><%= team.leader&.name || "Ingen valgt" %></b>
-            </span>
+          <%# The team's leaders: everyone on the team with the Holdleder role (there can be several). %>
+          <% leaders = team.leaders %>
+          <div class="flex flex-col gap-1.5 rounded-xl bg-slate-50 px-2.5 py-2">
+            <small class="text-[11.5px] font-bold uppercase tracking-wide text-slate-500"><%= leaders.size == 1 ? "Holdleder" : "Holdledere" %></small>
+            <% if leaders.any? %>
+              <div class="flex flex-wrap gap-x-4 gap-y-1.5">
+                <% leaders.each do |leader| %>
+                  <%= link_to leader, class: "group inline-flex items-center gap-2" do %>
+                    <span class="grid h-[30px] w-[30px] flex-none place-items-center rounded-full text-[10.5px] font-bold <%= team_color(team, :avatar) %>"><%= initials.(leader) %></span>
+                    <b class="font-bold text-slate-900 group-hover:underline"><%= leader.name %></b>
+                  <% end %>
+                <% end %>
+              </div>
+            <% else %>
+              <span class="font-semibold text-slate-400">Ingen på holdet har rollen Holdleder</span>
+            <% end %>
           </div>
 
-          <% others = members - [ team.leader ] %>
+          <% others = members - leaders %>
           <% if others.any? %>
             <div class="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
               <% others.each do |user| %>
@@ -57,7 +67,7 @@
               <% end %>
             </div>
           <% else %>
-            <p class="text-slate-400"><%= team.leader ? "Kun holdlederen indtil videre." : "Ingen medlemmer endnu." %></p>
+            <p class="text-slate-400"><%= leaders.any? ? "Kun holdledere indtil videre." : "Ingen medlemmer endnu." %></p>
           <% end %>
 
           <p class="text-[13px] tabular-nums text-slate-500"><%= count_label(callouts, "udrykning", "udrykninger") %> · <%= count_label(hours, "time", "timer") %> i <%= Date.current.year %></p>

@@ -120,4 +120,50 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
       assert_equal [ 1, 5 ], scores["Carl Holm"]
     end
   end
+
+  # "Også chauffør": the team leader who also drove
+
+  test "the team leader can also be marked as driver, and counts as one" do
+    sign_in_as(@carl)
+    post incidents_url, params: callout_params({ @bob.id.to_s => "deployed" }, leader_also_driver: "1")
+    callout = Incident.order(:created_at).last
+    leader = callout.incident_participations.find_by!(role: :leader)
+    assert leader.also_driver?
+    assert leader.drove?
+
+    get incident_url(callout)
+    assert_select "##{ActionView::RecordIdentifier.dom_id(leader)}", /Holdleder\s+Chauffør\s+3 timer/
+    assert_select "span", /1 holdleder · 1 indsat · 1 chauffør · 0 ej indsat/
+    assert_select "b", "6 timer i alt", "the hours don't change"
+  end
+
+  test "without the box ticked the team leader is not a driver" do
+    sign_in_as(@carl)
+    post incidents_url, params: callout_params({ @bob.id.to_s => "driver" }, leader_also_driver: "0")
+    leader = Incident.order(:created_at).last.incident_participations.find_by!(role: :leader)
+    assert_not leader.also_driver?
+  end
+
+  test "the form ticks the box for a leader who drove, and only the leader's box is on" do
+    callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
+    callout.assign_crew({ @bob.id.to_s => "deployed" }, @carl.id, leader_also_driver: "1")
+    callout.save!
+
+    sign_in_as(@carl)
+    get edit_incident_url(callout)
+    assert_select "input[type=checkbox][name='incident[leader_also_driver]'][checked]:not([disabled])", 1
+    assert_select "input[type=checkbox][name='incident[leader_also_driver]'][disabled]", minimum: 1
+  end
+
+  test "when the admin picks another leader, the old leader is no longer marked as driver" do
+    callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
+    callout.assign_crew({}, @carl.id, leader_also_driver: "1")
+    callout.save!
+
+    sign_in_as(@admin)
+    patch incident_url(callout), params: { incident: { crew: { "0" => "", @carl.id.to_s => "deployed" }, leader_id: @dina.id, leader_also_driver: "0" } }
+    carl = callout.incident_participations.find_by!(user: @carl)
+    assert carl.deployed?
+    assert_not carl.also_driver?
+  end
 end

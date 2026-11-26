@@ -70,3 +70,5 @@ gem "tailwindcss-rails", "~> 4.7"
 gem "ransack", "~> 6.1"
 
 gem "pagy", "~> 43.8"
+
+gem "phonelib", "~> 0.11.0"

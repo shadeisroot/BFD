@@ -8,6 +8,11 @@ class User < ApplicationRecord
     %w[team]
   end
 
+  ransacker :phone, type: :string,
+            formatter: proc { |v| v.to_s.gsub(/[[:space:]().-]/, "") } do |parent|
+   parent.table[:phone]
+  end
+
   has_secure_password
   # The team (Hold) the person is on. Empty = "Uden hold".
   belongs_to :team, optional: true
@@ -20,6 +25,11 @@ class User < ApplicationRecord
   has_many :led_drills, class_name: "Drill", foreign_key: :leader_id, inverse_of: :leader, dependent: :nullify
   normalizes :email, with: ->(e) { e.strip.downcase }
 
+  normalizes :phone, with: ->(value) {
+    phone = Phonelib.parse(value, "DK")
+    phone.possible? ? phone.e164 : value.strip
+  }
+
   # The number in the role column gets a name. Never change the numbers, only add new ones.
   enum :role, { member: 0, team_leader: 1, admin: 2 }, default: :member, validate: true
 
@@ -29,7 +39,7 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true
   validates :name, presence: true
   validates :address, length: { maximum: 100 }
-  validates :phone, length: { maximum: 30 }
+  validates :phone, length: { maximum: 30, possible: true, allow_blank: true }
   validates :radio_number, length: { maximum: 30 }
   validates :crew_number, length: { maximum: 30 }
   validate :leader_stays_on_own_team

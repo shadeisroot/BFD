@@ -39,8 +39,8 @@ class IncidentsController < ApplicationController
 
   def create
     # The number is never taken from the form: the model gives the next number in the year (see Incident#assign_number).
-    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id))
-    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident))
+    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id, :leader_also_driver))
+    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), leader_also_driver: incident_params[:leader_also_driver])
 
     if save_with_next_number(@incident)
       flash[:notice] = "Udrykning #{@incident.incident_number} er oprettet."
@@ -57,9 +57,9 @@ class IncidentsController < ApplicationController
   def update
     @incident = Incident.find(params[:id])
 
-    @incident.assign_attributes(incident_params.except(:crew, :leader_id))
+    @incident.assign_attributes(incident_params.except(:crew, :leader_id, :leader_also_driver))
     # Only when the crew was on the form (it always is), so other updates leave the crew alone.
-    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident)) if incident_params.key?(:crew)
+    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), leader_also_driver: incident_params[:leader_also_driver]) if incident_params.key?(:crew)
 
     if @incident.save
       flash[:notice] = "Udrykning #{@incident.incident_number} er gemt."
@@ -110,6 +110,7 @@ class IncidentsController < ApplicationController
       :compensation,
       :vejle_incident_number,
       :leader_id,
+      :leader_also_driver, # "Også chauffør" on the team leader's row
       crew: {} # { "user_id" => "deployed" | "driver" | "not_deployed" }
     ])
   end

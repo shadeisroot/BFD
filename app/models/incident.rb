@@ -64,9 +64,10 @@ class Incident < ApplicationRecord
     occurred_at.present? && occurred_at >= RECENT.ago
   end
 
-  # The crew from the form: { user_id => "deployed" | "driver" | "not_deployed" } and who was team leader.
+  # The crew from the form: { user_id => "deployed" | "driver" | "not_deployed" }, who was team leader,
+  # and whether the team leader also drove ("Også chauffør").
   # People not in the list are taken off the call-out. Nothing is saved until the call-out is saved.
-  def assign_crew(roles, leader_id)
+  def assign_crew(roles, leader_id, leader_also_driver: false)
     roles = roles.to_h.to_h { |id, role| [ id.to_i, role.to_s ] }
                  .select { |_, role| IncidentParticipation::PICKABLE_ROLES.include?(role) }
     roles[leader_id.to_i] = "leader" if leader_id.present?
@@ -86,6 +87,7 @@ class Incident < ApplicationRecord
       incident_participations.build(user_id: user_id, role: roles[user_id])
     end
 
+    crew.find(&:leader?)&.also_driver = ActiveModel::Type::Boolean.new.cast(leader_also_driver) || false
     @crew_assigned = true
   end
 

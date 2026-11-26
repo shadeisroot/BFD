@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_101730) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_26_115054) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -33,6 +33,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_101730) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "role", default: 0, null: false
+    t.boolean "also_driver", default: false, null: false
     t.index ["incident_id", "user_id"], name: "index_incident_participations_on_incident_id_and_user_id", unique: true
     t.index ["incident_id"], name: "index_incident_participations_on_incident_id"
     t.index ["incident_id"], name: "index_incident_participations_one_leader", unique: true, where: "(role = 3)"
@@ -66,11 +67,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_101730) do
   create_table "teams", force: :cascade do |t|
     t.string "name", limit: 30, null: false
     t.string "color", limit: 20, null: false
-    t.bigint "leader_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "lower((name)::text)", name: "index_teams_on_lower_name", unique: true
-    t.index ["leader_id"], name: "index_teams_on_leader_id", unique: true
   end
 
   create_table "users", force: :cascade do |t|
@@ -94,6 +93,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_101730) do
   add_foreign_key "incident_participations", "incidents"
   add_foreign_key "incident_participations", "users"
   add_foreign_key "sessions", "users"
-  add_foreign_key "teams", "users", column: "leader_id"
   add_foreign_key "users", "teams"
 end

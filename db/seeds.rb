@@ -17,7 +17,12 @@ if Rails.env.development?
   # Set outside the block too, so an admin user that already exists also becomes admin.
   admin.admin! unless admin.admin?
 
-  # Dummy crew so the pages have something to show. All made up.
+  # The four teams (Hold), each with the color it has always had in the app.
+  teams = { "1" => "red", "2" => "sky", "3" => "emerald", "4" => "amber" }.to_h do |number, color|
+    [ number, Team.find_or_create_by!(name: "Hold #{number}") { |team| team.color = color } ]
+  end
+
+  # Dummy crew so the pages have something to show. All made up. The last value is the team.
   crew = [
     [ "Mette Kjær Sørensen", "Vestergade 14, 8600 Silkeborg", "1" ],
     [ "Jonas Holm Pedersen", "Søndergade 3, 8600 Silkeborg", "1" ],
@@ -40,8 +45,10 @@ if Rails.env.development?
     [ "Julie Mortensen", "Stadion Allé 11, 8600 Silkeborg", "4" ],
     [ "Henrik Poulsen", "Gødvad Bakke 4, 8600 Silkeborg", "2" ]
   ]
+  crew_emails = []
   crew.each_with_index do |(name, address, team), i|
     email = "#{name.split.first.downcase.tr('æøå', 'eoa')}.#{name.split.last.downcase.tr('æøå', 'eoa')}@example.dk"
+    crew_emails << email
     User.find_or_create_by!(email: email) do |user|
       user.name = name
       user.password = "password"
@@ -49,14 +56,16 @@ if Rails.env.development?
       user.phone = format("+45 %02d %02d %02d %02d", 20 + i, (i * 7) % 100, (i * 13) % 100, (i * 31) % 100)
       user.date_of_birth = Date.new(1970 + (i * 3) % 32, 1 + i % 12, 1 + (i * 5) % 28)
       user.radio_number = (2200 + i * 4).to_s unless i % 7 == 5
-      user.team_number = team
+      user.team = teams[team]
       user.crew_number = (100 + i * 3).to_s
     end
   end
 
-  # One team leader per team. Everyone else stays a member (the default).
+  # One team leader per team, who also leads that team on the Hold page. Everyone else stays a member (the default).
   %w[mette.sorensen line.bach soren.madsen rasmus.olsen].each do |name|
-    User.find_by!(email: "#{name}@example.dk").team_leader!
+    leader = User.find_by!(email: "#{name}@example.dk")
+    leader.team_leader!
+    leader.team.update!(leader: leader) if leader.team && leader.team.leader.nil?
   end
 
   # Dummy incidents. compensation is hours.
@@ -96,7 +105,9 @@ if Rails.env.development?
     "Østergade", "Torvet", "Papirfabrikken", "Drewsensvej", "Hostrupsgade", "Århusvej", "Gødvadvej", "Frijsendalvej"
   ]
   towns = [ "8600 Silkeborg", "8600 Silkeborg", "8600 Silkeborg", "8653 Them", "8620 Kjellerup", "7442 Engesvang" ]
-  crew_members = User.where.not(role: :admin).where.not(team_number: nil).to_a
+  # Only the dummy crew above (not accounts made by hand in the app), in a fixed order,
+  # so the same "random" crew comes out on every run.
+  crew_members = User.where(email: crew_emails).where.not(team_id: nil).order(:id).to_a
   # Some people go out more than others, so the scoreboard isn't a flat line.
   weights = crew_members.each_with_index.to_h { |user, i| [ user.id, 1 + (i * 7 % 5) ] }
 
@@ -187,23 +198,22 @@ if Rails.env.development?
     incident.update_columns(latitude: lat.round(6), longitude: lng.round(6))
   end
 
-  # Dummy drills: title, type, start, hours long, place, leader, team.
+  # Dummy drills: title, type, start, hours long, place, leader. Every team attends every drill.
   [
-    [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil ],
-    [ "Førstehjælp og hjertestarter", "first_aid", [ 2026, 11, 24, 18, 0 ], 2.5, "Mødelokalet, stationen", "camilla.jensen", nil ],
-    [ "Frigørelse ved trafikuheld", "extrication", [ 2026, 12, 3, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen", nil ],
-    [ "Holdøvelse, Hold 1", "team", [ 2026, 12, 8, 19, 0 ], 2.5, "Stationen", nil, "1" ],
-    [ "Pumpe og vandforsyning", "water", [ 2026, 11, 3, 18, 30 ], 2.5, "Silkeborg Langsø, ved roklubben", "rasmus.olsen", nil ],
-    [ "Røgdykning, bevidstløs person", "smoke_diving", [ 2026, 10, 20, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen", nil ],
-    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen", nil ]
-  ].each do |title, type, start, hours, place, leader, team|
+    [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen" ],
+    [ "Førstehjælp og hjertestarter", "first_aid", [ 2026, 11, 24, 18, 0 ], 2.5, "Mødelokalet, stationen", "camilla.jensen" ],
+    [ "Frigørelse ved trafikuheld", "extrication", [ 2026, 12, 3, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen" ],
+    [ "Holdøvelse, Hold 1", "team", [ 2026, 12, 8, 19, 0 ], 2.5, "Stationen", nil ],
+    [ "Pumpe og vandforsyning", "water", [ 2026, 11, 3, 18, 30 ], 2.5, "Silkeborg Langsø, ved roklubben", "rasmus.olsen" ],
+    [ "Røgdykning, bevidstløs person", "smoke_diving", [ 2026, 10, 20, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen" ],
+    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen" ]
+  ].each do |title, type, start, hours, place, leader|
     held_at = Time.zone.local(*start)
     Drill.find_or_create_by!(title: title, held_at: held_at) do |drill|
       drill.drill_type = type
       drill.ends_at = held_at + hours.hours
       drill.location = place
       drill.leader = User.find_by(email: "#{leader}@example.dk") if leader
-      drill.team_number = team
     end
   end
 end

@@ -11,6 +11,8 @@ class Incident < ApplicationRecord
   # The year a call-out happened, in Danish time (just after midnight on 1 January belongs to the new year).
   # The same as in the "number once per year" index in the database.
   YEAR_SQL = "EXTRACT(YEAR FROM (incidents.occurred_at AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen')".freeze
+  # The month, the same way (1-12). Used for the month headings on the call-out list.
+  MONTH_SQL = "EXTRACT(MONTH FROM (incidents.occurred_at AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen')".freeze
 
   # The order of the call-out list: the newest year first, and within each year by number.
   # Numbers start over every year, so number 151 from 2026 must come before number 180 from 2025.

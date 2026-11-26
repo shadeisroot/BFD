@@ -15,6 +15,9 @@
   <nav class="flex md:flex-col flex-wrap gap-1.5">
     <%= link_to "Forside", root_path, class: [nav_link, controller_name == "home" ? nav_active : nav_idle] %>
     <%= link_to "Mandskab", users_path, class: [nav_link, controller_name == "users" ? nav_active : nav_idle] %>
+    <% if Current.user.admin? %>
+      <%= link_to "Hold", teams_path, class: [nav_link, controller_name == "teams" ? nav_active : nav_idle] %>
+    <% end %>
     <%= link_to "Udrykninger", incidents_path, class: [nav_link, controller_name == "incidents" ? nav_active : nav_idle] %>
     <%= link_to "Udrykningskort", incident_map_path, class: [nav_link, controller_name == "incident_maps" ? nav_active : nav_idle] %>
     <%= link_to "Øvelser", drills_path, class: [nav_link, controller_name == "drills" ? nav_active : nav_idle] %>

@@ -1,6 +1,7 @@
 <% content_for :title, "Udrykninger" %>
 
-<% columns = "grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[4.5rem_minmax(0,1.7fr)_minmax(0,1.2fr)_5.5rem_1.25rem]" %>
+<%# Date block | Nr | Beskrivelse | Adresse | Aflønning | ›. On phones: date block, the rest stacked, and ›. %>
+<% columns = "grid-cols-[3.25rem_minmax(0,1fr)_auto] md:grid-cols-[3.5rem_4rem_minmax(0,1.7fr)_minmax(0,1.2fr)_5.5rem_1.25rem]" %>
 <% chevron = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M7.2 4.2a.75.75 0 0 1 1.06 0l5.27 5.27a.75.75 0 0 1 0 1.06L8.26 15.8a.75.75 0 1 1-1.06-1.06L11.94 10 7.2 5.26a.75.75 0 0 1 0-1.06Z"), class: "h-5 w-5 text-slate-300", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
 
 <div class="w-full flex flex-col gap-5">
@@ -95,6 +96,7 @@
       </div>
     <% else %>
       <div class="hidden md:grid <%= columns %> gap-x-4 px-5 text-xs font-semibold text-slate-500">
+        <div></div>
         <div><%= sort_link(@q, :number, "Nr") %></div>
         <div>Beskrivelse</div>
         <div>Adresse</div>
@@ -107,44 +109,65 @@
       </div>
 
       <div class="flex flex-col gap-2 -mt-2 md:mt-0">
-        <% @incidents.each do |incident| %>
-          <% occurred = incident.occurred_at&.strftime("%d-%m-%Y kl. %H:%M") %>
+        <%# A heading each time the month changes. The rows are in number order within each year,
+            which is nearly always date order, so normally each month gets one heading.
+            The count is for the whole month in this search, also the part on other pages (@month_counts). %>
+        <% @incidents.chunk_while { |a, b| incident_month(a) == incident_month(b) }.each do |month_incidents| %>
+          <% month = incident_month(month_incidents.first) %>
+          <div class="flex items-baseline justify-between gap-3 px-1 pt-3 first:pt-0">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-900"><%= month ? period_label("maaned", *month) : "Uden dato" %></h2>
+            <span class="text-xs tabular-nums text-slate-500"><%= count_label(@month_counts.fetch(month, month_incidents.size), "udrykning", "udrykninger") %></span>
+          </div>
 
-          <%= link_to incident, id: dom_id(incident), data: { turbo_frame: "_top" }, class: "grid #{columns} gap-x-4 gap-y-1.5 items-center rounded-xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300 text-sm" do %>
-            <div class="flex items-baseline gap-2 md:block">
-              <span class="text-lg font-bold tabular-nums text-slate-900"><%= incident.incident_number.presence || "—" %></span>
-              <span class="text-xs tabular-nums text-slate-500 md:hidden"><%= occurred %></span>
-            </div>
+          <% month_incidents.each do |incident| %>
+            <% occurred = incident.occurred_at&.strftime("kl. %H:%M") %>
 
-            <span class="md:hidden row-span-3 self-center"><%= chevron %></span>
-
-            <div class="min-w-0">
-              <div class="<%= incident.incident_description.present? ? "font-semibold text-slate-900" : "text-slate-400" %>">
-                <%= incident.incident_description.presence || "Ingen beskrivelse" %>
+            <%= link_to incident, id: dom_id(incident), data: { turbo_frame: "_top" }, class: "grid #{columns} gap-x-4 gap-y-1.5 items-center rounded-xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300 text-sm" do %>
+              <%# The date block: the day large, the month short underneath. %>
+              <div class="row-span-3 md:row-span-1 flex flex-col items-center self-center border-r border-slate-100 pr-3 leading-none">
+                <% if incident.occurred_at %>
+                  <span class="text-xl font-extrabold tabular-nums text-slate-900"><%= incident.occurred_at.day %></span>
+                  <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-slate-500"><%= short_month_name(incident.occurred_at) %></span>
+                <% else %>
+                  <span class="text-xl font-extrabold text-slate-300">—</span>
+                <% end %>
               </div>
 
-              <div class="hidden md:block tabular-nums text-slate-500">
-                <%= occurred %>
+              <div class="flex items-baseline gap-2 md:block">
+                <span class="text-lg font-bold tabular-nums text-slate-900"><%= incident.incident_number.presence || "—" %></span>
+                <span class="text-xs tabular-nums text-slate-500 md:hidden"><%= occurred %></span>
               </div>
-            </div>
 
-            <div class="min-w-0 text-slate-700">
-              <%= incident.address.presence || "Ingen adresse" %>
+              <span class="md:hidden row-span-3 self-center"><%= chevron %></span>
 
-              <% participants = participants_line(incident, term) %>
-
-              <% if participants %>
-                <div class="mt-0.5 text-xs text-slate-500">
-                  Deltagere: <%= participants %>
+              <div class="min-w-0">
+                <div class="<%= incident.incident_description.present? ? "font-semibold text-slate-900" : "text-slate-400" %>">
+                  <%= incident.incident_description.presence || "Ingen beskrivelse" %>
                 </div>
-              <% end %>
-            </div>
 
-            <div class="hidden md:block text-right tabular-nums text-slate-700">
-              <%= incident.compensation %> <%= incident.compensation == 1 ? "time" : "timer" %>
-            </div>
+                <div class="hidden md:block tabular-nums text-slate-500">
+                  <%= occurred %>
+                </div>
+              </div>
 
-            <span class="hidden md:block"><%= chevron %></span>
+              <div class="min-w-0 text-slate-700">
+                <%= incident.address.presence || "Ingen adresse" %>
+
+                <% participants = participants_line(incident, term) %>
+
+                <% if participants %>
+                  <div class="mt-0.5 text-xs text-slate-500">
+                    Deltagere: <%= participants %>
+                  </div>
+                <% end %>
+              </div>
+
+              <div class="hidden md:block text-right tabular-nums text-slate-700">
+                <%= incident.compensation %> <%= incident.compensation == 1 ? "time" : "timer" %>
+              </div>
+
+              <span class="hidden md:block"><%= chevron %></span>
+            <% end %>
           <% end %>
         <% end %>
       </div>

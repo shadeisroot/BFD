@@ -65,10 +65,10 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should update drill" do
-    patch drill_url(@drill), params: { drill: { title: "Ny titel", team_number: "2" } }
+    patch drill_url(@drill), params: { drill: { title: "Ny titel", location: "Øvelsestårnet" } }
     assert_redirected_to drills_url
     assert_equal "Ny titel", @drill.reload.title
-    assert_equal "2", @drill.team_number
+    assert_equal "Øvelsestårnet", @drill.location
   end
 
   test "should destroy drill" do

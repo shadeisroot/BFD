@@ -156,4 +156,31 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     get incident_url(callout)
     assert_select "a", text: "Sæt den under Rediger", count: 0
   end
+
+  # Month headings and date blocks
+
+  test "the list has a heading per month with the month's count, and a date block on each row" do
+    get incidents_url
+    # setup: 30 call-outs 1 January – 30 January 2026 (numbers 100–129), fixtures: 2 on 2 November 2026
+    assert_select "h2", "november 2026"
+    assert_select "h2", "januar 2026"
+    assert_select "h2 + span", "2 udrykninger"
+    assert_select "h2 + span", "30 udrykninger", "the whole month counts, also the rows on page 2"
+
+    row = css_select("a#incident_#{incidents(:one).id}").first
+    assert_match(/\b2\s+nov\b/, row.text)
+    assert_match "kl. 14:09", row.text # the fixture says 13:09 in UTC, which is 14:09 in Danish time
+  end
+
+  test "a month split across pages gets its heading again on the next page" do
+    get incidents_url(page: 2)
+    assert_select "h2", "januar 2026"
+    assert_select "h2", text: "november 2026", count: 0
+  end
+
+  test "the month counts follow the search" do
+    get incidents_url(q: { incident_number_text_or_address_or_incident_description_or_users_name_i_cont: "Brand i skur" })
+    assert_select "h2", "januar 2026"
+    assert_select "h2 + span", "5 udrykninger"
+  end
 end

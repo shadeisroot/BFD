@@ -34,4 +34,8 @@ class IncidentParticipationTest < ActiveSupport::TestCase
       @incident.incident_participations.new(user: users(:two), role: :leader).save!(validate: false)
     end
   end
+
+  test "the hours SQL uses the right role number and the 2 hours" do
+    assert_includes IncidentParticipation::HOURS_SUM_SQL, "role = #{IncidentParticipation.roles[:not_deployed]} THEN #{IncidentParticipation::NOT_DEPLOYED_HOURS} ELSE"
+  end
 end

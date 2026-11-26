@@ -27,9 +27,7 @@
           <%= drill.location %>
         </span>
       <% end %>
-      <% if drill.team_number.present? %>
-        <span class="whitespace-nowrap">Kun Hold <%= drill.team_number %></span>
-      <% elsif drill.leader %>
+      <% if drill.leader %>
         <span class="whitespace-nowrap">Leder: <%= drill.leader.name %></span>
       <% end %>
     </div>

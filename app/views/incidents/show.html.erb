@@ -54,13 +54,13 @@
           <ul class="flex flex-col gap-2">
             <% crew.each do |participation| %>
               <% user = participation.user %>
-              <% team = user.team_number.presence %>
+              <% team = user.team %>
               <li id="<%= dom_id(participation) %>" class="grid grid-cols-[minmax(0,1fr)_auto_4.5rem] items-center gap-3.5 rounded-xl bg-slate-50 px-3 py-2.5">
                 <%= link_to user, class: "grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] items-center gap-2.5 group" do %>
                   <span class="grid h-8 w-8 place-items-center rounded-full text-[11px] font-bold <%= team_color(team, :avatar) %>"><%= user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %></span>
                   <span class="min-w-0">
                     <b class="block truncate font-semibold text-slate-900 group-hover:underline"><%= user.name %></b>
-                    <small class="text-xs font-bold <%= team_color(team, :text) %>"><%= team ? "Hold #{team}" : "Uden hold" %></small>
+                    <small class="text-xs font-bold <%= team_color(team, :text) %>"><%= team_label(team) %></small>
                   </span>
                 <% end %>
                 <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= role_badge[participation.role] %>"><%= participation.role_name %></span>

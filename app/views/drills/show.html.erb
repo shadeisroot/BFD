@@ -43,7 +43,6 @@
       <div class="<%= row %>"><dt class="text-slate-500">Tid</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= drill_time_span(@drill) %></dd></div>
       <div class="<%= row %>"><dt class="text-slate-500">Sted</dt><dd class="font-semibold text-slate-900"><%= @drill.location.presence || empty %></dd></div>
       <div class="<%= row %>"><dt class="text-slate-500">Leder</dt><dd class="font-semibold text-slate-900"><%= @drill.leader ? link_to(@drill.leader.name, @drill.leader, class: "hover:text-red-600") : empty %></dd></div>
-      <div class="<%= row %>"><dt class="text-slate-500">Hvem kan deltage</dt><dd class="font-semibold text-slate-900"><%= @drill.team_number ? "Kun Hold #{@drill.team_number}" : "Alle" %></dd></div>
       <div class="<%= row %>"><dt class="text-slate-500">Beskrivelse</dt><dd class="font-semibold text-slate-900 whitespace-pre-line"><%= @drill.description.presence || empty %></dd></div>
     </dl>
 

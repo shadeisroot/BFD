@@ -11,14 +11,13 @@ class Drill < ApplicationRecord
   belongs_to :leader, class_name: "User", optional: true
 
   # Empty form fields arrive as "". Save them as empty (nil) instead.
-  normalizes :team_number, :location, :description, with: ->(value) { value.presence }
+  normalizes :location, :description, with: ->(value) { value.presence }
 
   validates :title, presence: true, length: { maximum: 100 }
   validates :description, length: { maximum: 280 }
   validates :held_at, presence: true
   validates :drill_type, inclusion: { in: TYPES.keys }
   validates :location, length: { maximum: 200 }
-  validates :team_number, inclusion: { in: %w[1 2 3 4] }, allow_blank: true
   validate :ends_after_start
 
   # The form has one "Slut" field with just a time, e.g. "21:00".

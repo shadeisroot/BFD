@@ -74,6 +74,6 @@ class DrillsController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def drill_params
-      params.expect(drill: [ :title, :drill_type, :held_at, :end_time, :location, :leader_id, :team_number, :description ])
+      params.expect(drill: [ :title, :drill_type, :held_at, :end_time, :location, :leader_id, :description ])
     end
 end

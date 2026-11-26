@@ -27,7 +27,7 @@ class IncidentsController < ApplicationController
   end
 
   def show
-    @incident = Incident.includes(incident_participations: { user: :team }).find(params[:id])
+    @incident = Incident.includes(incident_participations: [ :vehicle, { user: :team } ]).find(params[:id])
   end
 
   def new
@@ -39,8 +39,8 @@ class IncidentsController < ApplicationController
 
   def create
     # The number is never taken from the form: the model gives the next number in the year (see Incident#assign_number).
-    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id, :leader_also_driver))
-    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), leader_also_driver: incident_params[:leader_also_driver])
+    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id, :vehicles, :drivers))
+    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params)
 
     if save_with_next_number(@incident)
       flash[:notice] = "Udrykning #{@incident.incident_number} er oprettet."
@@ -57,9 +57,9 @@ class IncidentsController < ApplicationController
   def update
     @incident = Incident.find(params[:id])
 
-    @incident.assign_attributes(incident_params.except(:crew, :leader_id, :leader_also_driver))
+    @incident.assign_attributes(incident_params.except(:crew, :leader_id, :vehicles, :drivers))
     # Only when the crew was on the form (it always is), so other updates leave the crew alone.
-    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), leader_also_driver: incident_params[:leader_also_driver]) if incident_params.key?(:crew)
+    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params) if incident_params.key?(:crew)
 
     if @incident.save
       flash[:notice] = "Udrykning #{@incident.incident_number} er gemt."
@@ -87,6 +87,13 @@ class IncidentsController < ApplicationController
     incident.leader&.user_id || Current.user.id
   end
 
+  # Who sat in which vehicle and who drove, for Incident#assign_crew. Left out when the form had no step 3.
+  def vehicle_params
+    return {} unless incident_params.key?(:vehicles)
+
+    { vehicles: incident_params[:vehicles], drivers: incident_params[:drivers] }
+  end
+
   # If two people create a call-out at the same moment, they can both be given the same number.
   # The database then refuses the second one, so it simply gets the next number and is saved again.
   def save_with_next_number(incident, attempts: 3)
@@ -110,8 +117,9 @@ class IncidentsController < ApplicationController
       :compensation,
       :vejle_incident_number,
       :leader_id,
-      :leader_also_driver, # "Også chauffør" on the team leader's row
-      crew: {} # { "user_id" => "deployed" | "driver" | "not_deployed" }
+      crew: {},       # { "user_id" => "deployed" | "not_deployed" }
+      vehicles: {},   # { "user_id" => "vehicle_id" }, who sat in which vehicle (step 3)
+      drivers: []     # [ "user_id", … ], who drove their vehicle
     ])
   end
 end

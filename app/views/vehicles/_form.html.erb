@@ -1,0 +1,60 @@
+<%# The vehicle form: name, type, number plate, radio call sign, seats and status. Locals: vehicle. %>
+<% label = "font-semibold text-slate-900" %>
+<% hint = "text-[13px] text-slate-500" %>
+<% input = ->(attr) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+                         vehicle.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+
+<%= form_with(model: vehicle, class: "flex flex-col gap-5 text-sm") do |f| %>
+  <% if vehicle.errors.any? %>
+    <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
+      <h2 class="font-semibold">Køretøjet kunne ikke gemmes:</h2>
+      <ul class="mt-1 list-disc pl-5">
+        <% vehicle.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5">
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :name, "Navn", class: label %>
+        <%= f.text_field :name, maxlength: 50, autocomplete: "off", placeholder: "F.eks. Autosprøjte", class: input.(:name) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :vehicle_type, "Type", class: label %>
+        <%= f.text_field :vehicle_type, maxlength: 50, autocomplete: "off", placeholder: "F.eks. Sprøjte, Vandtender", class: input.(:vehicle_type) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :plate, "Nummerplade", class: label %>
+        <%= f.text_field :plate, maxlength: 20, autocomplete: "off", placeholder: "AB 12 345", class: input.(:plate) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :callsign, "Kaldenavn på radio", class: label %>
+        <%= f.text_field :callsign, maxlength: 30, autocomplete: "off", placeholder: "F.eks. Vejle 1-1", class: input.(:callsign) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :seats, "Pladser", class: label %>
+        <%= f.number_field :seats, min: 1, max: 20, step: 1, class: input.(:seats) %>
+        <span class="<%= hint %>">Hvor mange der kan sidde i køretøjet. Udrykningen advarer, hvis der sættes flere i.</span>
+      </div>
+      <fieldset class="flex flex-col gap-1.5">
+        <legend class="<%= label %> mb-1.5">Status</legend>
+        <div class="flex flex-wrap gap-2">
+          <% Vehicle::STATUS_NAMES.each do |status, name| %>
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-3.5 py-2 font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 has-checked:bg-slate-900 has-checked:text-white has-checked:ring-slate-900">
+              <%= f.radio_button :status, status, class: "sr-only" %><%= name %>
+            </label>
+          <% end %>
+        </div>
+        <span class="<%= hint %>">Et køretøj på værksted kan ikke vælges på nye udrykninger.</span>
+      </fieldset>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <%= f.submit vehicle.new_record? ? "Opret køretøj" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+    <%= link_to "Annuller", vehicles_path, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
+  </div>
+<% end %>

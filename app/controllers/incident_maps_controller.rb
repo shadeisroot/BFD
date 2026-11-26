@@ -20,7 +20,7 @@ class IncidentMapsController < ApplicationController
 
     # Your own role on each call-out in the list, e.g. { 12 => "Holdleder" }
     @my_roles = @incidents.to_h do |incident|
-      [ incident.id, incident.incident_participations.find { |p| p.user_id == Current.user.id }&.role_name ]
+      [ incident.id, incident.incident_participations.find { |p| p.user_id == Current.user.id }&.role_label ]
     end.compact
 
     # Call-outs at the same place (within about 10 metres) share one pin with the count on it.

@@ -56,7 +56,7 @@ class IncidentMapsControllerTest < ActionDispatch::IntegrationTest
 
   test "Mine shows only your own call-outs, with your role" do
     mine = callout("201", Time.zone.local(2026, 11, 10))
-    mine.incident_participations.create!(user: @bob, role: :driver)
+    mine.incident_participations.create!(user: @bob, role: :deployed, vehicle: Vehicle.create!(name: "Autosprøjte"), drove: true)
     callout("202", Time.zone.local(2026, 11, 11))
 
     get incident_map_url(vis: "mine")

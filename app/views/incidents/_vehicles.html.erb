@@ -1,0 +1,36 @@
+<%# Step 3: who was in which vehicle, and who drove it. A card per vehicle; drag people onto a card (anywhere on it),
+    or use the "+ Sæt en person i …" list. Ej indsat didn't go out, so they can't be put in a vehicle.
+    JavaScript: vehicle_seats_controller.js, which also writes the hidden fields that are sent:
+    incident[vehicles][USER_ID] = vehicle id, and incident[drivers][] = user id for each driver.
+    Locals: incident. %>
+<% data = vehicle_step_data(incident) %>
+
+<section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4"
+         data-controller="vehicle-seats"
+         data-vehicle-seats-people-value="<%= data[:people].to_json %>"
+         data-vehicle-seats-vehicles-value="<%= data[:vehicles].to_json %>"
+         data-vehicle-seats-seats-value="<%= data[:seats].to_json %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 class="flex items-center gap-2.5 text-base font-bold text-slate-900"><span class="grid h-6 w-6 flex-none place-items-center rounded-full bg-slate-900 text-xs font-extrabold text-white">3</span>Hvem var i hvilket køretøj?</h2>
+    <span class="text-[13px] text-slate-500">Træk folk over på et køretøj, og tryk på rattet ved den der kørte</span>
+  </div>
+
+  <%# The blank ones make sure vehicles and drivers are always sent, also when nobody sat in a vehicle. %>
+  <%= hidden_field_tag "incident[vehicles][0]", "", id: nil %>
+  <%= hidden_field_tag "incident[drivers][]", "", id: nil %>
+  <div data-vehicle-seats-target="fields" hidden></div>
+
+  <% if data[:vehicles].empty? %>
+    <p class="rounded-xl bg-slate-50 px-4 py-3 text-slate-500">
+      Der er ingen køretøjer i drift.<% if Current.user.admin? %> Opret dem under <%= link_to "Køretøjer", vehicles_path, class: "font-semibold text-red-700 hover:text-red-800" %>.<% end %>
+    </p>
+  <% end %>
+
+  <div class="grid gap-3 sm:grid-cols-2" data-vehicle-seats-target="cards"></div>
+  <div data-vehicle-seats-target="unplaced"></div>
+
+  <div class="flex flex-col gap-1.5 border-t-2 border-slate-200 px-0.5 pt-3">
+    <span class="text-[13px] text-slate-600" data-vehicle-seats-target="line"></span>
+    <p class="rounded-lg bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-800" data-vehicle-seats-target="warning" hidden></p>
+  </div>
+</section>

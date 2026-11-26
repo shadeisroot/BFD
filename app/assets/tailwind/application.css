@@ -86,3 +86,28 @@
 .leaflet-container .leaflet-popup-content a {
   @apply font-bold text-red-700 hover:text-red-800;
 }
+
+/* Drag and drop on the call-out's vehicle cards (vehicle_seats_controller.js):
+   - .drag-ghost   the person following the pointer
+   - .drag-source  the row that was picked up, faded while dragging
+   - .drop-ready   every place you can drop, while dragging
+   - .drop-over    the place under the pointer */
+@layer components {
+  [data-controller="vehicle-seats"] [data-person-id]:not(button) {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .drag-ghost {
+    @apply pointer-events-none fixed z-50 rotate-[1.5deg] opacity-95 shadow-[0_10px_28px_rgba(15,23,42,.22)];
+  }
+  .drag-source {
+    @apply opacity-35;
+  }
+  .drop-ready {
+    @apply outline-2 outline-offset-[3px] outline-dashed outline-slate-400;
+  }
+  .drop-over {
+    @apply bg-red-50 outline-2 outline-offset-[3px] outline-solid outline-red-600;
+  }
+}

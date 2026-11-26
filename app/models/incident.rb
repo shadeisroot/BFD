@@ -37,8 +37,10 @@ class Incident < ApplicationRecord
   validate :number_unique_within_year
   validate :pin_in_denmark
   validate :crew_has_a_team_leader, if: :crew_assigned?
+  validate :vehicles_are_fine, if: :crew_assigned?
   before_validation :assign_number, on: :create
   before_save :step_down_old_leader
+  before_save :free_driver_seats
 
   # The next free number in a year: the highest number used that year + 1, so 1 on the first call-out of a new year.
   def self.next_number_for(year)
@@ -64,10 +66,11 @@ class Incident < ApplicationRecord
     occurred_at.present? && occurred_at >= RECENT.ago
   end
 
-  # The crew from the form: { user_id => "deployed" | "driver" | "not_deployed" }, who was team leader,
-  # and whether the team leader also drove ("Også chauffør").
+  # The crew from the form: { user_id => "deployed" | "not_deployed" } and who was team leader.
+  # vehicles: { user_id => vehicle_id } for who sat in which vehicle, and drivers: [user_id, …] for who drove.
+  # Leave vehicles out (nil) to keep the vehicles as they are.
   # People not in the list are taken off the call-out. Nothing is saved until the call-out is saved.
-  def assign_crew(roles, leader_id, leader_also_driver: false)
+  def assign_crew(roles, leader_id, vehicles: nil, drivers: nil)
     roles = roles.to_h.to_h { |id, role| [ id.to_i, role.to_s ] }
                  .select { |_, role| IncidentParticipation::PICKABLE_ROLES.include?(role) }
     roles[leader_id.to_i] = "leader" if leader_id.present?
@@ -87,7 +90,7 @@ class Incident < ApplicationRecord
       incident_participations.build(user_id: user_id, role: roles[user_id])
     end
 
-    crew.find(&:leader?)&.also_driver = ActiveModel::Type::Boolean.new.cast(leader_also_driver) || false
+    assign_vehicles(vehicles, drivers) unless vehicles.nil?
     @crew_assigned = true
   end
 
@@ -102,8 +105,15 @@ class Incident < ApplicationRecord
 
   # Holdleder first, then Indsat, Chauffør and Ej indsat, by name within each.
   def crew_in_order
-    order = %w[leader deployed driver not_deployed]
-    crew.sort_by { |p| [ order.index(p.role), p.user.name ] }
+    order = %w[leader deployed not_deployed]
+    crew.sort_by { |p| [ order.index(p.role), p.drove? ? 0 : 1, p.user.name ] }
+  end
+
+  # The vehicles that went out, each with the people in it (driver first). E.g. [[autosprøjte, [mette, jonas]], …]
+  def vehicles_with_crew
+    crew.select(&:vehicle).group_by(&:vehicle)
+        .sort_by { |vehicle, _| vehicle.name }
+        .map { |vehicle, people| [ vehicle, people.sort_by { |p| [ p.drove? ? 0 : 1, p.user.name ] } ] }
   end
 
   def total_hours
@@ -113,6 +123,40 @@ class Incident < ApplicationRecord
   private
     def crew_assigned?
       @crew_assigned
+    end
+
+    # Puts everyone in the vehicle the form says (or in none), and marks who drove.
+    # Ej indsat sit in no vehicle (IncidentParticipation clears it), and only someone in a vehicle can have driven it.
+    def assign_vehicles(vehicles, drivers)
+      vehicles = vehicles.to_h.to_h { |user_id, vehicle_id| [ user_id.to_i, vehicle_id.presence&.to_i ] }
+      drivers = Array(drivers).compact_blank.map(&:to_i)
+
+      crew.each do |participation|
+        vehicle_id = participation.not_deployed? ? nil : vehicles[participation.user_id]
+        participation.vehicle_id = vehicle_id
+        participation.drove = vehicle_id.present? && drivers.include?(participation.user_id)
+      end
+    end
+
+    # One driver per vehicle, and a vehicle in the workshop can't be put on a call-out (unless it already was).
+    def vehicles_are_fine
+      crew.select(&:drove?).select(&:vehicle).group_by(&:vehicle).each do |vehicle, drivers|
+        errors.add(:base, "Kun én kan være chauffør i #{vehicle.name}") if drivers.size > 1
+      end
+      crew.select { |p| p.vehicle&.workshop? && p.vehicle_id_changed? }.map(&:vehicle).uniq.each do |vehicle|
+        errors.add(:base, "#{vehicle.name} er på værksted og kan ikke vælges")
+      end
+    end
+
+    # The database allows one driver per vehicle per call-out. When the driver of a vehicle changes, the old
+    # driver must step down before the new one is saved, or the database refuses it for a moment.
+    def free_driver_seats
+      incident_participations.each do |participation|
+        next unless participation.persisted? && participation.drove_in_database
+        next if participation.drove? && !participation.vehicle_id_changed? && !participation.marked_for_destruction?
+
+        participation.update_columns(drove: false)
+      end
     end
 
     # The pin is both numbers or neither, and it must be in Denmark.

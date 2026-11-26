@@ -8,7 +8,6 @@
 <% teams = Team.ordered.select { |team| crew.key?(team) } + (crew.key?(nil) ? [ nil ] : []) %>
 <% roles = incident.crew.to_h { |p| [ p.user_id, p.role ] } %>
 <% leader_id = incident.leader&.user_id %>
-<% leader_drove = incident.leader&.also_driver? %>
 <% initials = ->(user) { user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase } %>
 <% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4" %>
 <% heading = "flex items-center gap-2.5 text-base font-bold text-slate-900" %>
@@ -16,8 +15,6 @@
 
 <%# The blank one makes sure the crew is always sent, also when only the team leader was there. %>
 <%= hidden_field_tag "incident[crew][0]", "", id: nil %>
-<%# "Også chauffør" is off unless the box on the team leader's row is ticked (a ticked box sends 1 after this 0). %>
-<%= hidden_field_tag "incident[leader_also_driver]", "0", id: nil %>
 
 <% if Current.user.admin? %>
   <section class="<%= section %>">
@@ -84,18 +81,10 @@
             <small class="text-xs font-bold <%= team_color(team, :text) %>"><%= team_label(team) %></small>
           </span>
         </span>
-        <%# The team leader's row: a fixed "Holdleder" instead of the dropdown, and "Også chauffør" for the rare times the leader drove.
-            Every row has it, but only the leader's row shows it, and only its checkbox is switched on (crew_controller.js). %>
+        <%# The team leader's row: a fixed "Holdleder" instead of the dropdown. Who drove is marked in step 3 (the vehicles). %>
         <span data-crew-target="fixedRole" <%= "hidden" unless user.id == leader_id %>
-              class="col-span-2 flex flex-col gap-1.5 rounded-lg bg-white px-2.5 py-2 font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 sm:col-span-1">
-          <span>Holdleder<% if incident.new_record? && !Current.user.admin? %> <small class="font-medium text-slate-500">· opretter</small><% end %></span>
-          <label class="inline-flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-slate-700">
-            <%= check_box_tag "incident[leader_also_driver]", "1", user.id == leader_id && leader_drove,
-                  id: "incident_leader_also_driver_#{user.id}", disabled: user.id != leader_id,
-                  class: "h-4 w-4 rounded border-slate-300 accent-red-600",
-                  data: { crew_target: "alsoDriver", action: "crew#refresh" } %>
-            Også chauffør
-          </label>
+              class="col-span-2 rounded-lg bg-white px-2.5 py-2 font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 sm:col-span-1">
+          Holdleder<% if incident.new_record? && !Current.user.admin? %> <small class="font-medium text-slate-500">· opretter</small><% end %>
         </span>
         <%= select_tag "incident[crew][#{user.id}]",
               options_for_select(IncidentParticipation::PICKABLE_ROLES.map { |r| [ IncidentParticipation::ROLE_NAMES[r], r ] }, picked ? roles[user.id] : "deployed"),

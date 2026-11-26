@@ -1,6 +1,7 @@
 require "test_helper"
 
-# The crew on a call-out: who was there, what they did (Indsat, Chauffør, Ej indsat) and who was team leader.
+# The crew on a call-out: who was there, what they did (Indsat, Ej indsat), who was team leader,
+# and who sat in which vehicle and drove it.
 # users(:one) Alice is the admin account, users(:two) Bob is a member.
 class IncidentCrewTest < ActionDispatch::IntegrationTest
   setup do
@@ -22,10 +23,10 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
 
   test "a team leader who creates a call-out is its team leader" do
     sign_in_as(@carl)
-    post incidents_url, params: callout_params({ @bob.id.to_s => "driver", @dina.id.to_s => "not_deployed" })
+    post incidents_url, params: callout_params({ @bob.id.to_s => "deployed", @dina.id.to_s => "not_deployed" })
     callout = Incident.order(:created_at).last
     assert_redirected_to incident_url(callout)
-    assert_equal({ "Carl Holm" => "leader", "Bob" => "driver", "Dina Lund" => "not_deployed" }, roles(callout))
+    assert_equal({ "Carl Holm" => "leader", "Bob" => "deployed", "Dina Lund" => "not_deployed" }, roles(callout))
   end
 
   test "a team leader can't make someone else the leader" do
@@ -58,13 +59,13 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
 
   test "the admin changes the leader and the old one stays as Indsat" do
     callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
-    callout.assign_crew({ @bob.id.to_s => "driver" }, @carl.id)
+    callout.assign_crew({ @bob.id.to_s => "not_deployed" }, @carl.id)
     callout.save!
 
     sign_in_as(@admin)
-    patch incident_url(callout), params: { incident: { crew: { "0" => "", @carl.id.to_s => "deployed", @bob.id.to_s => "driver" }, leader_id: @dina.id } }
+    patch incident_url(callout), params: { incident: { crew: { "0" => "", @carl.id.to_s => "deployed", @bob.id.to_s => "not_deployed" }, leader_id: @dina.id } }
     assert_redirected_to incident_url(callout)
-    assert_equal({ "Carl Holm" => "deployed", "Bob" => "driver", "Dina Lund" => "leader" }, roles(callout))
+    assert_equal({ "Carl Holm" => "deployed", "Bob" => "not_deployed", "Dina Lund" => "leader" }, roles(callout))
     assert_equal "Udrykning #{callout.incident_number} er gemt.", flash[:notice]
   end
 
@@ -94,7 +95,7 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
 
   test "the call-out page shows each person's role and hours" do
     callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
-    callout.assign_crew({ @bob.id.to_s => "not_deployed", @dina.id.to_s => "driver" }, @carl.id)
+    callout.assign_crew({ @bob.id.to_s => "not_deployed", @dina.id.to_s => "deployed" }, @carl.id)
     callout.save!
 
     sign_in_as(@bob)
@@ -103,7 +104,7 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
     assert_select "##{ActionView::RecordIdentifier.dom_id(leader)}", /Carl Holm\s+Hold 1\s+Holdleder\s+3 timer/
     assert_select "##{ActionView::RecordIdentifier.dom_id(bob)}", /Ej indsat\s+2 timer/
     assert_select "b", "8 timer i alt"
-    assert_select "span", /1 holdleder · 0 indsat · 1 chauffør · 1 ej indsat/
+    assert_select "span", /1 holdleder · 1 indsat · 0 chauffør · 1 ej indsat/
   end
 
   test "on the scoreboard ej indsat counts as a call-out with 2 hours" do
@@ -121,49 +122,84 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # "Også chauffør": the team leader who also drove
+  # Vehicles: who sat in which vehicle, and who drove
 
-  test "the team leader can also be marked as driver, and counts as one" do
+  def autosproejte = @autosproejte ||= Vehicle.create!(name: "Autosprøjte", seats: 6, callsign: "Vejle 1-1")
+  def vandtender = @vandtender ||= Vehicle.create!(name: "Vandtender", seats: 2)
+  def seats(incident) = incident.incident_participations.reload.to_h { [ _1.user.name, [ _1.vehicle&.name, _1.drove ] ] }
+
+  test "people are saved in the vehicles they sat in, with the driver marked" do
     sign_in_as(@carl)
-    post incidents_url, params: callout_params({ @bob.id.to_s => "deployed" }, leader_also_driver: "1")
+    post incidents_url, params: callout_params({ @bob.id.to_s => "deployed", @dina.id.to_s => "deployed" },
+                                               vehicles: { "0" => "", @carl.id.to_s => autosproejte.id, @bob.id.to_s => autosproejte.id, @dina.id.to_s => vandtender.id },
+                                               drivers: [ "", @carl.id, @dina.id ])
     callout = Incident.order(:created_at).last
-    leader = callout.incident_participations.find_by!(role: :leader)
-    assert leader.also_driver?
-    assert leader.drove?
+    assert_equal({ "Carl Holm" => [ "Autosprøjte", true ], "Bob" => [ "Autosprøjte", false ], "Dina Lund" => [ "Vandtender", true ] }, seats(callout))
 
     get incident_url(callout)
-    assert_select "##{ActionView::RecordIdentifier.dom_id(leader)}", /Holdleder\s+Chauffør\s+3 timer/
-    assert_select "span", /1 holdleder · 1 indsat · 1 chauffør · 0 ej indsat/
-    assert_select "b", "6 timer i alt", "the hours don't change"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(autosproejte, :incident)}", /Autosprøjte\s+Vejle 1-1.*Carl Holm · kørte.*Bob/m
+    assert_select "span", /1 holdleder · 2 indsat · 2 chauffør · 0 ej indsat/
+    assert_select "b", "9 timer i alt", "drivers get the same hours"
   end
 
-  test "without the box ticked the team leader is not a driver" do
+  test "only one driver per vehicle" do
     sign_in_as(@carl)
-    post incidents_url, params: callout_params({ @bob.id.to_s => "driver" }, leader_also_driver: "0")
-    leader = Incident.order(:created_at).last.incident_participations.find_by!(role: :leader)
-    assert_not leader.also_driver?
+    assert_no_difference("Incident.count") do
+      post incidents_url, params: callout_params({ @bob.id.to_s => "deployed" },
+                                                 vehicles: { @carl.id.to_s => autosproejte.id, @bob.id.to_s => autosproejte.id }, drivers: [ @carl.id, @bob.id ])
+    end
+    assert_select "#error_explanation li", "Kun én kan være chauffør i Autosprøjte"
   end
 
-  test "the form ticks the box for a leader who drove, and only the leader's box is on" do
+  test "Ej indsat can't sit in a vehicle, and only someone in a vehicle can have driven" do
+    sign_in_as(@carl)
+    post incidents_url, params: callout_params({ @bob.id.to_s => "not_deployed", @dina.id.to_s => "deployed" },
+                                               vehicles: { @bob.id.to_s => autosproejte.id }, drivers: [ @bob.id, @dina.id ])
+    assert_equal({ "Carl Holm" => [ nil, false ], "Bob" => [ nil, false ], "Dina Lund" => [ nil, false ] }, seats(Incident.order(:created_at).last))
+  end
+
+  test "a vehicle in the workshop can't be put on a call-out" do
+    autosproejte.workshop!
+    sign_in_as(@carl)
+    post incidents_url, params: callout_params({}, vehicles: { @carl.id.to_s => autosproejte.id }, drivers: [ @carl.id ])
+    assert_response :unprocessable_entity
+    assert_select "#error_explanation li", "Autosprøjte er på værksted og kan ikke vælges"
+  end
+
+  test "changing the driver of a vehicle saves (the old driver steps down first)" do
     callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
-    callout.assign_crew({ @bob.id.to_s => "deployed" }, @carl.id, leader_also_driver: "1")
+    callout.assign_crew({ @bob.id.to_s => "deployed" }, @carl.id, vehicles: { @carl.id => autosproejte.id, @bob.id => autosproejte.id }, drivers: [ @carl.id ])
+    callout.save!
+
+    sign_in_as(@carl)
+    patch incident_url(callout), params: { incident: { crew: { "0" => "", @bob.id.to_s => "deployed" },
+                                                       vehicles: { "0" => "", @carl.id.to_s => autosproejte.id, @bob.id.to_s => autosproejte.id },
+                                                       drivers: [ "", @bob.id ] } }
+    assert_equal({ "Carl Holm" => [ "Autosprøjte", false ], "Bob" => [ "Autosprøjte", true ] }, seats(callout))
+  end
+
+  test "the form sends the vehicles: step 3 has the vehicles in service and who sits where" do
+    autosproejte
+    Vehicle.create!(name: "Gammel bil", status: :workshop)
+    callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
+    callout.assign_crew({ @bob.id.to_s => "deployed" }, @carl.id, vehicles: { @bob.id => autosproejte.id }, drivers: [ @bob.id ])
     callout.save!
 
     sign_in_as(@carl)
     get edit_incident_url(callout)
-    assert_select "input[type=checkbox][name='incident[leader_also_driver]'][checked]:not([disabled])", 1
-    assert_select "input[type=checkbox][name='incident[leader_also_driver]'][disabled]", minimum: 1
+    step = css_select("[data-controller='vehicle-seats']").first
+    assert_equal [ "Autosprøjte" ], JSON.parse(step["data-vehicle-seats-vehicles-value"]).map { _1["name"] }, "the one in the workshop isn't offered"
+    assert_equal({ @bob.id.to_s => { "vehicle" => autosproejte.id, "drove" => true } }, JSON.parse(step["data-vehicle-seats-seats-value"]))
+    assert_select "select option", text: "Chauffør", count: 0
   end
 
-  test "when the admin picks another leader, the old leader is no longer marked as driver" do
+  test "a call-out saved without step 3 keeps its vehicles" do
     callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
-    callout.assign_crew({}, @carl.id, leader_also_driver: "1")
+    callout.assign_crew({}, @carl.id, vehicles: { @carl.id => autosproejte.id }, drivers: [ @carl.id ])
     callout.save!
 
-    sign_in_as(@admin)
-    patch incident_url(callout), params: { incident: { crew: { "0" => "", @carl.id.to_s => "deployed" }, leader_id: @dina.id, leader_also_driver: "0" } }
-    carl = callout.incident_participations.find_by!(user: @carl)
-    assert carl.deployed?
-    assert_not carl.also_driver?
+    sign_in_as(@carl)
+    patch incident_url(callout), params: { incident: { address: "Ny vej 1" } }
+    assert_equal({ "Carl Holm" => [ "Autosprøjte", true ] }, seats(callout))
   end
 end

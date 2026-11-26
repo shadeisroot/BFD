@@ -1,0 +1,67 @@
+<% content_for :title, "Køretøjer" %>
+
+<% in_service = @vehicles.count(&:in_service?) %>
+
+<div class="w-full max-w-6xl flex flex-col gap-5 text-sm">
+  <% if notice.present? %>
+    <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
+  <% end %>
+
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Køretøjer</h1>
+      <p class="text-slate-500 tabular-nums"><%= count_label(@vehicles.size, "køretøj", "køretøjer") %> · <%= in_service %> i drift · <%= @vehicles.size - in_service %> på værksted</p>
+    </div>
+    <%= link_to new_vehicle_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
+      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z" /></svg>
+      Nyt køretøj
+    <% end %>
+  </div>
+
+  <% if @vehicles.empty? %>
+    <div class="rounded-2xl bg-white px-5 py-10 text-center text-slate-500 shadow-sm ring-1 ring-slate-900/5">
+      Der er ingen køretøjer endnu. Tryk på "Nyt køretøj" for at oprette det første.
+    </div>
+  <% else %>
+    <%# One card per vehicle: name and type, status, number plate and call sign, and how often it went out this year. %>
+    <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))]">
+      <% @vehicles.each do |vehicle| %>
+        <% used = @used.fetch(vehicle.id, 0) %>
+        <section id="<%= dom_id(vehicle) %>" class="flex flex-col gap-4 rounded-2xl bg-white px-5 pt-4 pb-5 shadow-sm ring-1 ring-slate-900/5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="grid h-11 w-11 flex-none place-items-center rounded-xl bg-slate-100 text-slate-700"><%= render "vehicles/icon" %></span>
+              <div>
+                <h2 class="flex items-center gap-2 text-[17px] font-extrabold text-slate-900">
+                  <%= vehicle.name %>
+                  <% if vehicle.id.in?(@never_used) %>
+                    <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-700 ring-1 ring-inset ring-sky-600/15">Ny</span>
+                  <% end %>
+                </h2>
+                <p class="text-[13px] text-slate-500"><%= vehicle.vehicle_type.presence || "Ingen type" %> · <%= count_label(vehicle.seats, "plads", "pladser") %></p>
+              </div>
+            </div>
+            <span class="inline-flex flex-none items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset <%= vehicle.in_service? ? "bg-emerald-50 text-emerald-700 ring-emerald-600/15" : "bg-amber-50 text-amber-800 ring-amber-600/20" %>">
+              <span class="h-1.5 w-1.5 rounded-full <%= vehicle.in_service? ? "bg-emerald-500" : "bg-amber-500" %>"></span><%= vehicle.status_name %>
+            </span>
+          </div>
+
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-slate-50 px-3.5 py-3">
+            <div><dt class="text-xs text-slate-500">Nummerplade</dt><dd class="font-bold tabular-nums text-slate-900"><%= vehicle.plate.presence || "—" %></dd></div>
+            <div><dt class="text-xs text-slate-500">Kaldenavn</dt><dd class="font-bold text-slate-900"><%= vehicle.callsign.presence || "—" %></dd></div>
+          </dl>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[13px] tabular-nums text-slate-500"><%= used.zero? ? "Ikke brugt i #{Date.current.year}" : "#{count_label(used, "udrykning", "udrykninger")} i #{Date.current.year}" %></span>
+            <span class="flex gap-1.5">
+              <%= button_to vehicle.in_service? ? "Sæt på værksted" : "Sæt i drift", vehicle_path(vehicle), method: :patch,
+                    params: { vehicle: { status: vehicle.in_service? ? "workshop" : "in_service" } },
+                    class: "rounded-full px-3 py-1.5 text-[13px] font-bold text-slate-600 hover:bg-slate-100 cursor-pointer" %>
+              <%= link_to "Rediger", edit_vehicle_path(vehicle), class: "rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold text-slate-900 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
+            </span>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+</div>

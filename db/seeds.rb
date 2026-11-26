@@ -154,7 +154,7 @@ if Rails.env.development?
 
   # Roles on the call-outs above. Everyone starts as Indsat; here each call-out gets
   # - a team leader: a team leader who was on it, or else one of the team leaders is added
-  # - a driver (Chauffør), if there is anyone besides the leader
+  # - a driver, if there is anyone besides the leader (put in a vehicle below)
   # - about 1 in 4 call-outs also has someone who was Ej indsat
   # Call-outs that already have a leader are skipped, so running the seeds again changes nothing.
   team_leaders = User.team_leader.order(:id).to_a
@@ -168,8 +168,26 @@ if Rails.env.development?
     leader.update!(role: :leader)
 
     others = (crew - [ leader ]).shuffle(random: role_rng)
-    others[0]&.update!(role: :driver)
+    others[0]&.update!(drove: true)
     others[1]&.update!(role: :not_deployed) if role_rng.rand(4).zero?
+  end
+
+  # Two example vehicles (the station's real ones are added on the Køretøjer page). The Vandtender is the new one.
+  autosproejte = Vehicle.find_or_create_by!(name: "Autosprøjte") { |v| v.vehicle_type = "Sprøjte"; v.plate = "AB 12 345"; v.callsign = "Vejle 1-1"; v.seats = 6 }
+  vandtender = Vehicle.find_or_create_by!(name: "Vandtender") { |v| v.vehicle_type = "Vandtender"; v.plate = "CD 67 890"; v.callsign = "Vejle 1-2"; v.seats = 2 }
+
+  # Who sat in which vehicle on the dummy call-outs: everyone who went out sits in the Autosprøjte with its driver.
+  # From October 2026 (when the Vandtender came), call-outs with 4 or more going out send two of them in the Vandtender,
+  # one of them driving. Ej indsat sit in no vehicle. Call-outs where someone already sits in a vehicle are skipped.
+  Incident.includes(:incident_participations).order(:occurred_at, :id).each do |incident|
+    crew = incident.incident_participations.to_a
+    next if crew.any?(&:vehicle_id)
+
+    going_out = crew.reject(&:not_deployed?).sort_by { |p| [ p.drove? ? 0 : 1, p.id ] }
+    tender = incident.occurred_at >= Time.zone.local(2026, 10) && going_out.size >= 4 ? going_out.last(2) : []
+    going_out.each do |p|
+      p.update!(vehicle: tender.include?(p) ? vandtender : autosproejte, drove: p.drove? || p == tender.first)
+    end
   end
 
   # A pin on the map for every dummy call-out, for Udrykningskort. The station is in Børkop (see app/models/station.rb),

@@ -70,10 +70,10 @@ class IncidentTest < ActiveSupport::TestCase
   test "the crew is saved with roles, and the leader is set apart" do
     leader = team_leader("Carl")
     callout = incident("1", Time.zone.local(2030, 3, 1))
-    callout.assign_crew({ users(:two).id.to_s => "driver" }, leader.id)
+    callout.assign_crew({ users(:two).id.to_s => "not_deployed" }, leader.id)
     callout.save!
 
-    assert_equal({ leader.id => "leader", users(:two).id => "driver" },
+    assert_equal({ leader.id => "leader", users(:two).id => "not_deployed" },
                  callout.incident_participations.reload.to_h { [ _1.user_id, _1.role ] })
   end
 

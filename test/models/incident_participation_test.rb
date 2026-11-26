@@ -9,8 +9,9 @@ class IncidentParticipationTest < ActiveSupport::TestCase
     @incident.incident_participations.build(user: users(:two), role: role)
   end
 
-  test "holdleder, indsat and chauffør get the call-out's compensation" do
-    %w[leader deployed driver].each { |role| assert_equal 4, on_callout(role).hours, role }
+  test "holdleder and indsat (also a driver) get the call-out's compensation" do
+    %w[leader deployed].each { |role| assert_equal 4, on_callout(role).hours, role }
+    assert_equal 4, on_callout("deployed").tap { _1.drove = true }.hours
   end
 
   test "ej indsat always gets 2 hours" do
@@ -19,9 +20,18 @@ class IncidentParticipationTest < ActiveSupport::TestCase
     assert_equal 2, on_callout("not_deployed").hours
   end
 
-  test "Danish role names" do
-    assert_equal %w[Holdleder Indsat Chauffør], %w[leader deployed driver].map { on_callout(_1).role_name }
-    assert_equal "Ej indsat", on_callout("not_deployed").role_name
+  test "Danish role names, and Chauffør for whoever drove" do
+    assert_equal %w[Holdleder Indsat Ej\ indsat], %w[leader deployed not_deployed].map { on_callout(_1).role_name }
+    assert_equal "Chauffør", on_callout("deployed").tap { _1.drove = true }.role_label
+    assert_equal "Holdleder", on_callout("leader").tap { _1.drove = true }.role_label, "a leader who drove is still the leader"
+  end
+
+  test "Ej indsat sit in no vehicle and drove nothing" do
+    vehicle = Vehicle.create!(name: "Autosprøjte")
+    person = on_callout("not_deployed").tap { _1.vehicle = vehicle; _1.drove = true }
+    person.valid?
+    assert_nil person.vehicle
+    assert_not person.drove?
   end
 
   test "an unknown role is not allowed" do

@@ -1,4 +1,30 @@
+# The Forside: the image slider, a greeting with your own numbers, the newest call-outs, mærkedage, the next drills
+# and your team.
 class HomeController < ApplicationController
   def index
+    me = Current.user
+    month = Time.current.all_month
+
+    @slides = Slide.ordered.with_attached_image.limit(Slide::MAX)
+
+    # Your call-outs and hours this month, and how many call-outs the station has had.
+    month_incidents = Incident.where(occurred_at: month)
+    mine = IncidentParticipation.joins(:incident).where(user: me).merge(month_incidents)
+    @month_callouts = mine.count
+    @month_hours = mine.pick(IncidentParticipation.hours_sum).to_i
+    @station_month = month_incidents.count
+
+    # Your place on this year's scoreboard (admins aren't on it).
+    @board = Scoreboard.new(Time.current.all_year)
+    @my_score = @board.place_of(me)
+
+    # The 5 newest call-outs, and what you did on each (nil = you weren't there).
+    @latest = Incident.order(occurred_at: :desc, id: :desc).limit(5).includes(:incident_participations)
+    @my_parts = IncidentParticipation.where(user: me, incident: @latest).index_by(&:incident_id)
+
+    @marked_days = MarkedDays.new
+    @drills = Drill.upcoming.limit(3)
+    @team = me.team
+    @team_members = @team ? @team.users.order(:name).to_a : []
   end
 end

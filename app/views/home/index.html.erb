@@ -1,4 +1,191 @@
-<div>
-  <h1 class="font-bold text-4xl">Home#index</h1>
-  <p>Find me in app/views/home/index.html.erb</p>
+<% content_for :title, "Forside" %>
+<% me = Current.user %>
+<% today = Date.current %>
+<% month_name = PeriodsHelper::MONTH_NAMES[today.month - 1] %>
+<% card = "flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" %>
+<% more_link = "text-[13px] font-semibold text-red-700 hover:text-red-800" %>
+
+<div class="w-full max-w-6xl flex flex-col gap-5 text-sm">
+
+  <%# The slider. Without images admins get a hint where to add them; everyone else sees nothing. %>
+  <% if @slides.any? %>
+    <%= render "slider", slides: @slides %>
+  <% elsif me.admin? %>
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-slate-300 px-5 py-6 text-slate-500">
+      <span>Der er ingen billeder øverst på forsiden endnu.</span>
+      <%= link_to "Læg billeder på", slides_path, class: more_link %>
+    </div>
+  <% end %>
+
+  <%# The day itself: a birthday or jubilæum gets a big card right under the slider. %>
+  <% @marked_days.today.each do |day| %>
+    <% person = day.user %>
+    <section class="flex items-center gap-5 overflow-hidden rounded-2xl border-l-[6px] border-red-600 bg-white px-5 py-5 shadow-sm ring-1 ring-slate-900/5 sm:px-7 sm:py-6">
+      <span class="relative flex-none">
+        <span class="grid h-16 w-16 place-items-center rounded-full text-xl font-extrabold sm:h-20 sm:w-20 sm:text-2xl <%= team_color(person.team, :avatar) %>"><%= person.initials %></span>
+        <span class="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-red-600 text-white ring-4 ring-white"><%= home_icon(day.birthday? ? :cake : :medal, "h-4 w-4") %></span>
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-bold uppercase tracking-wider text-red-600">I dag · <%= day.birthday? ? (day.round? ? "Rund fødselsdag" : "Fødselsdag") : "Jubilæum" %></p>
+        <p class="mt-1 text-xl font-extrabold leading-tight text-slate-900 sm:text-2xl">
+          <%= person == me ? "Tillykke, #{person.first_name}!" : person.name %>
+          <%= day.birthday? ? "#{person == me ? "Du" : ""} fylder #{day.years} år i dag".squish : "#{person == me ? "Du" : ""} har #{day.years} års jubilæum i dag".squish %>
+        </p>
+        <p class="mt-1 text-[13px] text-slate-500">
+          <% if person == me %>
+            <%= day.birthday? ? "Tillykke med fødselsdagen fra os alle" : "#{day.years} år i korpset · tak for indsatsen" %>
+          <% else %>
+            <%= day.birthday? ? "Husk at sige tillykke med fødselsdagen" : "#{day.years} år i korpset · husk at sige tillykke" %> · <%= team_label(person.team) %>
+          <% end %>
+        </p>
+      </div>
+      <span class="hidden flex-none text-red-600/15 md:block"><%= home_icon(day.birthday? ? :cake : :medal, "h-20 w-20") %></span>
+    </section>
+  <% end %>
+
+  <%# Greeting %>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900"><%= greeting %>, <%= me.first_name %></h1>
+      <p class="text-slate-500"><%= long_danish_date(today) %><%= " · #{me.team.name}" if me.team %> · <%= me.role_name %></p>
+    </div>
+    <% if me.can_manage_incidents_and_drills? %>
+      <%= link_to new_incident_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
+        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
+        Ny udrykning
+      <% end %>
+    <% end %>
+  </div>
+
+  <%# Three numbers: your call-outs and hours this month, your place this year. %>
+  <% stats = [
+       [ :callouts, "Dine udrykninger i #{month_name}", @month_callouts, @month_callouts == 1 ? "udrykning" : "udrykninger", "Stationen har haft #{@station_month} i #{month_name}", "bg-red-50 text-red-600 ring-red-600/15", incidents_path ],
+       [ :hours, "Dine timer i #{month_name}", @month_hours, @month_hours == 1 ? "time" : "timer", "Fra udrykninger · se Løndata", "bg-amber-50 text-amber-600 ring-amber-600/15", paycheck_path ],
+       [ :place, "Din placering i #{today.year}", @my_score ? "#{@my_score[:place]}." : "—", @my_score ? "plads" : "",
+         @my_score ? "#{count_label(@board.incident_count, "udrykning", "udrykninger")} · #{@board.ranked.size} på scoretavlen" : (me.admin? ? "Administratorer er ikke på scoretavlen" : "Ingen udrykninger endnu i år"),
+         "bg-sky-50 text-sky-600 ring-sky-600/15", scoreboard_path ]
+     ] %>
+  <div class="grid gap-3 sm:grid-cols-3">
+    <% stats.each do |icon, label, value, unit, sub, tint, path| %>
+      <%= link_to path, class: "rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-900/15" do %>
+        <span class="flex items-center gap-2.5">
+          <span class="grid h-8 w-8 place-items-center rounded-lg ring-1 ring-inset <%= tint %>"><%= home_icon(icon, "h-[18px] w-[18px]") %></span>
+          <span class="text-[13px] font-semibold text-slate-500"><%= label %></span>
+        </span>
+        <span class="mt-2.5 block text-[28px] font-extrabold leading-none tabular-nums text-slate-900"><%= value %><span class="ml-1.5 text-sm font-bold text-slate-500"><%= unit %></span></span>
+        <span class="mt-2 block text-[12.5px] text-slate-500"><%= sub %></span>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <%# Left: the newest call-outs, with the date block from the Udrykninger list. %>
+    <section class="<%= card %>">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-base font-bold text-slate-900">Seneste udrykninger</h2>
+        <%= link_to "Se alle ›", incidents_path, class: more_link %>
+      </div>
+      <% if @latest.empty? %>
+        <p class="py-2 text-slate-400">Ingen udrykninger endnu.</p>
+      <% else %>
+        <div class="flex flex-col divide-y divide-slate-100">
+          <% @latest.each do |incident| %>
+            <% part = @my_parts[incident.id] %>
+            <% crew = incident.incident_participations.size %>
+            <%= link_to incident_path(incident), class: "grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-4 py-3 first:pt-1 last:pb-1 hover:bg-slate-50/60" do %>
+              <span class="flex flex-col items-center border-r border-slate-100 pr-3 leading-none">
+                <% if incident.occurred_at %>
+                  <span class="text-xl font-extrabold tabular-nums text-slate-900"><%= incident.occurred_at.day %></span>
+                  <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+                <% else %>
+                  <span class="text-slate-400">—</span>
+                <% end %>
+              </span>
+              <span class="min-w-0">
+                <span class="block truncate font-semibold text-slate-900"><span class="tabular-nums text-slate-500"><%= incident.incident_number %></span> · <%= incident.incident_description.presence || "Ingen beskrivelse" %></span>
+                <span class="block truncate text-[12.5px] text-slate-500"><%= incident.address.presence || "Ingen adresse" %> · <%= count_label(crew, "person", "personer") %></span>
+              </span>
+              <% if part %>
+                <span class="whitespace-nowrap rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-700 ring-1 ring-inset ring-red-600/15">Du var <%= part.role_label.downcase %></span>
+              <% else %>
+                <span></span>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+
+    <%# Right: what's coming up. %>
+    <div class="flex flex-col gap-5">
+      <section class="<%= card %>">
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 class="text-base font-bold text-slate-900">Mærkedage</h2>
+          <span class="text-[13px] text-slate-500">De næste uger</span>
+        </div>
+        <% [ [ :cake, "Fødselsdage", @marked_days.birthdays.first(4) ], [ :medal, "Jubilæer", @marked_days.jubilees.first(3) ] ].each_with_index do |(icon, heading, days), i| %>
+          <div class="flex flex-col gap-1 <%= "border-t border-slate-100 pt-3" if i.positive? %>">
+            <p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"><%= home_icon(icon, "h-4 w-4") %> <%= heading %></p>
+            <% days.each do |day| %>
+              <div class="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5 py-1.5">
+                <span class="grid h-8 w-8 flex-none place-items-center rounded-full text-[11px] font-bold <%= team_color(day.user.team, :avatar) %>"><%= day.user.initials %></span>
+                <span class="min-w-0">
+                  <span class="block truncate font-semibold text-slate-900"><%= day.user.name %></span>
+                  <span class="text-[12.5px] text-slate-500">
+                    <% if day.birthday? %>Fylder <%= day.years %><% if day.round? %> · <b class="font-bold text-slate-700">rund dag</b><% end %><% else %><%= day.years %> år i korpset<% end %>
+                  </span>
+                </span>
+                <span class="whitespace-nowrap text-[12.5px] font-semibold text-slate-600"><%= marked_day_when(day) %></span>
+              </div>
+            <% end %>
+            <% if days.empty? %><p class="py-1 text-slate-400">Ingen de næste uger.</p><% end %>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="<%= card %>">
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 class="text-base font-bold text-slate-900">Næste øvelser</h2>
+          <%= link_to "Alle øvelser ›", drills_path, class: more_link %>
+        </div>
+        <% if @drills.empty? %>
+          <p class="py-1 text-slate-400">Ingen øvelser planlagt.</p>
+        <% else %>
+          <div class="flex flex-col gap-2">
+            <% @drills.each do |drill| %>
+              <% at = drill.held_at %>
+              <%= link_to drill_path(drill), class: "grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 hover:bg-slate-100" do %>
+                <span class="flex flex-col items-center border-r border-slate-200 pr-3 leading-none">
+                  <span class="text-xl font-extrabold tabular-nums text-slate-900"><%= at.day %></span>
+                  <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month_name(at) %></span>
+                </span>
+                <span class="min-w-0">
+                  <span class="block truncate font-semibold text-slate-900"><%= drill.title %><%= " · alle hold" if drill.drill_type == "team" %></span>
+                  <span class="block truncate text-[12.5px] text-slate-500"><%= HomeHelper::DAY_NAMES[at.wday] %> kl. <%= at.strftime("%H:%M") %><%= "–#{drill.ends_at.strftime("%H:%M")}" if drill.ends_at %><%= " · #{drill.location}" if drill.location %></span>
+                </span>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+
+      <% if @team %>
+        <section class="<%= card %> border-t-[5px] <%= team_color(@team, :border) %>">
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 class="text-base font-bold <%= team_color(@team, :text) %>">Mit hold · <%= @team.name %></h2>
+            <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(@team_members.size, "person", "personer") %></span>
+          </div>
+          <% leaders = @team_members.select(&:team_leader?) %>
+          <p class="text-[13px] text-slate-500"><%= leaders.size > 1 ? "Holdledere" : "Holdleder" %>: <b class="font-semibold text-slate-900"><%= leaders.map(&:name).to_sentence(two_words_connector: " og ", last_word_connector: " og ").presence || "Ingen valgt" %></b></p>
+          <div class="flex flex-wrap gap-1.5">
+            <% (@team_members - leaders).each do |member| %>
+              <%= link_to user_path(member), class: "inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-1 pr-2.5 font-semibold text-slate-800 ring-1 ring-inset ring-slate-200 hover:bg-slate-100" do %>
+                <span class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold <%= team_color(@team, :avatar) %>"><%= member.initials %></span><%= member.first_name %>
+              <% end %>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  </div>
 </div>

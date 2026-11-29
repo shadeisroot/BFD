@@ -53,6 +53,15 @@ class User < ApplicationRecord
     [ years, 0 ].max
   end
 
+  # "MS" for Mette Kjær Sørensen: the first letters of the first and last name.
+  def initials
+    name.split.values_at(0, -1).uniq.map { |word| word[0] }.join.upcase
+  end
+
+  def first_name
+    name.split.first
+  end
+
   def role_name
     ROLE_NAMES[role]
   end

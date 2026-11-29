@@ -19,46 +19,18 @@ class ScoreboardController < ApplicationController
       when "aar"    then Time.zone.local(@year).all_year
       end
 
-    # The call-outs in the period (all of them for "alle tider").
-    incidents = Incident.all
-    incidents = incidents.where(occurred_at: @range) if @range
-    @incident_count = incidents.count
-
-    # One query: per person, the number of call-outs and the sum of hours.
-    # Every role counts as a call-out, also Ej indsat. Ej indsat always gets 2 hours, the others the compensation
-    # (IncidentParticipation.hours_sum, the same rule as IncidentParticipation#hours).
-    # Gives e.g. [[2, 2, 7], [9, 1, 4]] = [user_id, call-outs, hours]
-    counts = IncidentParticipation.joins(:incident).merge(incidents)
-                                  .group(:user_id)
-                                  .pluck(:user_id, Arel.sql("COUNT(*)"), IncidentParticipation.hours_sum)
-    totals = counts.to_h { |user_id, n, hours| [ user_id, { incidents: n, hours: hours.to_i } ] }
-
-    # Everyone gets a line, also the people with 0. Administrators are left out of the scoreboard.
-    @scores = User.where.not(role: :admin).includes(:team).order(:name).map do |user|
-      score = totals.fetch(user.id, { incidents: 0, hours: 0 })
-      { user: user, incidents: score[:incidents], hours: score[:hours] }
-    end
-
+    # Per person the call-outs and hours in the period, ranked (see Scoreboard).
     # Rank by "udrykninger" (default) or "timer". The other number breaks ties.
-    @sort = params[:sorter] == "timer" ? "timer" : "udrykninger"
-    @first, @second = @sort == "timer" ? %i[hours incidents] : %i[incidents hours]
-
-    # Only people with at least one call-out are ranked, highest first, then by name.
-    @ranked = @scores.select { |s| s[:incidents].positive? }
-                     .sort_by { |s| [ -s[@first], -s[@second], s[:user].name ] }
-
-    # Same score as the one above = same place: 1, 2, 2, 4
-    @ranked.each_with_index do |s, i|
-      above = @ranked[i - 1] if i.positive?
-      tie = above && above[@first] == s[@first] && above[@second] == s[@second]
-      s[:place] = tie ? above[:place] : i + 1
-    end
-
+    board = Scoreboard.new(@range, sort: params[:sorter])
+    @sort, @first, @second = board.sort, board.first, board.second
+    @incident_count = board.incident_count
+    @scores = board.scores
+    @ranked = board.ranked
     # The people with 0, shown in one line under the list.
-    @zero = @scores.select { |s| s[:incidents].zero? }
+    @zero = board.zero
 
     # The logged-in person's own line, and the person just above them (for "X efter ...").
-    @mine = @ranked.find { |s| s[:user] == Current.user }
+    @mine = board.place_of(Current.user)
     @above_me = @ranked.reverse.find { |s| s[:place] < @mine[:place] } if @mine
 
     # Teams: the sum for everyone on each team, best first.

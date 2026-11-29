@@ -1,0 +1,17 @@
+<% content_for :title, "Rediger billede" %>
+
+<div class="w-full max-w-3xl flex flex-col gap-5 text-sm">
+  <%= link_to slides_path, class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
+    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
+    Tilbage til forside-billeder
+  <% end %>
+
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <h1 class="text-2xl font-bold text-slate-900">Rediger billede</h1>
+    <%= button_to "Slet billede", @slide, method: :delete,
+          class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer",
+          data: { turbo_confirm: "Slet billedet \"#{@slide.title_was}\" fra forsiden?" } %>
+  </div>
+
+  <%= render "form", slide: @slide %>
+</div>

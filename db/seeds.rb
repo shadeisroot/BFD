@@ -61,6 +61,13 @@ if Rails.env.development?
     end
   end
 
+  # Start dates (Startdato) spread over the years, so the Forside has jubilæer to show. Two land in December 2026:
+  # Søren Madsen's 25 years and Line Bach's 10 years. Only the seeded crew is touched.
+  starts = { "soren.madsen" => Date.new(2001, 12, 1), "line.bach" => Date.new(2016, 12, 14) }
+  User.where(email: crew_emails).order(:id).each_with_index do |user, i|
+    user.update!(start_date: starts.fetch(user.email.split("@").first) { Date.new(1995 + (i * 7) % 30, 1 + (i * 5) % 12, 1 + (i * 11) % 28) })
+  end
+
   # One team leader per team to start with (a team may have several: everyone on it with the Holdleder role).
   # Everyone else stays a member (the default).
   %w[mette.sorensen line.bach soren.madsen rasmus.olsen].each do |name|

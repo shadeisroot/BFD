@@ -44,5 +44,6 @@
     <div class="<%= row %>"><dt class="text-slate-500">Mobil</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= user.phone.presence || empty %></dd></div>
     <div class="<%= row %>"><dt class="text-slate-500">Adresse</dt><dd class="font-semibold text-slate-900"><%= user.address.presence || empty %></dd></div>
     <div class="<%= row %>"><dt class="text-slate-500">Fødselsdag</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= user.date_of_birth&.strftime("%d-%m-%Y") || empty %></dd></div>
+    <div class="<%= row %>"><dt class="text-slate-500">Startdato</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= user.start_date.strftime("%d-%m-%Y") %> <span class="font-medium text-slate-500">· <%= count_label(user.years_of_service, "år", "år") %> i korpset</span></dd></div>
   </dl>
 </div>

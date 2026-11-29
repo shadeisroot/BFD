@@ -69,7 +69,7 @@ class UsersController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def user_params
-      permitted = params.expect(user: [ :password, :password_confirmation, :name, :address, :phone, :email, :date_of_birth, :radio_number, :team_id, :crew_number, :role ])
+      permitted = params.expect(user: [ :password, :password_confirmation, :name, :address, :phone, :email, :date_of_birth, :start_date, :radio_number, :team_id, :crew_number, :role ])
       # Nobody can change their own role, even by sending it without the form.
       permitted.delete(:role) if @user.present? && @user == Current.user
       permitted

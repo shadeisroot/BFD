@@ -23,6 +23,10 @@ class User < ApplicationRecord
   has_many :led_drills, class_name: "Drill", foreign_key: :leader_id, inverse_of: :leader, dependent: :nullify
   normalizes :email, with: ->(e) { e.strip.downcase }
 
+  # The day the person started in the fire brigade (Startdato). New users start today, so the form shows today's
+  # date. Admin changes it for people who started before they were added here.
+  attribute :start_date, :date, default: -> { Date.current }
+
   normalizes :phone, with: ->(value) {
     phone = Phonelib.parse(value, "DK")
     phone.possible? ? phone.e164 : value.strip
@@ -40,6 +44,14 @@ class User < ApplicationRecord
   validates :phone, length: { maximum: 30, possible: true, allow_blank: true }
   validates :radio_number, length: { maximum: 30 }
   validates :crew_number, length: { maximum: 30 }
+  validates :start_date, presence: true
+
+  # Whole years in the fire brigade on the given day, e.g. 25 on the day of a 25-year jubilæum.
+  def years_of_service(on = Date.current)
+    years = on.year - start_date.year
+    years -= 1 if on.strftime("%m%d") < start_date.strftime("%m%d") # not yet this year's start day (works for 29 Feb too)
+    [ years, 0 ].max
+  end
 
   def role_name
     ROLE_NAMES[role]

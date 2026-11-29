@@ -45,10 +45,21 @@ if Rails.env.development?
     [ "Julie Mortensen", "Stadion Allé 11, 8600 Silkeborg", "4" ],
     [ "Henrik Poulsen", "Gødvad Bakke 4, 8600 Silkeborg", "2" ]
   ]
+  # Easy logins for showing the app, like admin@admin.dk. They are two real people from the crew, both on Hold 1,
+  # so the pages show their own call-outs, hours and team:
+  #   medlem@medlem.dk / medlem           Kasper Lund, Medlem
+  #   holdleder@holdleder.dk / holdleder  Mette Kjær Sørensen, Holdleder
+  # Everyone else logs in as first.last@example.dk with the password "password".
+  demo_logins = { "kasper.lund" => [ "medlem@medlem.dk", "medlem" ], "mette.sorensen" => [ "holdleder@holdleder.dk", "holdleder" ] }
+  seed_email = ->(key) { demo_logins.dig(key, 0) || "#{key}@example.dk" }
+
   crew_emails = []
   crew.each_with_index do |(name, address, team), i|
-    email = "#{name.split.first.downcase.tr('æøå', 'eoa')}.#{name.split.last.downcase.tr('æøå', 'eoa')}@example.dk"
+    key = "#{name.split.first.downcase.tr('æøå', 'eoa')}.#{name.split.last.downcase.tr('æøå', 'eoa')}"
+    email = seed_email.(key)
     crew_emails << email
+    # A database seeded before the easy logins has the person as first.last@example.dk: move them over, so they aren't made twice.
+    User.find_by(email: "#{key}@example.dk")&.update!(email: email) if email != "#{key}@example.dk"
     User.find_or_create_by!(email: email) do |user|
       user.name = name
       user.password = "password"
@@ -61,6 +72,9 @@ if Rails.env.development?
     end
   end
 
+  # The easy logins always have their easy password, also when the person was already there.
+  demo_logins.each_value { |email, password| User.find_by!(email: email).update!(password: password) }
+
   # Start dates (Startdato) spread over the years, so the Forside has jubilæer to show. Two land in December 2026:
   # Søren Madsen's 25 years and Line Bach's 10 years. Only the seeded crew is touched.
   starts = { "soren.madsen" => Date.new(2001, 12, 1), "line.bach" => Date.new(2016, 12, 14) }
@@ -71,7 +85,7 @@ if Rails.env.development?
   # One team leader per team to start with (a team may have several: everyone on it with the Holdleder role).
   # Everyone else stays a member (the default).
   %w[mette.sorensen line.bach soren.madsen rasmus.olsen].each do |name|
-    User.find_by!(email: "#{name}@example.dk").team_leader!
+    User.find_by!(email: seed_email.(name)).team_leader!
   end
 
   # Dummy incidents. compensation is hours.
@@ -88,7 +102,7 @@ if Rails.env.development?
       incident.address = address
       incident.compensation = hours
       incident.vejle_incident_number = vejle_number
-      incident.users = User.where(email: participants.map { |name| "#{name}@example.dk" })
+      incident.users = User.where(email: participants.map { |name| seed_email.(name) })
     end
   end
 
@@ -237,7 +251,7 @@ if Rails.env.development?
       drill.drill_type = type
       drill.ends_at = held_at + hours.hours
       drill.location = place
-      drill.leader = User.find_by(email: "#{leader}@example.dk") if leader
+      drill.leader = User.find_by(email: seed_email.(leader)) if leader
     end
   end
 end

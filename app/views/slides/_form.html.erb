@@ -1,0 +1,53 @@
+<%# The slide form: the image, the title and text shown on it, and where in the slider it goes. Locals: slide. %>
+<% label = "font-semibold text-slate-900" %>
+<% hint = "text-[13px] text-slate-500" %>
+<% input = ->(attr) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+                         slide.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+
+<%= form_with(model: slide, class: "flex flex-col gap-5 text-sm") do |f| %>
+  <% if slide.errors.any? %>
+    <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
+      <h2 class="font-semibold">Billedet kunne ikke gemmes:</h2>
+      <ul class="mt-1 list-disc pl-5">
+        <% slide.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5">
+    <div class="flex flex-col gap-1.5">
+      <%= f.label :image, "Billede", class: label %>
+      <%# The saved image (not a new one that failed to save, it isn't stored yet). %>
+      <% if slide.image.attached? && slide.attachment_changes["image"].nil? %>
+        <%= image_tag slide.image, alt: "", class: "aspect-[21/8] w-full rounded-xl object-cover ring-1 ring-slate-900/5" %>
+      <% end %>
+      <%= f.file_field :image, accept: Slide::IMAGE_TYPES.join(","),
+            class: [ "block w-full rounded-lg border bg-white text-slate-700 file:mr-3 file:cursor-pointer file:border-0 file:bg-slate-900 file:px-3.5 file:py-2.5 file:font-semibold file:text-white",
+                     slide.errors[:image].any? ? "border-red-400" : "border-slate-300" ] %>
+      <span class="<%= hint %>">JPG, PNG eller WebP, højst <%= Slide::MAX_IMAGE_SIZE / 1.megabyte %> MB. Et bredt billede ser bedst ud (ca. 2100 × 800 pixels).<%= " Vælg kun et billede, hvis du vil skifte det ud." if slide.persisted? %></span>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_10rem]">
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :title, "Overskrift", class: label %>
+        <%= f.text_field :title, maxlength: 60, autocomplete: "off", placeholder: "F.eks. Ny vandtender er på plads", class: input.(:title) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :position, "Placering", class: label %>
+        <%= f.select :position, (1..Slide::MAX).map { |n| [ "#{n}. billede", n ] }, {}, class: input.(:position) %>
+      </div>
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <%= f.label :text, "Tekst", class: label %>
+        <%= f.text_field :text, maxlength: 150, autocomplete: "off", placeholder: "F.eks. Gennemgang for alle hold i december.", class: input.(:text) %>
+        <span class="<%= hint %>">Står under overskriften på billedet. Kan være tom.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <%= f.submit slide.new_record? ? "Læg på forsiden" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+    <%= link_to "Annuller", slides_path, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
+  </div>
+<% end %>

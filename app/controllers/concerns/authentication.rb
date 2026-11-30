@@ -26,7 +26,20 @@ module Authentication
     end
 
     def find_session_by_cookie
-      Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      return unless cookies.signed[:session_id]
+
+      session = Session.find_by(id: cookies.signed[:session_id])
+      return unless session
+
+      if session.expired?
+        session.destroy
+        cookies.delete(:session_id)
+        flash[:alert] = "Du blev logget ud på grund af inaktivitet. Log ind igen."
+        nil
+      else
+        session.record_activity
+        session
+      end
     end
 
     def request_authentication
@@ -38,10 +51,17 @@ module Authentication
       session.delete(:return_to_after_authenticating) || root_url
     end
 
-    def start_new_session_for(user)
-      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
+    def start_new_session_for(user, remember_me: false)
+      user.sessions.create!(
+        user_agent: request.user_agent,
+        ip_address: request.remote_ip,
+        remember_me: remember_me
+      ).tap do |session|
         Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+
+        cookie = { value: session.id, httponly: true, same_site: :lax }
+        cookie[:expires] = Session::REMEMBER_ME_DURATION.from_now if remember_me
+        cookies.signed[:session_id] = cookie
       end
     end
 

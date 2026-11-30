@@ -51,10 +51,17 @@ module Authentication
       session.delete(:return_to_after_authenticating) || root_url
     end
 
-    def start_new_session_for(user)
-      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
+    def start_new_session_for(user, remember_me: false)
+      user.sessions.create!(
+        user_agent: request.user_agent,
+        ip_address: request.remote_ip,
+        remember_me: remember_me
+      ).tap do |session|
         Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+
+        cookie = { value: session.id, httponly: true, same_site: :lax }
+        cookie[:expires] = Session::REMEMBER_ME_DURATION.from_now if remember_me
+        cookies.signed[:session_id] = cookie
       end
     end
 

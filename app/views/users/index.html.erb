@@ -64,7 +64,7 @@
               <span class="grid h-9 w-9 flex-none place-items-center rounded-full text-xs font-semibold <%= team_color(user.team, :avatar) %>"><%= initials %></span>
               <div class="min-w-0">
                 <%= link_to user.name, user, data: { turbo_frame: "_top" }, class: "font-semibold text-slate-900 hover:text-red-700" %>
-                <div class="text-slate-500 break-words"><%= user.email %></div>
+                <div class="text-slate-500 wrap-break-words"><%= user.email %></div>
               </div>
             </div>
 

@@ -25,6 +25,11 @@
       <%= render "sessions/password_field", form: form, field: :password, placeholder: "Din adgangskode", bad: flash[:alert].present? %>
     </div>
 
+    <label class="flex items-center gap-2 text-slate-700">
+      <%= form.check_box :remember_me, class: "h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500" %>
+      Husk mig i 30 dage
+    </label>
+
     <%= form.submit "Log ind", class: "mt-1 rounded-full bg-red-600 px-5 py-3 font-bold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
   <% end %>
 </section>

@@ -45,10 +45,21 @@ if Rails.env.development?
     [ "Julie Mortensen", "Stadion Allé 11, 8600 Silkeborg", "4" ],
     [ "Henrik Poulsen", "Gødvad Bakke 4, 8600 Silkeborg", "2" ]
   ]
+  # Easy logins for showing the app, like admin@admin.dk. They are two real people from the crew, both on Hold 1,
+  # so the pages show their own call-outs, hours and team:
+  #   medlem@medlem.dk / medlem           Kasper Lund, Medlem
+  #   holdleder@holdleder.dk / holdleder  Mette Kjær Sørensen, Holdleder
+  # Everyone else logs in as first.last@example.dk with the password "password".
+  demo_logins = { "kasper.lund" => [ "medlem@medlem.dk", "medlem" ], "mette.sorensen" => [ "holdleder@holdleder.dk", "holdleder" ] }
+  seed_email = ->(key) { demo_logins.dig(key, 0) || "#{key}@example.dk" }
+
   crew_emails = []
   crew.each_with_index do |(name, address, team), i|
-    email = "#{name.split.first.downcase.tr('æøå', 'eoa')}.#{name.split.last.downcase.tr('æøå', 'eoa')}@example.dk"
+    key = "#{name.split.first.downcase.tr('æøå', 'eoa')}.#{name.split.last.downcase.tr('æøå', 'eoa')}"
+    email = seed_email.(key)
     crew_emails << email
+    # A database seeded before the easy logins has the person as first.last@example.dk: move them over, so they aren't made twice.
+    User.find_by(email: "#{key}@example.dk")&.update!(email: email) if email != "#{key}@example.dk"
     User.find_or_create_by!(email: email) do |user|
       user.name = name
       user.password = "password"
@@ -61,10 +72,20 @@ if Rails.env.development?
     end
   end
 
+  # The easy logins always have their easy password, also when the person was already there.
+  demo_logins.each_value { |email, password| User.find_by!(email: email).update!(password: password) }
+
+  # Start dates (Startdato) spread over the years, so the Forside has jubilæer to show. Two land in December 2026:
+  # Søren Madsen's 25 years and Line Bach's 10 years. Only the seeded crew is touched.
+  starts = { "soren.madsen" => Date.new(2001, 12, 1), "line.bach" => Date.new(2016, 12, 14) }
+  User.where(email: crew_emails).order(:id).each_with_index do |user, i|
+    user.update!(start_date: starts.fetch(user.email.split("@").first) { Date.new(1995 + (i * 7) % 30, 1 + (i * 5) % 12, 1 + (i * 11) % 28) })
+  end
+
   # One team leader per team to start with (a team may have several: everyone on it with the Holdleder role).
   # Everyone else stays a member (the default).
   %w[mette.sorensen line.bach soren.madsen rasmus.olsen].each do |name|
-    User.find_by!(email: "#{name}@example.dk").team_leader!
+    User.find_by!(email: seed_email.(name)).team_leader!
   end
 
   # Dummy incidents. compensation is hours.
@@ -81,7 +102,7 @@ if Rails.env.development?
       incident.address = address
       incident.compensation = hours
       incident.vejle_incident_number = vejle_number
-      incident.users = User.where(email: participants.map { |name| "#{name}@example.dk" })
+      incident.users = User.where(email: participants.map { |name| seed_email.(name) })
     end
   end
 
@@ -154,7 +175,7 @@ if Rails.env.development?
 
   # Roles on the call-outs above. Everyone starts as Indsat; here each call-out gets
   # - a team leader: a team leader who was on it, or else one of the team leaders is added
-  # - a driver (Chauffør), if there is anyone besides the leader
+  # - a driver, if there is anyone besides the leader (put in a vehicle below)
   # - about 1 in 4 call-outs also has someone who was Ej indsat
   # Call-outs that already have a leader are skipped, so running the seeds again changes nothing.
   team_leaders = User.team_leader.order(:id).to_a
@@ -168,8 +189,26 @@ if Rails.env.development?
     leader.update!(role: :leader)
 
     others = (crew - [ leader ]).shuffle(random: role_rng)
-    others[0]&.update!(role: :driver)
+    others[0]&.update!(drove: true)
     others[1]&.update!(role: :not_deployed) if role_rng.rand(4).zero?
+  end
+
+  # Two example vehicles (the station's real ones are added on the Køretøjer page). The Vandtender is the new one.
+  autosproejte = Vehicle.find_or_create_by!(name: "Autosprøjte") { |v| v.vehicle_type = "Sprøjte"; v.plate = "AB 12 345"; v.callsign = "Vejle 1-1"; v.seats = 6 }
+  vandtender = Vehicle.find_or_create_by!(name: "Vandtender") { |v| v.vehicle_type = "Vandtender"; v.plate = "CD 67 890"; v.callsign = "Vejle 1-2"; v.seats = 2 }
+
+  # Who sat in which vehicle on the dummy call-outs: everyone who went out sits in the Autosprøjte with its driver.
+  # From October 2026 (when the Vandtender came), call-outs with 4 or more going out send two of them in the Vandtender,
+  # one of them driving. Ej indsat sit in no vehicle. Call-outs where someone already sits in a vehicle are skipped.
+  Incident.includes(:incident_participations).order(:occurred_at, :id).each do |incident|
+    crew = incident.incident_participations.to_a
+    next if crew.any?(&:vehicle_id)
+
+    going_out = crew.reject(&:not_deployed?).sort_by { |p| [ p.drove? ? 0 : 1, p.id ] }
+    tender = incident.occurred_at >= Time.zone.local(2026, 10) && going_out.size >= 4 ? going_out.last(2) : []
+    going_out.each do |p|
+      p.update!(vehicle: tender.include?(p) ? vandtender : autosproejte, drove: p.drove? || p == tender.first)
+    end
   end
 
   # A pin on the map for every dummy call-out, for Udrykningskort. The station is in Børkop (see app/models/station.rb),
@@ -212,7 +251,7 @@ if Rails.env.development?
       drill.drill_type = type
       drill.ends_at = held_at + hours.hours
       drill.location = place
-      drill.leader = User.find_by(email: "#{leader}@example.dk") if leader
+      drill.leader = User.find_by(email: seed_email.(leader)) if leader
     end
   end
 end

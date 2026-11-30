@@ -1,0 +1,33 @@
+<%# The image slider: one slide at a time, arrows, dots, moves on every 6 seconds (slider_controller.js). Locals: slides. %>
+<section class="relative overflow-hidden rounded-2xl bg-slate-900 shadow-sm ring-1 ring-slate-900/5"
+         aria-roledescription="karrusel" aria-label="Nyheder fra stationen" tabindex="0"
+         data-controller="slider"
+         data-action="mouseenter->slider#pause mouseleave->slider#resume focusin->slider#pause focusout->slider#resume keydown->slider#keydown">
+  <div class="relative aspect-[16/9] sm:aspect-[21/8]">
+    <% slides.each_with_index do |slide, i| %>
+      <figure class="absolute inset-0 m-0 transition-opacity duration-500 motion-reduce:transition-none <%= i.zero? ? "opacity-100" : "opacity-0 pointer-events-none" %>"
+              data-slider-target="slide" aria-roledescription="billede" aria-label="Billede <%= i + 1 %> af <%= slides.size %>">
+        <%= image_tag slide.image, alt: "", class: "h-full w-full object-cover", loading: i.zero? ? "eager" : "lazy" %>
+        <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent px-6 pb-6 pt-16 sm:px-8 sm:pb-7">
+          <p class="text-xl font-extrabold text-white sm:text-2xl"><%= slide.title %></p>
+          <% if slide.text %><p class="mt-1 max-w-xl text-sm font-medium text-white/80"><%= slide.text %></p><% end %>
+        </figcaption>
+      </figure>
+    <% end %>
+  </div>
+
+  <% if slides.size > 1 %>
+    <button type="button" data-action="slider#previous" aria-label="Forrige billede" class="absolute left-3 top-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white/85 text-slate-900 shadow hover:bg-white cursor-pointer">
+      <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
+    </button>
+    <button type="button" data-action="slider#next" aria-label="Næste billede" class="absolute right-3 top-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white/85 text-slate-900 shadow hover:bg-white cursor-pointer">
+      <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.2 4.2a.75.75 0 0 1 1.06 0l5.27 5.27a.75.75 0 0 1 0 1.06L8.26 15.8a.75.75 0 1 1-1.06-1.06L11.94 10 7.2 5.26a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+    </button>
+    <div class="absolute bottom-4 right-5 flex gap-1.5" role="tablist" aria-label="Vælg billede">
+      <% slides.size.times do |i| %>
+        <button type="button" role="tab" data-slider-target="dot" data-index="<%= i %>" data-action="slider#pick" aria-label="Billede <%= i + 1 %>"
+                class="h-2 rounded-full transition-all cursor-pointer hover:bg-white/80 <%= i.zero? ? "w-6 bg-white" : "w-2 bg-white/50" %>"></button>
+      <% end %>
+    </div>
+  <% end %>
+</section>

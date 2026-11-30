@@ -24,6 +24,17 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to user_url(User.last)
   end
 
+  test "a new user gets the start date admin picks" do
+    post users_url, params: { user: { email: "dora@example.com", name: "Dora", password: "secret", password_confirmation: "secret", start_date: "2001-12-01" } }
+    assert_equal Date.new(2001, 12, 1), User.find_by!(email: "dora@example.com").start_date
+  end
+
+  test "the start date can be changed" do
+    patch user_url(@user), params: { user: { start_date: "1998-05-04" } }
+    assert_redirected_to user_url(@user)
+    assert_equal Date.new(1998, 5, 4), @user.reload.start_date
+  end
+
   test "should show user" do
     get user_url(@user)
     assert_response :success

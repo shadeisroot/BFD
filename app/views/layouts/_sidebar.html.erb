@@ -17,6 +17,8 @@
     <%= link_to "Mandskab", users_path, class: [nav_link, controller_name == "users" ? nav_active : nav_idle] %>
     <% if Current.user.admin? %>
       <%= link_to "Hold", teams_path, class: [nav_link, controller_name == "teams" ? nav_active : nav_idle] %>
+      <%= link_to "Køretøjer", vehicles_path, class: [nav_link, controller_name == "vehicles" ? nav_active : nav_idle] %>
+      <%= link_to "Forside-billeder", slides_path, class: [nav_link, controller_name == "slides" ? nav_active : nav_idle] %>
     <% end %>
     <%= link_to "Udrykninger", incidents_path, class: [nav_link, controller_name == "incidents" ? nav_active : nav_idle] %>
     <%= link_to "Udrykningskort", incident_map_path, class: [nav_link, controller_name == "incident_maps" ? nav_active : nav_idle] %>

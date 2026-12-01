@@ -7,7 +7,7 @@ class Session < ApplicationRecord
 
   scope :expired, -> {
     where(remember_me: false, updated_at: ...IDLE_TIMEOUT.ago)
-      .or(remember_me: true, created_at: ...REMEMBER_ME_DURATION.ago)
+      .or(where(remember_me: true, created_at: ...REMEMBER_ME_DURATION.ago))
   }
 
   def expired?

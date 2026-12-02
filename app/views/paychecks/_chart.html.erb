@@ -1,0 +1,43 @@
+<%# Bars for the hours in each month of @year, drawn as SVG. The month on the page is red; months after this one are empty.
+    Locals: months (12 numbers, January first). %>
+<% width, height, left, bottom, top = 640, 200, 30, 24, 18 %>
+<% biggest = [ months.max, 4 ].max %>
+<% step = biggest <= 20 ? 5 : (biggest <= 50 ? 10 : 25) %>
+<% ceiling = (biggest.to_f / step).ceil * step %>
+<% y = ->(value) { (top + (height - top - bottom) * (1 - value.to_f / ceiling)).round(1) } %>
+<% column = (width - left) / 12.0 %>
+<% bar = [ 28, column * 0.55 ].min %>
+<% today = Date.current %>
+
+<svg viewBox="0 0 <%= width %> <%= height %>" class="block h-auto w-full overflow-visible" role="img" aria-label="Timer pr. måned i <%= @year %>">
+  <g>
+    <% 0.step(ceiling, step) do |value| %>
+      <line x1="<%= left %>" x2="<%= width %>" y1="<%= y.(value) %>" y2="<%= y.(value) %>" class="stroke-slate-200" stroke-width="1" />
+      <text x="<%= left - 8 %>" y="<%= y.(value) + 4 %>" text-anchor="end" class="fill-slate-500 text-[11px] font-medium"><%= value %></text>
+    <% end %>
+  </g>
+  <% months.each_with_index do |hours, index| %>
+    <% month = index + 1 %>
+    <% center = (left + column * index + column / 2).round(1) %>
+    <% future = @year > today.year || (@year == today.year && month > today.month) %>
+    <% chosen = @mode == "maaned" && month == @month %>
+    <% bar_height = y.(0) - y.(hours) %>
+    <% shape = capture do %>
+      <rect x="<%= (left + column * index).round(1) %>" y="<%= top %>" width="<%= column.round(1) %>" height="<%= height - top %>" fill="transparent" />
+      <% if bar_height > 0 %>
+        <rect x="<%= (center - bar / 2).round(1) %>" y="<%= y.(hours) %>" width="<%= bar.round(1) %>" height="<%= bar_height.round(1) %>" rx="4"
+              class="<%= chosen ? "fill-red-600" : "fill-slate-300 group-hover:fill-slate-400" %>" />
+      <% end %>
+      <% if chosen %>
+        <text x="<%= center %>" y="<%= y.(hours) - 6 %>" text-anchor="middle" class="fill-slate-900 text-xs font-bold"><%= hours %></text>
+      <% end %>
+      <text x="<%= center %>" y="<%= height - 6 %>" text-anchor="middle" class="<%= chosen ? "fill-slate-900 font-bold" : "fill-slate-500 font-medium" %> text-[11px]"><%= PeriodsHelper::MONTH_NAMES[index].first(3) %></text>
+      <title><%= PeriodsHelper::MONTH_NAMES[index] %> <%= @year %> · <%= hours_label(hours) %></title>
+    <% end %>
+    <% if future %>
+      <g><%= shape %></g>
+    <% else %>
+      <%= link_to paycheck_path(paycheck_link_params(periode: nil, maaned: month)), class: "group" do %><%= shape %><% end %>
+    <% end %>
+  <% end %>
+</svg>

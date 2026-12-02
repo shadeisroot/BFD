@@ -31,8 +31,9 @@ class IncidentsController < ApplicationController
   end
 
   def new
-    # Starts with the time right now, so the number shown on the form is for the right year.
-    @incident = Incident.new(occurred_at: Time.current.change(sec: 0))
+    # Starts with the time right now, so the number shown on the form is for the right year,
+    # and with Børkop as the place (Sted), which can be changed.
+    @incident = Incident.new(occurred_at: Time.current.change(sec: 0), address: Incident::DEFAULT_PLACE)
     # A team leader who creates a call-out is its team leader. The admin picks one on the form.
     @incident.assign_crew({}, Current.user.id) if Current.user.team_leader?
   end

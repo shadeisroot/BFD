@@ -24,6 +24,9 @@ class Incident < ApplicationRecord
     %w[users]
   end
 
+  # Where a new call-out starts out on the form (Sted). Most call-outs are in the station's own town.
+  DEFAULT_PLACE = "Børkop".freeze
+
   # autosave: the crew picked on the form is saved together with the call-out (see assign_crew).
   has_many :incident_participations, dependent: :destroy, autosave: true
   has_many :users, through: :incident_participations

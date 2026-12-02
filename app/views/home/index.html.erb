@@ -102,6 +102,8 @@
                 <% end %>
               </span>
               <span class="min-w-0">
+                <span class="block truncate font-semibold text-slate-900"><span class="tabular-nums text-slate-500"><%= incident.incident_number %></span> · <%= incident.incident_description.presence || "Ingen beskrivelse" %></span>
+                <span class="block truncate text-[12.5px] text-slate-500"><%= incident.address.presence || "Intet sted" %> · <%= count_label(crew, "person", "personer") %></span>
                   <span class="block truncate font-semibold text-slate-900">
                     <span class="text-[11px] font-semibold text-slate-400">VB nr</span>
                     <span class="tabular-nums"><%= incident.vejle_incident_number.presence || "—" %></span>

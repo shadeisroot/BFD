@@ -79,9 +79,10 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", /2 udrykninger/
   end
 
-  test "the form has an address field, and the address is saved" do
+  test "the form has a Sted field that starts as Børkop, and what is written there is saved" do
     get new_incident_url
-    assert_select "input[name='incident[address]']"
+    assert_select "label[for='incident_address']", "Sted"
+    assert_select "input[name='incident[address]'][value='Børkop']"
 
     leader = User.create!(name: "Carl", email: "carl@example.com", password: "secret123", role: :team_leader)
     post incidents_url, params: { incident: { occurred_at: Time.zone.local(2030, 3, 1, 10), compensation: 2, leader_id: leader.id,

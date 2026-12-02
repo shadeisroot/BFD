@@ -133,8 +133,18 @@
                 <% end %>
               </div>
 
-              <div class="flex items-baseline gap-2 md:block">
-                <span class="text-lg font-bold tabular-nums text-slate-900"><%= incident.incident_number.presence || "—" %></span>
+              <div class="flex flex-wrap items-baseline gap-x-2 md:block">
+                <span class="whitespace-nowrap" title="Vejle udrykningsnr">
+                  <span class="text-[11px] font-semibold text-slate-400">VB nr</span>
+                  <span class="text-lg font-bold tabular-nums text-slate-900"><%= incident.vejle_incident_number.presence || "—" %></span>
+                </span>
+
+                <% if incident.incident_number.present? %>
+                  <span class="block break-words text-xs tabular-nums text-slate-500" title="Udrykningsnr">
+                    Udr. <%= incident.incident_number %>
+                  </span>
+                <% end %>
+
                 <span class="text-xs tabular-nums text-slate-500 md:hidden"><%= occurred %></span>
               </div>
 

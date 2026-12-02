@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_134640) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_122621) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,8 +80,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_134640) do
     t.string "vejle_incident_number", limit: 50
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.decimal "latitude", precision: 9, scale: 6
-    t.decimal "longitude", precision: 9, scale: 6
     t.index "incident_number, ((EXTRACT(year FROM ((occurred_at AT TIME ZONE 'UTC'::text) AT TIME ZONE 'Europe/Copenhagen'::text)))::integer)", name: "index_incidents_on_number_and_year", unique: true
     t.check_constraint "compensation >= 0", name: "compensation_non_negative"
   end

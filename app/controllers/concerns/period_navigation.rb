@@ -1,4 +1,4 @@
-# The ‹ › arrows on pages with Måned / År: the scoreboard and Udrykningskort.
+# The ‹ › arrows on pages with Måned / År: the scoreboard.
 # Uses @mode ("maaned", "aar" or "alle"), @year and @month, and sets @prev and @next
 # to the URL params for the period before and after, or nil where there is nothing to see:
 # before the month or year of the first call-out, or after this month or year. "alle" has no arrows.

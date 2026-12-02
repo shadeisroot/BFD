@@ -211,31 +211,6 @@ if Rails.env.development?
     end
   end
 
-  # A pin on the map for every dummy call-out, for Udrykningskort. The station is in Børkop (see app/models/station.rb),
-  # so the pins are spread around the towns near it. The dummy addresses are still made-up Silkeborg-area ones;
-  # each of those towns is simply given a town near Børkop instead.
-  # Automatic fire alarms often come from the same buildings, so they are put on two places,
-  # which shows the pins with a count. Call-outs that already have a pin are left alone.
-  pin_towns = {
-    "8653 Them"      => [ 55.6638, 9.6697, 0.004, 0.008 ], # Brejning
-    "8620 Kjellerup" => [ 55.7357, 9.7095, 0.004, 0.008 ], # Daugård
-    "7442 Engesvang" => [ 55.6513, 9.6623, 0.003, 0.006 ]  # Gauerslund
-  }
-  pin_default = [ 55.6410, 9.6492, 0.008, 0.016 ] # Børkop
-  alarm_places = { "skole" => [ 55.64330, 9.64460 ], "other" => [ 55.63905, 9.66420 ] }
-  Incident.where(latitude: nil).find_each do |incident|
-    pin_rng = Random.new(incident.id * 7919)
-    description = incident.incident_description.to_s
-    if description.start_with?("Automatisk brandalarm")
-      lat, lng = alarm_places[description.include?("skole") ? "skole" : "other"]
-    else
-      lat, lng, dlat, dlng = pin_towns.find { |town, _| incident.address.to_s.include?(town) }&.last || pin_default
-      lat += (pin_rng.rand * 2 - 1) * dlat
-      lng += (pin_rng.rand * 2 - 1) * dlng
-    end
-    incident.update_columns(latitude: lat.round(6), longitude: lng.round(6))
-  end
-
   # Dummy drills: title, type, start, hours long, place, leader. Every team attends every drill.
   [
     [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen" ],

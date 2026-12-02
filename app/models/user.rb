@@ -1,6 +1,9 @@
 class User < ApplicationRecord
+  # What the search on Mandskab can search in. auth_object is the person searching: only admins and team leaders
+  # may search on address, so a member can't find out where someone lives by trying addresses.
   def self.ransackable_attributes(auth_object = nil)
-    %w[name email phone address radio_number crew_number]
+    attributes = %w[name email phone radio_number crew_number]
+    auth_object&.can_see_addresses? ? attributes + %w[address] : attributes
   end
 
   # The team's name can be searched on Mandskab (team_name_… in the search field).
@@ -64,6 +67,15 @@ class User < ApplicationRecord
 
   def role_name
     ROLE_NAMES[role]
+  end
+
+  # Admins and team leaders can see everyone's address on Mandskab. Members only see their own.
+  def can_see_addresses?
+    admin? || team_leader?
+  end
+
+  def can_see_address_of?(user)
+    can_see_addresses? || user == self
   end
 
   # Admins and team leaders can create and edit incidents and drills.

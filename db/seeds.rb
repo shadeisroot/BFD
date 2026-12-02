@@ -90,11 +90,11 @@ if Rails.env.development?
 
   # Dummy incidents. compensation is hours.
   [
-    [ 151, [ 2026, 11, 6, 8, 12 ], "Automatisk brandalarm, 2. sal. Fejlalarm fra røgdetektor.", "Børkop", 1, "26-118734", %w[ahmad.rahimi line.bach] ],
-    [ 150, [ 2026, 11, 5, 22, 41 ], "Brand i køkken, lejlighed 1. sal. Røg i opgang, ingen tilskadekomne.", "Børkop", 3, "26-118702", %w[mette.sorensen jonas.pedersen kasper.lund] ],
-    [ 149, [ 2026, 11, 4, 16, 5 ], "Trafikuheld med to personbiler. Afspærring og opsamling af olie.", "E45 ved Børkop", 2, "26-118655", %w[soren.madsen camilla.jensen] ],
+    [ 151, [ 2026, 11, 6, 8, 12 ], "Automatisk brandalarm, 2. sal. Fejlalarm fra røgdetektor.", "Børkop", 1, "8734", %w[ahmad.rahimi line.bach] ],
+    [ 150, [ 2026, 11, 5, 22, 41 ], "Brand i køkken, lejlighed 1. sal. Røg i opgang, ingen tilskadekomne.", "Børkop", 3, "8702", %w[mette.sorensen jonas.pedersen kasper.lund] ],
+    [ 149, [ 2026, 11, 4, 16, 5 ], "Trafikuheld med to personbiler. Afspærring og opsamling af olie.", "E45 ved Børkop", 2, "8655", %w[soren.madsen camilla.jensen] ],
     [ 148, [ 2026, 11, 2, 3, 27 ], "Brand i halmstak ved landbrug.", "Gauerslund", 4, nil, %w[mette.sorensen rasmus.olsen mikkel.bertelsen julie.mortensen] ],
-    [ 147, [ 2026, 11, 1, 11, 50 ], nil, "Brejning", 1, "26-118590", [] ]
+    [ 147, [ 2026, 11, 1, 11, 50 ], nil, "Brejning", 1, "8590", [] ]
   ].each do |number, occurred_at, description, address, hours, vejle_number, participants|
     Incident.find_or_create_by!(incident_number: number) do |incident|
       incident.occurred_at = Time.zone.local(*occurred_at)
@@ -141,7 +141,8 @@ if Rails.env.development?
     # also when the call-out already exists, so a second run gives exactly the same data.
     callouts = Array.new(count) do
       occurred_at = Time.zone.local(year, 1, 1) + rng.rand(days + 1).days + rng.rand(24).hours + rng.rand(60).minutes
-      vejle_number = format("%02d-%06d", year % 100, 100_000 + rng.rand(30_000))
+      # The Vejle number (VB nr) has at most 4 digits. The same single draw as before, so the rest of the data stays the same.
+      vejle_number = (1000 + rng.rand(30_000) % 9000).to_s
       vejle_number = nil if rng.rand(6).zero?
 
       # 2 to 7 people, picked with the weights above.

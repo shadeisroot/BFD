@@ -154,4 +154,40 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", "januar 2026"
     assert_select "h2 + span", "5 udrykninger"
   end
+
+  # The crew in a row: badges in the team colors (holdleder first), "+N" after 4, and the number of people.
+
+  def crew_callout(size)
+    leader = User.create!(name: "Carl Holm", email: "carl@example.com", password: "secret123", role: :team_leader)
+    others = Array.new(size - 1) { |i| User.create!(name: "Person #{i + 1}", email: "p#{i}@example.com", password: "secret123") }
+    Incident.new(occurred_at: Time.zone.local(2030, 3, 1, 10), compensation: 3, address: "Brejning").tap do |callout|
+      callout.assign_crew(others.to_h { [ _1.id, "deployed" ] }, leader.id)
+      callout.save!
+    end
+  end
+
+  test "a row shows the crew as badges with the holdleder first, +N after four, and how many people" do
+    callout = crew_callout(6)
+    get incidents_url
+    assert_select "a#incident_#{callout.id}" do
+      assert_select "span[title='Carl Holm · Holdleder']:first-child", "CH"
+      assert_select "span[title*=' · ']", 4, "four badges, then +2"
+      assert_select "span", "+2"
+      assert_select "span", "6 personer"
+      assert_select "span", /Brejning/
+      assert_select "div", "3 timer"
+    end
+  end
+
+  test "searching for a person shows their name in the row, with the match marked" do
+    callout = crew_callout(2)
+    get incidents_url(q: { incident_number_text_or_address_or_incident_description_or_users_name_i_cont: "holm" })
+    assert_select "a#incident_#{callout.id} mark", "Holm"
+    assert_select "a#incident_#{callout.id} span", text: "2 personer", count: 0
+  end
+
+  test "a call-out without crew says so" do
+    get incidents_url
+    assert_select "a#incident_#{Incident.find_by!(incident_number: 129).id}", /Ingen deltagere/
+  end
 end

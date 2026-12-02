@@ -42,6 +42,10 @@
         <%= f.label :incident_description, "Beskrivelse", class: label %>
         <%= f.text_field :incident_description, maxlength: 200, class: input.(:incident_description) %>
       </div>
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <%= f.label :address, "Adresse", class: label %>
+        <%= f.text_field :address, maxlength: 200, autocomplete: "off", placeholder: "F.eks. Vestergade 1, Børkop", class: input.(:address) %>
+      </div>
       <div class="flex flex-col gap-1.5">
         <%= f.label :compensation, "Aflønning (timer)", class: label %>
         <%= f.number_field :compensation, min: 0, step: 1, class: input.(:compensation), data: { crew_target: "compensation", action: "input->crew#refresh" } %>
@@ -53,8 +57,6 @@
       </div>
     </div>
   </section>
-
-  <%= render "location", f: f, incident: incident %>
 
   <%= render "crew", incident: incident %>
 

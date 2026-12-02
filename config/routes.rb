@@ -1,7 +1,6 @@
 Rails.application.routes.draw do
   resources :drills
   get "scoretavle", to: "scoreboard#index", as: :scoreboard
-  get "udrykningskort", to: "incident_maps#show", as: :incident_map
   get "statistik", to: "statistics#index", as: :statistics
   get "loen", to: "paychecks#show", as: :paycheck
   # Your own profile: GET /min-profil/edit shows the form, PATCH /min-profil saves it.

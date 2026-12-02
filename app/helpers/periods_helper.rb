@@ -1,4 +1,4 @@
-# Words for the pages that show a period with Måned / År (/ Alle tider) and ‹ ›: the scoreboard and Udrykningskort.
+# Words for the pages that show a period with Måned / År (/ Alle tider) and ‹ ›: the scoreboard.
 module PeriodsHelper
   MONTH_NAMES = %w[januar februar marts april maj juni juli august september oktober november december].freeze
 

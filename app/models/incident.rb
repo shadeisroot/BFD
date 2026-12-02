@@ -35,7 +35,6 @@ class Incident < ApplicationRecord
   validates :address, length: { maximum: 200 }
   validates :vejle_incident_number, length: { maximum: 50 }
   validate :number_unique_within_year
-  validate :pin_in_denmark
   validate :crew_has_a_team_leader, if: :crew_assigned?
   validate :vehicles_are_fine, if: :crew_assigned?
   before_validation :assign_number, on: :create
@@ -45,25 +44,6 @@ class Incident < ApplicationRecord
   # The next free number in a year: the highest number used that year + 1, so 1 on the first call-out of a new year.
   def self.next_number_for(year)
     where(occurred_at: Time.zone.local(year).all_year).maximum(:incident_number).to_i + 1
-  end
-
-  # Roughly Denmark, Bornholm included. A pin outside this is a mistake (e.g. a lookup that found a town abroad).
-  DENMARK_LATITUDES = 54.5..57.8
-  DENMARK_LONGITUDES = 8.0..15.3
-
-  # How far back a call-out counts as recent (see recent?).
-  RECENT = 30.days
-
-  # Call-outs with a pin on the map.
-  scope :with_pin, -> { where.not(latitude: nil).where.not(longitude: nil) }
-
-  def pin?
-    latitude.present? && longitude.present?
-  end
-
-  # A call-out from the last 30 days. Its pin on Udrykningskort is red; older ones are grey.
-  def recent?
-    occurred_at.present? && occurred_at >= RECENT.ago
   end
 
   # The crew from the form: { user_id => "deployed" | "not_deployed" } and who was team leader.
@@ -156,17 +136,6 @@ class Incident < ApplicationRecord
         next if participation.drove? && !participation.vehicle_id_changed? && !participation.marked_for_destruction?
 
         participation.update_columns(drove: false)
-      end
-    end
-
-    # The pin is both numbers or neither, and it must be in Denmark.
-    def pin_in_denmark
-      return if latitude.blank? && longitude.blank?
-
-      if latitude.blank? || longitude.blank?
-        errors.add(:base, "Pinnen mangler en koordinat. Sæt pinnen igen på kortet")
-      elsif !DENMARK_LATITUDES.cover?(latitude) || !DENMARK_LONGITUDES.cover?(longitude)
-        errors.add(:base, "Pinnen skal ligge i Danmark")
       end
     end
 

@@ -12,7 +12,7 @@ class IncidentsController < ApplicationController
     # Searching for a person's name joins the crew, which would list a call-out once per person on it.
     # So the search only picks out which call-outs match, and the list shows each of them once, in the order above.
     matching = @q.result.reorder(nil).select(:id)
-    @incidents = Incident.where(id: matching).public_send(sort).preload(:users)
+    @incidents = Incident.where(id: matching).public_send(sort).preload(incident_participations: { user: :team })
 
     # How many call-outs each month has in this search, for the month headings, e.g. { [2026, 11] => 5 }.
     # Counted over the whole search, so a month split across two pages still shows its full number.

@@ -1,6 +1,6 @@
 <% content_for :title, "Udrykninger" %>
 
-<%# Date block | Nr | Beskrivelse | Adresse | Aflønning | ›. On phones: date block, the rest stacked, and ›. %>
+<%# Date block | Nr | Beskrivelse | Sted | Aflønning | ›. On phones: date block, the rest stacked, and ›. %>
 <% columns = "grid-cols-[3.25rem_minmax(0,1fr)_auto] md:grid-cols-[3.5rem_4rem_minmax(0,1.7fr)_minmax(0,1.2fr)_5.5rem_1.25rem]" %>
 <% chevron = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M7.2 4.2a.75.75 0 0 1 1.06 0l5.27 5.27a.75.75 0 0 1 0 1.06L8.26 15.8a.75.75 0 1 1-1.06-1.06L11.94 10 7.2 5.26a.75.75 0 0 1 0-1.06Z"), class: "h-5 w-5 text-slate-300", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
 
@@ -43,7 +43,7 @@
           data: { controller: "search-form", turbo_frame: "incidents", turbo_action: "advance" }
         } do |f| %>
     <%= f.search_field :incident_number_text_or_address_or_incident_description_or_users_name_i_cont,
-          placeholder: "Søg på nr, adresse, beskrivelse eller deltager...",
+          placeholder: "Søg på nr, sted, beskrivelse eller deltager...",
           data: { action: "input->search-form#submit" },
           class: "w-full max-w-sm rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>
 
@@ -99,7 +99,7 @@
         <div></div>
         <div><%= sort_link(@q, :number, "Nr") %></div>
         <div>Beskrivelse</div>
-        <div>Adresse</div>
+        <div>Sted</div>
 
         <div class="text-right">
           Aflønning
@@ -151,7 +151,7 @@
               </div>
 
               <div class="min-w-0 text-slate-700">
-                <%= incident.address.presence || "Ingen adresse" %>
+                <%= incident.address.presence || "Intet sted" %>
 
                 <% participants = participants_line(incident, term) %>
 

@@ -103,7 +103,7 @@
               </span>
               <span class="min-w-0">
                 <span class="block truncate font-semibold text-slate-900"><span class="tabular-nums text-slate-500"><%= incident.incident_number %></span> · <%= incident.incident_description.presence || "Ingen beskrivelse" %></span>
-                <span class="block truncate text-[12.5px] text-slate-500"><%= incident.address.presence || "Ingen adresse" %> · <%= count_label(crew, "person", "personer") %></span>
+                <span class="block truncate text-[12.5px] text-slate-500"><%= incident.address.presence || "Intet sted" %> · <%= count_label(crew, "person", "personer") %></span>
               </span>
               <% if part %>
                 <span class="whitespace-nowrap rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-700 ring-1 ring-inset ring-red-600/15">Du var <%= part.role_label.downcase %></span>

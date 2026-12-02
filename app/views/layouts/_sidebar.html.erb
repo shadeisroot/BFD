@@ -1,8 +1,17 @@
-<% nav_link = "rounded-lg px-4 py-2.5 font-medium" %>
+<% nav_link = "group flex items-center gap-3 rounded-lg px-4 py-2.5 font-medium" %>
 <% nav_idle = "text-slate-500 hover:bg-slate-50 hover:text-slate-900" %>
 <% nav_active = "bg-red-50 text-red-700" %>
+<%# The icon is grey and darkens on hover; on the page you are on it is red. %>
+<% icon_css = ->(active) { [ "h-5 w-5 flex-none", active ? "text-red-600" : "text-slate-400 group-hover:text-slate-900" ] } %>
+<% nav_item = ->(label, path, icon, active) {
+     link_to path, class: [ nav_link, active ? nav_active : nav_idle ], "aria-current": (active ? "page" : nil) do
+       safe_join([ nav_icon(icon, icon_css.(active)), label ])
+     end
+   } %>
 
-<aside class="bg-white border-b md:border-b-0 md:border-r border-slate-200 p-5 flex flex-col gap-8 text-base">
+<%# On desktop the sidebar is exactly as tall as the screen and stays put when the page scrolls,
+    so Min profil and Log ud are always at the bottom of the screen. If the screen is too low for the menu, the sidebar scrolls on its own. %>
+<aside class="bg-white border-b md:border-b-0 md:border-r border-slate-200 p-5 flex flex-col gap-8 text-base md:sticky md:top-0 md:h-dvh md:overflow-y-auto">
   <%# The red BFC emblem with "BFC / Intranet" next to it. Links to the homepage. %>
   <%= link_to root_path, class: "flex items-center gap-2.5 px-2 text-slate-900" do %>
     <%= image_tag "bfc-emblem-red.svg", alt: "", class: "w-11 flex-none" %>
@@ -13,28 +22,30 @@
   <% end %>
 
   <nav class="flex md:flex-col flex-wrap gap-1.5">
-    <%= link_to "Forside", root_path, class: [nav_link, controller_name == "home" ? nav_active : nav_idle] %>
-    <%= link_to "Mandskab", users_path, class: [nav_link, controller_name == "users" ? nav_active : nav_idle] %>
+    <%= nav_item.("Forside", root_path, :home, controller_name == "home") %>
+    <%= nav_item.("Mandskab", users_path, :users, controller_name == "users") %>
     <% if Current.user.admin? %>
-      <%= link_to "Hold", teams_path, class: [nav_link, controller_name == "teams" ? nav_active : nav_idle] %>
-      <%= link_to "Køretøjer", vehicles_path, class: [nav_link, controller_name == "vehicles" ? nav_active : nav_idle] %>
-      <%= link_to "Forside-billeder", slides_path, class: [nav_link, controller_name == "slides" ? nav_active : nav_idle] %>
+      <%= nav_item.("Hold", teams_path, :teams, controller_name == "teams") %>
+      <%= nav_item.("Køretøjer", vehicles_path, :vehicles, controller_name == "vehicles") %>
+      <%= nav_item.("Forside-billeder", slides_path, :slides, controller_name == "slides") %>
     <% end %>
-    <%= link_to "Udrykninger", incidents_path, class: [nav_link, controller_name == "incidents" ? nav_active : nav_idle] %>
-    <%= link_to "Udrykningskort", incident_map_path, class: [nav_link, controller_name == "incident_maps" ? nav_active : nav_idle] %>
-    <%= link_to "Øvelser", drills_path, class: [nav_link, controller_name == "drills" ? nav_active : nav_idle] %>
-    <%= link_to "Løndata", paycheck_path, class: [nav_link, controller_name == "paychecks" ? nav_active : nav_idle] %>
-    <%= link_to "Statistik", statistics_path, class: [nav_link, controller_name == "statistics" ? nav_active : nav_idle] %>
-    <%= link_to "Scoretavle", scoreboard_path, class: [nav_link, controller_name == "scoreboard" ? nav_active : nav_idle] %>
-
+    <%= nav_item.("Udrykninger", incidents_path, :incidents, controller_name == "incidents") %>
+    <%= nav_item.("Udrykningskort", incident_map_path, :map, controller_name == "incident_maps") %>
+    <%= nav_item.("Øvelser", drills_path, :drills, controller_name == "drills") %>
+    <%= nav_item.("Løndata", paycheck_path, :pay, controller_name == "paychecks") %>
+    <%= nav_item.("Statistik", statistics_path, :statistics, controller_name == "statistics") %>
+    <%= nav_item.("Scoretavle", scoreboard_path, :scoreboard, controller_name == "scoreboard") %>
   </nav>
 
   <%# Bottom of the sidebar: your own profile and log out. md:mt-auto pushes them to the bottom on desktop. %>
   <div class="md:mt-auto flex md:flex-col flex-wrap gap-1.5">
-    <%= link_to edit_profile_path, class: [nav_link, "flex items-center gap-2.5", controller_name == "profiles" ? nav_active : nav_idle] do %>
-      <span class="grid h-6 w-6 flex-none place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600"><%= Current.user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %></span>
+    <%= link_to edit_profile_path, class: [nav_link, controller_name == "profiles" ? nav_active : nav_idle] do %>
+      <span class="grid h-6 w-6 -mx-0.5 flex-none place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600"><%= Current.user.initials %></span>
       Min profil
     <% end %>
-    <%= button_to "Log ud", session_path, method: :delete, class: [nav_link, nav_idle, "w-full text-left cursor-pointer"] %>
+    <%= button_to session_path, method: :delete, class: [nav_link, nav_idle, "w-full text-left cursor-pointer"] do %>
+      <%= nav_icon(:log_out, icon_css.(false)) %>
+      Log ud
+    <% end %>
   </div>
 </aside>

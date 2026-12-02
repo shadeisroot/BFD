@@ -39,7 +39,7 @@ class IncidentsController < ApplicationController
 
   def create
     # The number is never taken from the form: the model gives the next number in the year (see Incident#assign_number).
-    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id, :vehicles, :drivers))
+    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id, :vehicles, :seats))
     @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params)
 
     if save_with_next_number(@incident)
@@ -57,7 +57,7 @@ class IncidentsController < ApplicationController
   def update
     @incident = Incident.find(params[:id])
 
-    @incident.assign_attributes(incident_params.except(:crew, :leader_id, :vehicles, :drivers))
+    @incident.assign_attributes(incident_params.except(:crew, :leader_id, :vehicles, :seats))
     # Only when the crew was on the form (it always is), so other updates leave the crew alone.
     @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params) if incident_params.key?(:crew)
 
@@ -87,11 +87,11 @@ class IncidentsController < ApplicationController
     incident.leader&.user_id || Current.user.id
   end
 
-  # Who sat in which vehicle and who drove, for Incident#assign_crew. Left out when the form had no step 3.
+  # Who sat in which vehicle and seat, for Incident#assign_crew. Left out when the form had no step 3.
   def vehicle_params
     return {} unless incident_params.key?(:vehicles)
 
-    { vehicles: incident_params[:vehicles], drivers: incident_params[:drivers] }
+    { vehicles: incident_params[:vehicles], seats: incident_params[:seats] }
   end
 
   # If two people create a call-out at the same moment, they can both be given the same number.
@@ -117,7 +117,7 @@ class IncidentsController < ApplicationController
       :leader_id,
       crew: {},       # { "user_id" => "deployed" | "not_deployed" }
       vehicles: {},   # { "user_id" => "vehicle_id" }, who sat in which vehicle (step 3)
-      drivers: []     # [ "user_id", … ], who drove their vehicle
+      seats: {}       # { "user_id" => "seat" }, where in it: 0 is the driver's seat, 1 the passenger seat, 2 and up behind
     ])
   end
 end

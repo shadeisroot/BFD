@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_122621) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_125949) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -63,7 +63,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_122621) do
     t.integer "role", default: 0, null: false
     t.bigint "vehicle_id"
     t.boolean "drove", default: false, null: false
+    t.integer "seat"
     t.index ["incident_id", "user_id"], name: "index_incident_participations_on_incident_id_and_user_id", unique: true
+    t.index ["incident_id", "vehicle_id", "seat"], name: "index_incident_participations_one_person_per_seat", unique: true, where: "((vehicle_id IS NOT NULL) AND (seat IS NOT NULL))"
     t.index ["incident_id", "vehicle_id"], name: "index_incident_participations_one_driver_per_vehicle", unique: true, where: "(drove AND (vehicle_id IS NOT NULL))"
     t.index ["incident_id"], name: "index_incident_participations_on_incident_id"
     t.index ["incident_id"], name: "index_incident_participations_one_leader", unique: true, where: "(role = 3)"

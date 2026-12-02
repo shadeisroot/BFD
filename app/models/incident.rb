@@ -39,7 +39,7 @@ class Incident < ApplicationRecord
   validate :vehicles_are_fine, if: :crew_assigned?
   before_validation :assign_number, on: :create
   before_save :step_down_old_leader
-  before_save :free_driver_seats
+  before_save :free_seats
 
   # The next free number in a year: the highest number used that year + 1, so 1 on the first call-out of a new year.
   def self.next_number_for(year)
@@ -47,10 +47,10 @@ class Incident < ApplicationRecord
   end
 
   # The crew from the form: { user_id => "deployed" | "not_deployed" } and who was team leader.
-  # vehicles: { user_id => vehicle_id } for who sat in which vehicle, and drivers: [user_id, …] for who drove.
-  # Leave vehicles out (nil) to keep the vehicles as they are.
+  # vehicles: { user_id => vehicle_id } for who sat in which vehicle, and seats: { user_id => seat } for where in it
+  # (0 is the driver's seat, 1 the front passenger seat, 2 and up behind). Leave vehicles out (nil) to keep them as they are.
   # People not in the list are taken off the call-out. Nothing is saved until the call-out is saved.
-  def assign_crew(roles, leader_id, vehicles: nil, drivers: nil)
+  def assign_crew(roles, leader_id, vehicles: nil, seats: nil)
     roles = roles.to_h.to_h { |id, role| [ id.to_i, role.to_s ] }
                  .select { |_, role| IncidentParticipation::PICKABLE_ROLES.include?(role) }
     roles[leader_id.to_i] = "leader" if leader_id.present?
@@ -70,7 +70,7 @@ class Incident < ApplicationRecord
       incident_participations.build(user_id: user_id, role: roles[user_id])
     end
 
-    assign_vehicles(vehicles, drivers) unless vehicles.nil?
+    assign_vehicles(vehicles, seats) unless vehicles.nil?
     @crew_assigned = true
   end
 
@@ -89,11 +89,16 @@ class Incident < ApplicationRecord
     crew.sort_by { |p| [ order.index(p.role), p.drove? ? 0 : 1, p.user.name ] }
   end
 
-  # The vehicles that went out, each with the people in it (driver first). E.g. [[autosprøjte, [mette, jonas]], …]
+  # The vehicles that went out, each with the people in it from the front, and what their seat is called.
+  # E.g. [[autosprøjte, [["Chauffør", jonas], ["Holdleder", mette], ["1", kasper]]], …]
   def vehicles_with_crew
     crew.select(&:vehicle).group_by(&:vehicle)
         .sort_by { |vehicle, _| vehicle.name }
-        .map { |vehicle, people| [ vehicle, people.sort_by { |p| [ p.drove? ? 0 : 1, p.user.name ] } ] }
+        .map do |vehicle, people|
+          people = people.sort_by { |p| [ p.seat || Float::INFINITY, p.user.name ] }
+          leader_in_front = people.any? { |p| p.seat == 1 && p.leader? }
+          [ vehicle, people.map { |p| [ IncidentParticipation.seat_label(p.seat, leader: p.leader?, leader_in_front: leader_in_front), p ] } ]
+        end
   end
 
   def total_hours
@@ -105,37 +110,57 @@ class Incident < ApplicationRecord
       @crew_assigned
     end
 
-    # Puts everyone in the vehicle the form says (or in none), and marks who drove.
-    # Ej indsat sit in no vehicle (IncidentParticipation clears it), and only someone in a vehicle can have driven it.
-    def assign_vehicles(vehicles, drivers)
+    # Puts everyone in the vehicle and seat the form says (or in none). Whoever sits in seat 0 drove.
+    # Ej indsat sit in no vehicle (IncidentParticipation clears it).
+    # The holdleder always sits on the passenger seat (seat 1) unless they drove, so if the form puts them further back,
+    # they swap with whoever sits there.
+    def assign_vehicles(vehicles, seats)
       vehicles = vehicles.to_h.to_h { |user_id, vehicle_id| [ user_id.to_i, vehicle_id.presence&.to_i ] }
-      drivers = Array(drivers).compact_blank.map(&:to_i)
+      seats = seats.to_h.to_h { |user_id, seat| [ user_id.to_i, seat.presence&.to_i ] }
 
       crew.each do |participation|
         vehicle_id = participation.not_deployed? ? nil : vehicles[participation.user_id]
         participation.vehicle_id = vehicle_id
-        participation.drove = vehicle_id.present? && drivers.include?(participation.user_id)
+        participation.seat = vehicle_id && seats[participation.user_id]
+        participation.drove = vehicle_id.present? && participation.seat == 0
       end
+
+      leader = crew.find { |p| p.leader? && p.vehicle_id && p.seat.to_i > 1 }
+      return unless leader
+
+      passenger = crew.find { |p| p != leader && p.vehicle_id == leader.vehicle_id && p.seat == 1 }
+      passenger.seat = leader.seat if passenger
+      leader.seat = 1
     end
 
-    # One driver per vehicle, and a vehicle in the workshop can't be put on a call-out (unless it already was).
+    # Everyone in a vehicle has a seat in it, one person per seat, and a vehicle in the workshop can't be put on
+    # a call-out (unless it already was). Only checked for what changed, so old call-outs can still be edited.
     def vehicles_are_fine
-      crew.select(&:drove?).select(&:vehicle).group_by(&:vehicle).each do |vehicle, drivers|
-        errors.add(:base, "Kun én kan være chauffør i #{vehicle.name}") if drivers.size > 1
+      changed = crew.select { |p| p.vehicle && (p.new_record? || p.vehicle_id_changed? || p.seat_changed?) }
+      changed.reject { |p| p.seat&.between?(0, p.vehicle.seats - 1) }.map(&:vehicle).uniq.each do |vehicle|
+        errors.add(:base, "Vælg en plads til alle i #{vehicle.name} (den har #{vehicle.seats} pladser)")
       end
-      crew.select { |p| p.vehicle&.workshop? && p.vehicle_id_changed? }.map(&:vehicle).uniq.each do |vehicle|
+      crew.select(&:vehicle).select(&:seat).group_by { |p| [ p.vehicle, p.seat ] }.each do |(vehicle, _), people|
+        errors.add(:base, "To personer sidder på samme plads i #{vehicle.name}") if people.size > 1
+      end
+      changed.select { |p| p.vehicle.workshop? && p.vehicle_id_changed? }.map(&:vehicle).uniq.each do |vehicle|
         errors.add(:base, "#{vehicle.name} er på værksted og kan ikke vælges")
       end
     end
 
-    # The database allows one driver per vehicle per call-out. When the driver of a vehicle changes, the old
-    # driver must step down before the new one is saved, or the database refuses it for a moment.
-    def free_driver_seats
-      incident_participations.each do |participation|
-        next unless participation.persisted? && participation.drove_in_database
-        next if participation.drove? && !participation.vehicle_id_changed? && !participation.marked_for_destruction?
+    # The database allows one person per seat and one driver per vehicle. When people swap seats or vehicles,
+    # the old places must be emptied first, or the database refuses it for a moment. So everyone who moves is
+    # taken out of their seat in the database before saving, and then saved in their new seat.
+    def free_seats
+      moving = incident_participations.select do |p|
+        p.persisted? && (p.marked_for_destruction? || p.vehicle_id_changed? || p.seat_changed? || p.drove_changed?)
+      end
+      return if moving.empty?
 
-        participation.update_columns(drove: false)
+      IncidentParticipation.where(id: moving.map(&:id)).update_all(seat: nil, drove: false)
+      moving.reject(&:marked_for_destruction?).each do |p|
+        p.seat_will_change!
+        p.drove_will_change!
       end
     end
 

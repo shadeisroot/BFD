@@ -1,0 +1,58 @@
+<%# Admin: everyone in the crew for the period, for payroll. Tap a name to see that person's call-outs. %>
+<% roles = Paycheck::ROLES %>
+<% totals = { count: @everyone.sum(&:count), hours: @everyone.sum(&:hours) } %>
+<% role_totals = roles.index_with { |role| @everyone.sum { |p| p.by_role[role][:count] } } %>
+
+<section class="rounded-2xl bg-white p-5 sm:p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4 min-w-0">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-bold text-slate-900">Alle i mandskabet</h2>
+    <%# The same table as a file for payroll, for the period shown. Opens in Excel. %>
+    <%= link_to paycheck_path(paycheck_link_params(format: :csv)), data: { turbo: false },
+          class: "inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 ring-1 ring-slate-900/10 hover:bg-slate-50" do %>
+      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.61L6.3 8.24a.75.75 0 1 0-1.1 1.02l4.25 4.5a.75.75 0 0 0 1.1 0l4.25-4.5a.75.75 0 0 0-1.1-1.02l-2.95 3.12V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>
+      Hent som CSV
+    <% end %>
+  </div>
+  <div class="-mx-1 overflow-x-auto px-1">
+    <table class="w-full min-w-[680px] border-collapse text-sm">
+      <thead>
+        <tr class="text-left text-[12.5px] font-semibold text-slate-500">
+          <th class="px-2.5 pb-2 font-semibold">Navn</th>
+          <th class="px-2.5 pb-2 text-right font-semibold">Udrykninger</th>
+          <% roles.each do |role| %>
+            <th class="px-2.5 pb-2 text-right font-semibold"><%= role %></th>
+          <% end %>
+          <th class="px-2.5 pb-2 text-right font-semibold">Timer</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @everyone.each do |paycheck| %>
+          <% user = paycheck.user %>
+          <% by_role = paycheck.by_role %>
+          <tr id="<%= dom_id(user, :paycheck) %>" class="border-t border-slate-200 hover:bg-slate-50">
+            <td class="whitespace-nowrap px-2.5 py-2.5">
+              <%= link_to user.name, paycheck_path(paycheck_link_params(person: user.id)), class: "font-semibold text-slate-800 hover:text-red-700" %>
+              <span class="ml-2 text-xs font-semibold <%= team_color(user.team, :text) %>"><%= team_label(user.team) %></span>
+            </td>
+            <td class="px-2.5 py-2.5 text-right tabular-nums <%= paycheck.count.zero? ? "text-slate-300" : "text-slate-700" %>"><%= paycheck.count %></td>
+            <% roles.each do |role| %>
+              <% n = by_role[role][:count] %>
+              <td class="px-2.5 py-2.5 text-right tabular-nums <%= n.zero? ? "text-slate-300" : "text-slate-700" %>"><%= n %></td>
+            <% end %>
+            <td class="px-2.5 py-2.5 text-right tabular-nums <%= paycheck.hours.zero? ? "text-slate-300" : "font-semibold text-slate-800" %>"><%= paycheck.hours %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot>
+        <tr class="border-t-2 border-slate-200 font-semibold text-slate-800">
+          <td class="px-2.5 py-2.5">I alt · <%= count_label(@everyone.size, "person", "personer") %></td>
+          <td class="px-2.5 py-2.5 text-right tabular-nums"><%= totals[:count] %></td>
+          <% roles.each do |role| %>
+            <td class="px-2.5 py-2.5 text-right tabular-nums"><%= role_totals[role] %></td>
+          <% end %>
+          <td class="px-2.5 py-2.5 text-right tabular-nums"><%= totals[:hours] %></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>

@@ -72,3 +72,6 @@ gem "ransack", "~> 6.1"
 gem "pagy", "~> 43.8"
 
 gem "phonelib", "~> 0.11.0"
+
+# CSV files, for the Løndata download (no longer built into Ruby).
+gem "csv", "~> 3.3"

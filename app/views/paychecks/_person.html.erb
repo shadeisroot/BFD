@@ -1,0 +1,114 @@
+<%# One person's Løndata: the total with a split by role, the call-outs behind it, and a chart of the year.
+    The person themself sees it, and so does admin after picking the person in the table. %>
+<% card = "rounded-2xl bg-white p-5 sm:p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4 min-w-0" %>
+<% paycheck = @paycheck %>
+<% clock = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-12.25a.75.75 0 0 0-1.5 0V10c0 .2.08.39.22.53l2.5 2.5a.75.75 0 1 0 1.06-1.06l-2.28-2.28V5.75Z"), class: "h-3 w-3 flex-none", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
+<% pin = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M9.69 18.93a.75.75 0 0 0 .62 0l.01-.01c.1-.05.2-.11.32-.18a17.2 17.2 0 0 0 3.04-2.31C15.4 14.8 17 12.45 17 9.5a7 7 0 1 0-14 0c0 2.95 1.6 5.3 3.32 6.93a17.2 17.2 0 0 0 3.04 2.3l.33.2ZM10 11.25a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5Z"), class: "h-3 w-3 flex-none", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
+<% chevron = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M7.2 4.2a.75.75 0 0 1 1.06 0l5.27 5.27a.75.75 0 0 1 0 1.06L8.26 15.8a.75.75 0 1 1-1.06-1.06L11.94 10 7.2 5.26a.75.75 0 0 1 0-1.06Z"), class: "h-5 w-5 text-slate-300", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
+<% hours_pill = "justify-self-end whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-0.5 text-[13.5px] font-medium tabular-nums text-blue-700" %>
+<% by_role = paycheck.by_role %>
+
+<% if @person != Current.user %>
+  <%= link_to "‹ Tilbage til alle", paycheck_path(paycheck_link_params(person: nil)), class: "self-start text-sm font-semibold text-slate-500 hover:text-slate-900" %>
+<% end %>
+
+<%# The total, compared with the period before, and how it splits on the roles. %>
+<section class="<%= card %>">
+  <div class="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <div class="flex flex-col gap-1">
+      <span class="text-sm font-medium text-slate-500"><%= @person == Current.user ? "Dine timer" : "#{@person.name} · timer" %></span>
+      <span class="text-[44px] font-bold leading-none tracking-tight tabular-nums text-slate-900"><%= paycheck.hours %><small class="ml-1.5 text-[17px] font-semibold tracking-normal text-slate-500"><%= paycheck.hours == 1 ? "time" : "timer" %></small></span>
+      <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(paycheck.count, "udrykning", "udrykninger") %> · <%= compared_to_before(paycheck.hours, @before_hours) %></span>
+    </div>
+    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <% by_role.each do |role, numbers| %>
+        <div class="flex min-w-0 flex-col gap-1.5 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
+          <span class="self-start"><%= role_badge(role) %></span>
+          <span class="text-[22px] font-semibold leading-tight tabular-nums text-slate-800"><%= numbers[:count] %></span>
+          <span class="text-[13px] tabular-nums text-slate-500"><%= hours_label(numbers[:hours]) %></span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>
+
+<%# The call-outs behind the hours: only the ones the person was on. A year shows one row per month instead. %>
+<section class="<%= card %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 class="text-base font-bold text-slate-900"><%= whose(@person) %> udrykninger<%= " måned for måned" if @mode == "aar" %></h2>
+    <span class="text-[13px] text-slate-500">
+      <%= @mode == "aar" ? "Tryk på en måned for at se den" : "Kun dem #{@person == Current.user ? "du" : @person.first_name} var med på · nyeste først" %>
+    </span>
+  </div>
+
+  <% if @mode == "maaned" %>
+    <% if paycheck.participations.empty? %>
+      <p class="py-2 text-slate-400">Ingen udrykninger i <%= period_label(@mode, @year, @month) %>.</p>
+    <% else %>
+      <div class="flex flex-col gap-2">
+        <% paycheck.participations.each do |participation| %>
+          <% incident = participation.incident %>
+          <%# Like a row on the call-out list, with the person's role and hours on the right. %>
+          <%= link_to incident, id: dom_id(participation), class: "grid grid-cols-[3.25rem_minmax(0,1fr)_1.25rem] lg:grid-cols-[3.5rem_5.75rem_minmax(0,1fr)_6.5rem_5.25rem_1.25rem] gap-x-[18px] gap-y-1.5 items-center rounded-[14px] bg-white px-4 py-3 lg:px-5 lg:py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300" do %>
+            <div class="row-span-3 lg:row-span-1 flex flex-col items-center self-center border-r border-slate-100 pr-3 leading-none">
+              <span class="text-xl font-semibold tabular-nums text-slate-800"><%= incident.occurred_at.day %></span>
+              <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+            </div>
+
+            <span class="col-start-3 row-start-1 row-span-3 self-center lg:col-start-6 lg:row-span-1"><%= chevron %></span>
+
+            <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 leading-tight lg:col-start-2 lg:row-start-1 lg:block">
+              <span class="whitespace-nowrap lg:block lg:truncate" title="Vejle udrykningsnr <%= incident.vejle_incident_number %>">
+                <span class="mr-0.5 text-[11px] font-medium text-slate-400">VB nr</span>
+                <span class="font-semibold tabular-nums text-slate-800"><%= incident.vejle_incident_number.presence || "—" %></span>
+              </span>
+              <span class="text-[12.5px] tabular-nums text-slate-500">Udr. <%= incident.incident_number %></span>
+            </div>
+
+            <div class="col-start-2 flex min-w-0 flex-col gap-1 lg:col-start-3 lg:row-start-1">
+              <span class="line-clamp-2 leading-snug <%= incident.incident_description.present? ? "font-semibold text-slate-800" : "font-medium text-slate-400" %>"
+                    title="<%= incident.incident_description %>"><%= incident.incident_description.presence || "Ingen beskrivelse" %></span>
+              <span class="flex flex-wrap items-center gap-1.5 text-[13px]">
+                <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 py-0.5 pl-1.5 pr-2 font-medium tabular-nums text-slate-600"><%= clock %>kl. <%= incident.occurred_at.strftime("%H:%M") %></span>
+                <span class="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-red-50 py-0.5 pl-1.5 pr-2 font-medium text-red-700"><%= pin %><span class="truncate"><%= incident.address.presence || "Intet sted" %></span></span>
+              </span>
+            </div>
+
+            <%# The role and the hours: next to each other under the description on narrow screens, two columns on wide ones. %>
+            <div class="col-start-2 flex items-center gap-2 lg:contents">
+              <span class="lg:col-start-4 lg:row-start-1"><%= role_badge(participation.role_label) %></span>
+              <span class="lg:col-start-5 lg:row-start-1 <%= hours_pill %>"><%= hours_label(participation.hours) %></span>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <% last_month = @year == Date.current.year ? Date.current.month : 12 %>
+    <div class="flex flex-col gap-2">
+      <% last_month.downto(1) do |month| %>
+        <% in_month = paycheck.participations.count { |p| p.incident.occurred_at.in_time_zone.month == month } %>
+        <%= link_to paycheck_path(paycheck_link_params(periode: nil, maaned: month)),
+              class: "grid grid-cols-[minmax(0,1fr)_auto_5.25rem] items-center gap-3.5 rounded-xl bg-slate-50 px-4 py-3 hover:bg-slate-100" do %>
+          <span class="font-semibold capitalize text-slate-800"><%= PeriodsHelper::MONTH_NAMES[month - 1] %></span>
+          <span class="text-[13.5px] tabular-nums text-slate-500"><%= count_label(in_month, "udrykning", "udrykninger") %></span>
+          <span class="<%= hours_pill %>"><%= hours_label(@months[month - 1]) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="flex flex-wrap justify-between gap-x-4 gap-y-1.5 border-t border-slate-200 px-0.5 pt-3 text-sm">
+    <span class="tabular-nums text-slate-500"><%= by_role.map { |role, n| "#{n[:count]} #{role.downcase}" }.join(" · ") %></span>
+    <b class="font-semibold tabular-nums text-slate-800"><%= hours_label(paycheck.hours) %> i alt</b>
+  </div>
+</section>
+
+<%# Hours in each month of the year. A month links to that month. %>
+<section class="<%= card %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 class="text-base font-bold text-slate-900">Timer pr. måned</h2>
+    <span class="text-[13px] tabular-nums text-slate-500"><%= @year %> · <%= hours_label(@months.sum) %> · tryk på en måned</span>
+  </div>
+  <%= render "chart", months: @months %>
+</section>

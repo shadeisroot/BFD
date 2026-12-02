@@ -24,6 +24,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
 
   test "the list shows each team's leader, members and this year's call-outs" do
     travel_to Time.zone.local(2030, 6, 1) do
+      sign_in_as(@admin) # the session from setup has been idle for years by 2030, so it has expired
       callout = Incident.create!(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
       callout.assign_crew({ @bob.id.to_s => "not_deployed" }, @carl.id)
       callout.save!

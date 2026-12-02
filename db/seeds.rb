@@ -197,17 +197,25 @@ if Rails.env.development?
   autosproejte = Vehicle.find_or_create_by!(name: "Autosprøjte") { |v| v.vehicle_type = "Sprøjte"; v.plate = "AB 12 345"; v.callsign = "Vejle 1-1"; v.seats = 6 }
   vandtender = Vehicle.find_or_create_by!(name: "Vandtender") { |v| v.vehicle_type = "Vandtender"; v.plate = "CD 67 890"; v.callsign = "Vejle 1-2"; v.seats = 2 }
 
-  # Who sat in which vehicle on the dummy call-outs: everyone who went out sits in the Autosprøjte with its driver.
+  # Who sat where on the dummy call-outs: everyone who went out sits in the Autosprøjte with its driver.
   # From October 2026 (when the Vandtender came), call-outs with 4 or more going out send two of them in the Vandtender,
   # one of them driving. Ej indsat sit in no vehicle. Call-outs where someone already sits in a vehicle are skipped.
   Incident.includes(:incident_participations).order(:occurred_at, :id).each do |incident|
     crew = incident.incident_participations.to_a
     next if crew.any?(&:vehicle_id)
 
-    going_out = crew.reject(&:not_deployed?).sort_by { |p| [ p.drove? ? 0 : 1, p.id ] }
+    going_out = crew.reject(&:not_deployed?).sort_by { |p| [ p.drove? ? 0 : 1, p.leader? ? 0 : 1, p.id ] }
     tender = incident.occurred_at >= Time.zone.local(2026, 10) && going_out.size >= 4 ? going_out.last(2) : []
-    going_out.each do |p|
-      p.update!(vehicle: tender.include?(p) ? vandtender : autosproejte, drove: p.drove? || p == tender.first)
+    # Seats from the front: the driver in seat 0, the holdleder on the passenger seat (1), the rest behind.
+    # In the Autosprøjte without a driver among the crew, seat 0 stays empty.
+    [ [ autosproejte, going_out - tender ], [ vandtender, tender ] ].each do |vehicle, people|
+      driver = people.find(&:drove?) || (people.first if vehicle == vandtender)
+      leader = people.find { |p| p.leader? && p != driver }
+      free = (1...vehicle.seats).reject { |n| n == 1 && leader }
+      people.each do |p|
+        seat = if p == driver then 0 elsif p == leader then 1 else free.shift end
+        p.update!(vehicle: vehicle, seat: seat, drove: seat == 0)
+      end
     end
   end
 

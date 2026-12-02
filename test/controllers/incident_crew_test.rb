@@ -122,84 +122,119 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # Vehicles: who sat in which vehicle, and who drove
+  # Vehicles: who sat where. Seat 0 is the driver's seat, 1 the passenger seat (the holdleder's), 2 and up behind.
+  # Carl is the holdleder on these call-outs.
 
   def autosproejte = @autosproejte ||= Vehicle.create!(name: "Autosprøjte", seats: 6, callsign: "Vejle 1-1")
   def vandtender = @vandtender ||= Vehicle.create!(name: "Vandtender", seats: 2)
-  def seats(incident) = incident.incident_participations.reload.to_h { [ _1.user.name, [ _1.vehicle&.name, _1.drove ] ] }
+  def seats(incident) = incident.incident_participations.reload.to_h { [ _1.user.name, [ _1.vehicle&.name, _1.seat, _1.drove ] ] }
 
-  test "people are saved in the vehicles they sat in, with the driver marked" do
+  def seated(incident, places)
+    incident.assign_crew(places.keys.reject { _1 == @carl }.to_h { [ _1.id.to_s, "deployed" ] }, @carl.id,
+                         vehicles: places.to_h { |user, (vehicle, _)| [ user.id, vehicle.id ] },
+                         seats: places.to_h { |user, (_, seat)| [ user.id, seat ] })
+    incident.save!
+    incident
+  end
+
+  def new_callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
+
+  test "people are saved on the seats they sat in, and whoever sat in seat 0 drove" do
     sign_in_as(@carl)
     post incidents_url, params: callout_params({ @bob.id.to_s => "deployed", @dina.id.to_s => "deployed" },
                                                vehicles: { "0" => "", @carl.id.to_s => autosproejte.id, @bob.id.to_s => autosproejte.id, @dina.id.to_s => vandtender.id },
-                                               drivers: [ "", @carl.id, @dina.id ])
+                                               seats: { @carl.id.to_s => "1", @bob.id.to_s => "0", @dina.id.to_s => "0" })
     callout = Incident.order(:created_at).last
-    assert_equal({ "Carl Holm" => [ "Autosprøjte", true ], "Bob" => [ "Autosprøjte", false ], "Dina Lund" => [ "Vandtender", true ] }, seats(callout))
+    assert_equal({ "Carl Holm" => [ "Autosprøjte", 1, false ], "Bob" => [ "Autosprøjte", 0, true ], "Dina Lund" => [ "Vandtender", 0, true ] }, seats(callout))
 
     get incident_url(callout)
-    assert_select "##{ActionView::RecordIdentifier.dom_id(autosproejte, :incident)}", /Autosprøjte\s+Vejle 1-1.*Carl Holm · kørte.*Bob/m
+    assert_select "##{ActionView::RecordIdentifier.dom_id(autosproejte, :incident)}", /Autosprøjte\s+Vejle 1-1.*Chauffør.*Bob.*Holdleder.*Carl Holm/m
+    assert_select "##{ActionView::RecordIdentifier.dom_id(vandtender, :incident)}", /Chauffør.*Dina Lund/m
     assert_select "span", /1 holdleder · 2 indsat · 2 chauffør · 0 ej indsat/
     assert_select "b", "9 timer i alt", "drivers get the same hours"
   end
 
-  test "only one driver per vehicle" do
+  test "the call-out page names the seats: a holdleder who drove, and numbers behind" do
+    callout = seated(new_callout, { @carl => [ autosproejte, 0 ], @bob => [ autosproejte, 1 ], @dina => [ autosproejte, 3 ] })
+    sign_in_as(@carl)
+    get incident_url(callout)
+    assert_select "##{ActionView::RecordIdentifier.dom_id(autosproejte, :incident)}", /Chauffør \/ Holdleder.*Carl Holm.*Plads 1.*Bob.*Plads 3.*Dina Lund/m
+  end
+
+  test "two people can't sit on the same seat" do
     sign_in_as(@carl)
     assert_no_difference("Incident.count") do
       post incidents_url, params: callout_params({ @bob.id.to_s => "deployed" },
-                                                 vehicles: { @carl.id.to_s => autosproejte.id, @bob.id.to_s => autosproejte.id }, drivers: [ @carl.id, @bob.id ])
+                                                 vehicles: { @carl.id.to_s => autosproejte.id, @bob.id.to_s => autosproejte.id },
+                                                 seats: { @carl.id.to_s => "0", @bob.id.to_s => "0" })
     end
-    assert_select "#error_explanation li", "Kun én kan være chauffør i Autosprøjte"
+    assert_select "#error_explanation li", "To personer sidder på samme plads i Autosprøjte"
   end
 
-  test "Ej indsat can't sit in a vehicle, and only someone in a vehicle can have driven" do
+  test "everyone in a vehicle needs a seat that the vehicle has" do
+    sign_in_as(@carl)
+    post incidents_url, params: callout_params({ @bob.id.to_s => "deployed", @dina.id.to_s => "deployed" },
+                                               vehicles: { @carl.id.to_s => vandtender.id, @bob.id.to_s => vandtender.id, @dina.id.to_s => autosproejte.id },
+                                               seats: { @carl.id.to_s => "1", @bob.id.to_s => "2" })
+    assert_response :unprocessable_entity
+    assert_select "#error_explanation li", "Vælg en plads til alle i Vandtender (den har 2 pladser)"
+    assert_select "#error_explanation li", "Vælg en plads til alle i Autosprøjte (den har 6 pladser)"
+  end
+
+  test "the holdleder is moved to the passenger seat when put further back" do
+    callout = seated(new_callout, { @bob => [ autosproejte, 0 ], @dina => [ autosproejte, 1 ], @carl => [ autosproejte, 4 ] })
+    assert_equal({ "Bob" => [ "Autosprøjte", 0, true ], "Dina Lund" => [ "Autosprøjte", 4, false ], "Carl Holm" => [ "Autosprøjte", 1, false ] }, seats(callout))
+  end
+
+  test "Ej indsat can't sit in a vehicle" do
     sign_in_as(@carl)
     post incidents_url, params: callout_params({ @bob.id.to_s => "not_deployed", @dina.id.to_s => "deployed" },
-                                               vehicles: { @bob.id.to_s => autosproejte.id }, drivers: [ @bob.id, @dina.id ])
-    assert_equal({ "Carl Holm" => [ nil, false ], "Bob" => [ nil, false ], "Dina Lund" => [ nil, false ] }, seats(Incident.order(:created_at).last))
+                                               vehicles: { @bob.id.to_s => autosproejte.id }, seats: { @bob.id.to_s => "0" })
+    assert_equal({ "Carl Holm" => [ nil, nil, false ], "Bob" => [ nil, nil, false ], "Dina Lund" => [ nil, nil, false ] }, seats(Incident.order(:created_at).last))
   end
 
   test "a vehicle in the workshop can't be put on a call-out" do
     autosproejte.workshop!
     sign_in_as(@carl)
-    post incidents_url, params: callout_params({}, vehicles: { @carl.id.to_s => autosproejte.id }, drivers: [ @carl.id ])
+    post incidents_url, params: callout_params({}, vehicles: { @carl.id.to_s => autosproejte.id }, seats: { @carl.id.to_s => "0" })
     assert_response :unprocessable_entity
     assert_select "#error_explanation li", "Autosprøjte er på værksted og kan ikke vælges"
   end
 
-  test "changing the driver of a vehicle saves (the old driver steps down first)" do
-    callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
-    callout.assign_crew({ @bob.id.to_s => "deployed" }, @carl.id, vehicles: { @carl.id => autosproejte.id, @bob.id => autosproejte.id }, drivers: [ @carl.id ])
-    callout.save!
+  test "people can swap seats, also the driver's seat and between vehicles (the old seats are emptied first)" do
+    callout = seated(new_callout, { @bob => [ autosproejte, 0 ], @carl => [ autosproejte, 1 ], @dina => [ vandtender, 0 ] })
 
     sign_in_as(@carl)
-    patch incident_url(callout), params: { incident: { crew: { "0" => "", @bob.id.to_s => "deployed" },
-                                                       vehicles: { "0" => "", @carl.id.to_s => autosproejte.id, @bob.id.to_s => autosproejte.id },
-                                                       drivers: [ "", @bob.id ] } }
-    assert_equal({ "Carl Holm" => [ "Autosprøjte", false ], "Bob" => [ "Autosprøjte", true ] }, seats(callout))
+    patch incident_url(callout), params: { incident: { crew: { "0" => "", @bob.id.to_s => "deployed", @dina.id.to_s => "deployed" },
+                                                       vehicles: { "0" => "", @carl.id.to_s => autosproejte.id, @bob.id.to_s => vandtender.id, @dina.id.to_s => autosproejte.id },
+                                                       seats: { @carl.id.to_s => "1", @bob.id.to_s => "0", @dina.id.to_s => "0" } } }
+    assert_redirected_to incident_url(callout)
+    assert_equal({ "Bob" => [ "Vandtender", 0, true ], "Carl Holm" => [ "Autosprøjte", 1, false ], "Dina Lund" => [ "Autosprøjte", 0, true ] }, seats(callout))
+
+    patch incident_url(callout), params: { incident: { crew: { "0" => "", @bob.id.to_s => "deployed", @dina.id.to_s => "deployed" },
+                                                       vehicles: { "0" => "", @carl.id.to_s => autosproejte.id, @bob.id.to_s => vandtender.id, @dina.id.to_s => autosproejte.id },
+                                                       seats: { @carl.id.to_s => "0", @bob.id.to_s => "0", @dina.id.to_s => "1" } } }
+    assert_equal({ "Bob" => [ "Vandtender", 0, true ], "Carl Holm" => [ "Autosprøjte", 0, true ], "Dina Lund" => [ "Autosprøjte", 1, false ] }, seats(callout))
   end
 
   test "the form sends the vehicles: step 3 has the vehicles in service and who sits where" do
     autosproejte
     Vehicle.create!(name: "Gammel bil", status: :workshop)
-    callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
-    callout.assign_crew({ @bob.id.to_s => "deployed" }, @carl.id, vehicles: { @bob.id => autosproejte.id }, drivers: [ @bob.id ])
-    callout.save!
+    callout = seated(new_callout, { @bob => [ autosproejte, 0 ] })
 
     sign_in_as(@carl)
     get edit_incident_url(callout)
     step = css_select("[data-controller='vehicle-seats']").first
     assert_equal [ "Autosprøjte" ], JSON.parse(step["data-vehicle-seats-vehicles-value"]).map { _1["name"] }, "the one in the workshop isn't offered"
-    assert_equal({ @bob.id.to_s => { "vehicle" => autosproejte.id, "drove" => true } }, JSON.parse(step["data-vehicle-seats-seats-value"]))
+    assert_equal({ @bob.id.to_s => { "vehicle" => autosproejte.id, "seat" => 0 } }, JSON.parse(step["data-vehicle-seats-seats-value"]))
     assert_select "select option", text: "Chauffør", count: 0
   end
 
   test "a call-out saved without step 3 keeps its vehicles" do
-    callout = Incident.new(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
-    callout.assign_crew({}, @carl.id, vehicles: { @carl.id => autosproejte.id }, drivers: [ @carl.id ])
-    callout.save!
+    callout = seated(new_callout, { @carl => [ autosproejte, 0 ] })
 
     sign_in_as(@carl)
     patch incident_url(callout), params: { incident: { address: "Ny vej 1" } }
-    assert_equal({ "Carl Holm" => [ "Autosprøjte", true ] }, seats(callout))
+    assert_equal({ "Carl Holm" => [ "Autosprøjte", 0, true ] }, seats(callout))
   end
 end

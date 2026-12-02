@@ -41,6 +41,7 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
 
   test "the new call-out form shows the next number and has no number field" do
     travel_to Time.zone.local(2030, 3, 1) do
+      sign_in_as(users(:one)) # the session from setup has been idle for years by 2030, so it has expired
       get new_incident_url
       assert_select "span", /1\s*· sættes automatisk/
       assert_select "input[name='incident[incident_number]']", 0

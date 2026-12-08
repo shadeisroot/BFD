@@ -12,4 +12,7 @@
   </div>
 
   <%= render "form", user: @user %>
+
+  <%# Admin can't reset their own password here (it is changed on Min profil). %>
+  <%= render "password_reset", user: @user unless @user == Current.user %>
 </div>

@@ -1,0 +1,59 @@
+<% content_for :title, "Dine oplysninger" %>
+<%# Shown as a card in the middle of the page, like Log ind, with no sidebar: the rest of the app waits until it's done. %>
+<% content_for :card_page, true %>
+<% card = "flex flex-col gap-5 rounded-[18px] bg-white p-6 sm:p-7 shadow-[0_1px_2px_rgba(15,23,42,.05),0_8px_24px_-12px_rgba(15,23,42,.12)] ring-1 ring-slate-900/5" %>
+<% label = "font-semibold text-slate-900" %>
+<% input = ->(attr) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+                         @user.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+<%# The messages under each field, in Danish. A mobile number that is filled in but can't be a real number gets its own text. %>
+<% problem = ->(attr, name) {
+     message = @user.errors[attr].first
+     next unless message
+     text = attr == :phone && @user.phone.present? ? "Skriv et rigtigt mobilnummer, f.eks. +45 12 34 56 78." : "#{name} #{message}."
+     tag.span(text, class: "text-[13px] font-medium text-red-700")
+   } %>
+
+<section class="<%= card %>">
+  <div>
+    <p class="text-[13px] font-semibold text-slate-500">Trin 2 af 2</p>
+    <h1 class="text-[22px] font-bold text-slate-900">Dine oplysninger</h1>
+    <p class="mt-1 text-slate-500">Hej <%= @user.first_name %>. Udfyld dine oplysninger, så holdlederne kan få fat i dig.</p>
+  </div>
+
+  <%= form_with model: @user, url: profile_completion_path, method: :patch, class: "flex flex-col gap-4" do |form| %>
+    <div class="flex flex-col gap-1.5">
+      <%= form.label :address, "Adresse", class: label %>
+      <%= form.text_field :address, maxlength: 100, autocomplete: "street-address", placeholder: "F.eks. Kirkevej 14, 7080 Børkop", class: input.(:address) %>
+      <%= problem.(:address, "Adresse") %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= form.label :date_of_birth, "Fødselsdag", class: label %>
+      <%= form.date_field :date_of_birth, max: Date.yesterday, autocomplete: "bday", class: input.(:date_of_birth) %>
+      <%= problem.(:date_of_birth, "Fødselsdag") %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= form.label :phone, "Mobil", class: label %>
+      <%= form.telephone_field :phone, autocomplete: "tel", placeholder: "+45 12 34 56 78", class: input.(:phone) %>
+      <%= problem.(:phone, "Mobil") %>
+    </div>
+
+    <%# Not required: many don't know these numbers on day one. %>
+    <div class="flex flex-col gap-4 border-t border-slate-200 pt-4">
+      <p class="text-[13px] text-slate-500"><span class="font-semibold text-slate-700">Kender du dem?</span> Ellers lad dem stå tomme; en administrator kan udfylde dem senere.</p>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :radio_number, "Radionr", class: label %>
+          <%= form.text_field :radio_number, maxlength: 30, autocomplete: "off", class: input.(:radio_number) %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :crew_number, "Mandskabsnr", class: label %>
+          <%= form.text_field :crew_number, maxlength: 30, autocomplete: "off", class: input.(:crew_number) %>
+        </div>
+      </div>
+    </div>
+
+    <%= form.submit "Gem og gå til forsiden", class: "mt-1 rounded-full bg-red-600 px-5 py-3 font-bold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+  <% end %>
+
+  <%= button_to "Log ud", session_path, method: :delete, class: "w-full rounded-full px-2 py-1 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer" %>
+</section>

@@ -18,14 +18,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
   test "should create user" do
     assert_difference("User.count") do
-      post users_url, params: { user: { address: @user.address, crew_number: @user.crew_number, date_of_birth: @user.date_of_birth, email: "carol@example.com", name: @user.name, password: "secret", password_confirmation: "secret", phone: @user.phone, radio_number: @user.radio_number, team_id: @user.team_id } }
+      post users_url, params: { user: { address: @user.address, crew_number: @user.crew_number, date_of_birth: @user.date_of_birth, email: "carol@example.com", name: @user.name, phone: @user.phone, radio_number: @user.radio_number, team_id: @user.team_id } }
     end
 
     assert_redirected_to user_url(User.last)
   end
 
   test "a new user gets the start date admin picks" do
-    post users_url, params: { user: { email: "dora@example.com", name: "Dora", password: "secret", password_confirmation: "secret", start_date: "2001-12-01" } }
+    post users_url, params: { user: { email: "dora@example.com", name: "Dora", start_date: "2001-12-01" } }
     assert_equal Date.new(2001, 12, 1), User.find_by!(email: "dora@example.com").start_date
   end
 
@@ -132,5 +132,75 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     get users_url, params: { q: { name_or_email_or_phone_or_address_or_radio_number_or_team_name_or_crew_number_i_cont: "Bobvej" } }
     assert_select "#user_#{users(:two).id}"
     assert_select "#user_#{@user.id}", count: 0
+  end
+
+  test "admin can't type a new password for an existing user (they reset it instead)" do
+    @other = users(:two)
+    @other.update!(password: "bobs-password")
+    get edit_user_url(@other)
+    assert_select "input[name='user[password]']", 0
+    patch user_url(@other), params: { user: { password: "admin-chose-this", password_confirmation: "admin-chose-this" } }
+    assert @other.reload.authenticate("bobs-password"), "the password is unchanged"
+
+    get new_user_url
+    assert_select "input[name='user[password]']", 0, "new users get a one-time code instead"
+  end
+
+  test "Ny bruger only asks for name, email, start date and role" do
+    get new_user_url
+    assert_equal %w[user[email] user[name] user[role] user[start_date]],
+                 css_select("form input[name^='user['], form select[name^='user[']").map { _1["name"] }.sort
+  end
+
+  # New users: no password, a one-time code for the first login instead (shown once), and "+ Opret en til".
+
+  test "creating a user gives a one-time code for the first login, shown once" do
+    post users_url, params: { user: { email: "erik@example.com", name: "Erik Holm", password: "admin-chose-this", password_confirmation: "admin-chose-this" } }
+    erik = User.find_by!(email: "erik@example.com")
+    code = flash[:reset_code]
+    assert_redirected_to user_url(erik)
+    assert_match(/\A[a-z]+-\d{6}\z/, code)
+    assert erik.must_change_password?
+    assert erik.never_logged_in?
+    assert_not erik.authenticate("admin-chose-this"), "a password sent from outside the form is ignored"
+    assert_in_delta 7.days.from_now, erik.reset_code_expires_at, 1.minute
+
+    follow_redirect!
+    assert_select "section#adgangskode h2", "Erik Holm er oprettet"
+    assert_select "section#adgangskode output", code
+    assert_select "a[href=?]", new_user_path, "+ Opret en til"
+    assert_select "meta[name='turbo-cache-control'][content='no-cache']"
+
+    get user_url(erik)
+    assert_select "section#adgangskode output", 0, "the code is gone when the page is opened again"
+    get edit_user_url(erik)
+    assert_select "section#adgangskode span", "Har ikke logget ind endnu"
+    assert_select "section#adgangskode button", "Lav en ny kode"
+
+    sign_out
+    post session_url, params: { email: "erik@example.com", password: code }
+    assert_redirected_to edit_password_change_url
+    patch password_change_url, params: { password: "eriks-egen-kode", password_confirmation: "eriks-egen-kode" }
+    assert_not erik.reload.never_logged_in?
+  end
+
+  test "Mandskab shows admin who hasn't logged in yet, with a filter, and members don't see it" do
+    post users_url, params: { user: { email: "frida@example.com", name: "Frida Lund" } }
+    frida = User.find_by!(email: "frida@example.com")
+    users(:two).reset_password!
+
+    get users_url
+    assert_select "#user_#{frida.id} span", "Har ikke logget ind endnu"
+    assert_select "#user_#{users(:two).id} span", "Venter på ny adgangskode"
+    assert_select "nav a", /Har ikke logget ind\s*\(2\)/
+
+    get users_url(vis: "ventende")
+    assert_select "div[id^='user_']", 2, "only the two people with a code waiting"
+    assert_select "#user_#{@user.id}", 0
+
+    sign_in_as(@carl = User.create!(name: "Carl Holm", email: "carl@example.com", password: "secret123", role: :team_leader))
+    get users_url(vis: "ventende")
+    assert_select "#user_#{frida.id} span", text: "Har ikke logget ind endnu", count: 0
+    assert_select "#user_#{@user.id}", 1, "the filter is admin only"
   end
 end

@@ -1,67 +1,18 @@
 require "test_helper"
 
+# "Glemt adgangskode?": no email, it only says to contact an administrator.
 class PasswordsControllerTest < ActionDispatch::IntegrationTest
-  setup { @user = User.take }
-
-  test "new" do
+  test "says to contact an administrator, and has no email form" do
     get new_password_path
     assert_response :success
+    assert_select "p", "Kontakt en administrator for at få en ny adgangskode."
+    assert_select "input[type=email]", 0
+    assert_select "a[href=?]", new_session_path
   end
 
-  test "create" do
-    post passwords_path, params: { email: @user.email }
-    assert_enqueued_email_with PasswordsMailer, :reset, args: [ @user ]
-    assert_redirected_to new_session_path
-
-    follow_redirect!
-    assert_notice "har vi sendt et link"
+  test "someone who is logged in goes to the Forside instead" do
+    sign_in_as(users(:two))
+    get new_password_path
+    assert_redirected_to root_path
   end
-
-  test "create for an unknown user redirects but sends no mail" do
-    post passwords_path, params: { email: "missing-user@example.com" }
-    assert_enqueued_emails 0
-    assert_redirected_to new_session_path
-
-    follow_redirect!
-    assert_notice "har vi sendt et link"
-  end
-
-  test "edit" do
-    get edit_password_path(@user.password_reset_token)
-    assert_response :success
-  end
-
-  test "edit with invalid password reset token" do
-    get edit_password_path("invalid token")
-    assert_redirected_to new_password_path
-
-    follow_redirect!
-    assert_notice "Linket virker ikke længere"
-  end
-
-  test "update" do
-    assert_changes -> { @user.reload.password_digest } do
-      put password_path(@user.password_reset_token), params: { password: "new", password_confirmation: "new" }
-      assert_redirected_to new_session_path
-    end
-
-    follow_redirect!
-    assert_notice "Din adgangskode er ændret"
-  end
-
-  test "update with non matching passwords" do
-    token = @user.password_reset_token
-    assert_no_changes -> { @user.reload.password_digest } do
-      put password_path(token), params: { password: "no", password_confirmation: "match" }
-      assert_redirected_to edit_password_path(token)
-    end
-
-    follow_redirect!
-    assert_notice "Adgangskoderne var ikke ens"
-  end
-
-  private
-    def assert_notice(text)
-      assert_select "div", /#{text}/
-    end
 end

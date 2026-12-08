@@ -1,20 +1,12 @@
 <% content_for :title, "Glemt adgangskode" %>
+<%# Don't let Turbo keep a copy of this page: Back after logging in must ask the server (which sends you on to the Forside). %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <section class="flex flex-col gap-5 rounded-[18px] bg-white p-6 sm:p-7 shadow-[0_1px_2px_rgba(15,23,42,.05),0_8px_24px_-12px_rgba(15,23,42,.12)] ring-1 ring-slate-900/5">
   <div>
     <h1 class="text-[22px] font-bold text-slate-900">Glemt adgangskode</h1>
-    <p class="mt-1 text-slate-500">Skriv din email, så sender vi et link, hvor du kan vælge en ny adgangskode.</p>
+    <p class="mt-1 text-slate-500">Kontakt en administrator for at få en ny adgangskode.</p>
   </div>
-
-  <%= form_with url: passwords_path, class: "flex flex-col gap-4" do |form| %>
-    <div class="flex flex-col gap-1.5">
-      <%= form.label :email, "Email", class: "font-semibold text-slate-900" %>
-      <%= form.email_field :email, required: true, autofocus: true, autocomplete: "username", placeholder: "navn@eksempel.dk", value: params[:email],
-            class: "block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10" %>
-    </div>
-
-    <%= form.submit "Send link", class: "mt-1 rounded-full bg-red-600 px-5 py-3 font-bold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
-  <% end %>
 
   <%= link_to "‹ Tilbage til log ind", new_session_path, class: "self-center rounded-full px-2 py-1 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900" %>
 </section>

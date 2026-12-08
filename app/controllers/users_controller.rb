@@ -8,6 +8,14 @@ class UsersController < ApplicationController
     @q = User.ransack(params[:q], auth_object: Current.user) # members can't search on address, see User.ransackable_attributes
     @users = @q.result.includes(:team)
     @users = @users.order(:name) if @q.sorts.empty?
+
+    # Admin: who has a one-time code waiting (new users who haven't logged in, and resets), so nobody is forgotten.
+    # ?vis=ventende shows only them.
+    if Current.user.admin?
+      @waiting_count = User.where(must_change_password: true).count
+      @waiting_only = params[:vis] == "ventende"
+      @users = @users.where(must_change_password: true) if @waiting_only
+    end
   end
 
   # GET /users/1 or /users/1.json
@@ -26,10 +34,16 @@ class UsersController < ApplicationController
   # POST /users or /users.json
   def create
     @user = User.new(user_params)
+    # Nobody chooses a password for a new user: it starts with a random one nobody knows, and admin gets a
+    # one-time code for the person's first login (shown once on the next page, like after a reset).
+    @user.password = User.random_password
+    # They fill in their own address, birthday and mobile at their first login.
+    @user.profile_pending = true
 
     respond_to do |format|
       if @user.save
-        format.html { redirect_to @user, notice: "User was successfully created." }
+        code = @user.issue_first_login_code!
+        format.html { redirect_to @user, flash: { reset_code: code, new_user: true }, status: :see_other }
         format.json { render :show, status: :created, location: @user }
       else
         format.html { render :new, status: :unprocessable_content }
@@ -69,7 +83,8 @@ class UsersController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def user_params
-      permitted = params.expect(user: [ :password, :password_confirmation, :name, :address, :phone, :email, :date_of_birth, :start_date, :radio_number, :team_id, :crew_number, :role ])
+      # No password: new users get a one-time code, and a forgotten password is reset (PasswordResetsController).
+      permitted = params.expect(user: [ :name, :address, :phone, :email, :date_of_birth, :start_date, :radio_number, :team_id, :crew_number, :role ])
       # Nobody can change their own role, even by sending it without the form.
       permitted.delete(:role) if @user.present? && @user == Current.user
       permitted

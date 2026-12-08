@@ -24,26 +24,26 @@ if Rails.env.development?
 
   # Dummy crew so the pages have something to show. All made up. The last value is the team.
   crew = [
-    [ "Mette Kjær Sørensen", "Vestergade 14, 8600 Silkeborg", "1" ],
-    [ "Jonas Holm Pedersen", "Søndergade 3, 8600 Silkeborg", "1" ],
-    [ "Ahmad Rahimi", "Ringvej 88, 8620 Kjellerup", "2" ],
-    [ "Line Bach", "Kirkevej 7, 8653 Them", "2" ],
-    [ "Søren Madsen", "Bakkedraget 21, 8600 Silkeborg", "3" ],
+    [ "Mette Kjær Sørensen", "Kirkevej 14, 7080 Børkop", "1" ],
+    [ "Jonas Holm Pedersen", "Søndergade 3, 7080 Børkop", "1" ],
+    [ "Ahmad Rahimi", "Ringvej 88, 7000 Fredericia", "2" ],
+    [ "Line Bach", "Strandvejen 7, 7080 Børkop", "2" ],
+    [ "Søren Madsen", "Bakkedraget 21, 7080 Børkop", "3" ],
     [ "Ida Thomsen", nil, nil ],
-    [ "Kasper Lund", "Nørregade 41, 8600 Silkeborg", "1" ],
-    [ "Camilla Friis Jensen", "Borgergade 9, 8600 Silkeborg", "3" ],
-    [ "Rasmus Olsen", "Skovvej 12, 8653 Them", "4" ],
-    [ "Anne-Sofie Nielsen", "Granvej 5, 8620 Kjellerup", "2" ],
-    [ "Mikkel Bertelsen", "Åhave Parkvej 30, 8600 Silkeborg", "4" ],
-    [ "Fatima Hassan", "Toldbodvej 2, 8600 Silkeborg", "3" ],
-    [ "Thomas Brandt Kristensen", "Lyngbakken 17, 8600 Silkeborg", "1" ],
+    [ "Kasper Lund", "Nørregade 41, 7080 Børkop", "1" ],
+    [ "Camilla Friis Jensen", "Bygaden 9, 7080 Børkop", "3" ],
+    [ "Rasmus Olsen", "Skovvej 12, 8721 Daugård", "4" ],
+    [ "Anne-Sofie Nielsen", "Granvej 5, 7000 Fredericia", "2" ],
+    [ "Mikkel Bertelsen", "Møllevej 30, 7080 Børkop", "4" ],
+    [ "Fatima Hassan", "Engvej 2, 7080 Børkop", "3" ],
+    [ "Thomas Brandt Kristensen", "Lyngbakken 17, 7080 Børkop", "1" ],
     [ "Louise Dam", nil, "4" ],
-    [ "Peter Skov Andersen", "Hvinningdalvej 64, 8600 Silkeborg", "2" ],
-    [ "Nikolaj Vestergaard", "Engesvangvej 3, 7442 Engesvang", nil ],
-    [ "Sara Holm", "Kongensgade 22, 8600 Silkeborg", "3" ],
-    [ "Emil Rasmussen", "Fasanvej 8, 8620 Kjellerup", "1" ],
-    [ "Julie Mortensen", "Stadion Allé 11, 8600 Silkeborg", "4" ],
-    [ "Henrik Poulsen", "Gødvad Bakke 4, 8600 Silkeborg", "2" ]
+    [ "Peter Skov Andersen", "Vestervang 64, 7080 Børkop", "2" ],
+    [ "Nikolaj Vestergaard", "Kærvej 3, 7100 Vejle", nil ],
+    [ "Sara Holm", "Stationsvej 22, 7080 Børkop", "3" ],
+    [ "Emil Rasmussen", "Fasanvej 8, 7000 Fredericia", "1" ],
+    [ "Julie Mortensen", "Birkevej 11, 7080 Børkop", "4" ],
+    [ "Henrik Poulsen", "Ahornvej 4, 7080 Børkop", "2" ]
   ]
   # Easy logins for showing the app, like admin@admin.dk. They are two real people from the crew, both on Hold 1,
   # so the pages show their own call-outs, hours and team:
@@ -90,11 +90,11 @@ if Rails.env.development?
 
   # Dummy incidents. compensation is hours.
   [
-    [ 151, [ 2026, 11, 6, 8, 12 ], "Automatisk brandalarm, 2. sal. Fejlalarm fra røgdetektor.", "Papirfabrikken 20, 8600 Silkeborg", 1, "26-118734", %w[ahmad.rahimi line.bach] ],
-    [ 150, [ 2026, 11, 5, 22, 41 ], "Brand i køkken, lejlighed 1. sal. Røg i opgang, ingen tilskadekomne.", "Vestergade 14, 8600 Silkeborg", 3, "26-118702", %w[mette.sorensen jonas.pedersen kasper.lund] ],
-    [ 149, [ 2026, 11, 4, 16, 5 ], "Trafikuheld med to personbiler. Afspærring og opsamling af olie.", "Viborgvej ved afkørsel 9", 2, "26-118655", %w[soren.madsen camilla.jensen] ],
-    [ 148, [ 2026, 11, 2, 3, 27 ], "Brand i halmstak ved landbrug.", "Skovvej 41, 8653 Them", 4, nil, %w[mette.sorensen rasmus.olsen mikkel.bertelsen julie.mortensen] ],
-    [ 147, [ 2026, 11, 1, 11, 50 ], nil, "Søndergade 3, 8600 Silkeborg", 1, "26-118590", [] ]
+    [ 151, [ 2026, 11, 6, 8, 12 ], "Automatisk brandalarm, 2. sal. Fejlalarm fra røgdetektor.", "Børkop", 1, "8734", %w[ahmad.rahimi line.bach] ],
+    [ 150, [ 2026, 11, 5, 22, 41 ], "Brand i køkken, lejlighed 1. sal. Røg i opgang, ingen tilskadekomne.", "Børkop", 3, "8702", %w[mette.sorensen jonas.pedersen kasper.lund] ],
+    [ 149, [ 2026, 11, 4, 16, 5 ], "Trafikuheld med to personbiler. Afspærring og opsamling af olie.", "E45 ved Børkop", 2, "8655", %w[soren.madsen camilla.jensen] ],
+    [ 148, [ 2026, 11, 2, 3, 27 ], "Brand i halmstak ved landbrug.", "Gauerslund", 4, nil, %w[mette.sorensen rasmus.olsen mikkel.bertelsen julie.mortensen] ],
+    [ 147, [ 2026, 11, 1, 11, 50 ], nil, "Brejning", 1, "8590", [] ]
   ].each do |number, occurred_at, description, address, hours, vejle_number, participants|
     Incident.find_or_create_by!(incident_number: number) do |incident|
       incident.occurred_at = Time.zone.local(*occurred_at)
@@ -116,15 +116,15 @@ if Rails.env.development?
   descriptions = [
     "Automatisk brandalarm, fejlalarm", "Brand i køkken, lejlighed", "Trafikuheld med personbil", "Brand i container",
     "Gasudslip i villa", "Brand i skur", "Oliespild på kørebane", "Trafikuheld med fastklemt person", "Brand i halmstak",
-    "Røg fra kælder", "Væltet træ over vej", "Brand i bil", "Assistance til ambulance", "Drukneulykke, Silkeborg Langsø",
+    "Røg fra kælder", "Væltet træ over vej", "Brand i bil", "Assistance til ambulance", "Drukneulykke, Vejle Fjord",
     "Brand i skorsten", "Dyr i nød", "Vand i kælder efter skybrud", "Brand i affaldsrum", "Automatisk brandalarm, skole",
     "Brand i mark"
   ]
-  streets = [
-    "Vestergade", "Søndergade", "Nørregade", "Borgergade", "Viborgvej", "Skovvej", "Fredensgade", "Christian 8.s Vej",
-    "Østergade", "Torvet", "Papirfabrikken", "Drewsensvej", "Hostrupsgade", "Århusvej", "Gødvadvej", "Frijsendalvej"
+  # Where the call-outs were (Sted): mostly Børkop, where the station is, and the towns around it.
+  places = [
+    "Børkop", "Børkop", "Børkop", "Børkop", "Børkop", "Børkop", "Brejning", "Brejning",
+    "Gauerslund", "Gauerslund", "Egeskov", "Daugård", "Mørkholt", "Fredericia", "Vejle", "E45 ved Børkop"
   ]
-  towns = [ "8600 Silkeborg", "8600 Silkeborg", "8600 Silkeborg", "8653 Them", "8620 Kjellerup", "7442 Engesvang" ]
   # Only the dummy crew above (not accounts made by hand in the app), in a fixed order,
   # so the same "random" crew comes out on every run.
   crew_members = User.where(email: crew_emails).where.not(team_id: nil).order(:id).to_a
@@ -141,7 +141,8 @@ if Rails.env.development?
     # also when the call-out already exists, so a second run gives exactly the same data.
     callouts = Array.new(count) do
       occurred_at = Time.zone.local(year, 1, 1) + rng.rand(days + 1).days + rng.rand(24).hours + rng.rand(60).minutes
-      vejle_number = format("%02d-%06d", year % 100, 100_000 + rng.rand(30_000))
+      # The Vejle number (VB nr) has at most 4 digits. The same single draw as before, so the rest of the data stays the same.
+      vejle_number = (1000 + rng.rand(30_000) % 9000).to_s
       vejle_number = nil if rng.rand(6).zero?
 
       # 2 to 7 people, picked with the weights above.
@@ -155,7 +156,7 @@ if Rails.env.development?
 
       { occurred_at: occurred_at,
         description: descriptions[rng.rand(descriptions.size)],
-        address: "#{streets[rng.rand(streets.size)]} #{rng.rand(1..90)}, #{towns[rng.rand(towns.size)]}",
+        address: places[rng.rand(places.size)].tap { rng.rand(1..90); rng.rand(6) }, # the two extra draws keep the rest of the made-up data as it was
         hours: rng.rand(1..5),
         vejle_number: vejle_number,
         users: picked }
@@ -197,54 +198,37 @@ if Rails.env.development?
   autosproejte = Vehicle.find_or_create_by!(name: "Autosprøjte") { |v| v.vehicle_type = "Sprøjte"; v.plate = "AB 12 345"; v.callsign = "Vejle 1-1"; v.seats = 6 }
   vandtender = Vehicle.find_or_create_by!(name: "Vandtender") { |v| v.vehicle_type = "Vandtender"; v.plate = "CD 67 890"; v.callsign = "Vejle 1-2"; v.seats = 2 }
 
-  # Who sat in which vehicle on the dummy call-outs: everyone who went out sits in the Autosprøjte with its driver.
+  # Who sat where on the dummy call-outs: everyone who went out sits in the Autosprøjte with its driver.
   # From October 2026 (when the Vandtender came), call-outs with 4 or more going out send two of them in the Vandtender,
   # one of them driving. Ej indsat sit in no vehicle. Call-outs where someone already sits in a vehicle are skipped.
   Incident.includes(:incident_participations).order(:occurred_at, :id).each do |incident|
     crew = incident.incident_participations.to_a
     next if crew.any?(&:vehicle_id)
 
-    going_out = crew.reject(&:not_deployed?).sort_by { |p| [ p.drove? ? 0 : 1, p.id ] }
+    going_out = crew.reject(&:not_deployed?).sort_by { |p| [ p.drove? ? 0 : 1, p.leader? ? 0 : 1, p.id ] }
     tender = incident.occurred_at >= Time.zone.local(2026, 10) && going_out.size >= 4 ? going_out.last(2) : []
-    going_out.each do |p|
-      p.update!(vehicle: tender.include?(p) ? vandtender : autosproejte, drove: p.drove? || p == tender.first)
+    # Seats from the front: the driver in seat 0, the holdleder on the passenger seat (1), the rest behind.
+    # In the Autosprøjte without a driver among the crew, seat 0 stays empty.
+    [ [ autosproejte, going_out - tender ], [ vandtender, tender ] ].each do |vehicle, people|
+      driver = people.find(&:drove?) || (people.first if vehicle == vandtender)
+      leader = people.find { |p| p.leader? && p != driver }
+      free = (1...vehicle.seats).reject { |n| n == 1 && leader }
+      people.each do |p|
+        seat = if p == driver then 0 elsif p == leader then 1 else free.shift end
+        p.update!(vehicle: vehicle, seat: seat, drove: seat == 0)
+      end
     end
-  end
-
-  # A pin on the map for every dummy call-out, for Udrykningskort. The station is in Børkop (see app/models/station.rb),
-  # so the pins are spread around the towns near it. The dummy addresses are still made-up Silkeborg-area ones;
-  # each of those towns is simply given a town near Børkop instead.
-  # Automatic fire alarms often come from the same buildings, so they are put on two places,
-  # which shows the pins with a count. Call-outs that already have a pin are left alone.
-  pin_towns = {
-    "8653 Them"      => [ 55.6638, 9.6697, 0.004, 0.008 ], # Brejning
-    "8620 Kjellerup" => [ 55.7357, 9.7095, 0.004, 0.008 ], # Daugård
-    "7442 Engesvang" => [ 55.6513, 9.6623, 0.003, 0.006 ]  # Gauerslund
-  }
-  pin_default = [ 55.6410, 9.6492, 0.008, 0.016 ] # Børkop
-  alarm_places = { "skole" => [ 55.64330, 9.64460 ], "other" => [ 55.63905, 9.66420 ] }
-  Incident.where(latitude: nil).find_each do |incident|
-    pin_rng = Random.new(incident.id * 7919)
-    description = incident.incident_description.to_s
-    if description.start_with?("Automatisk brandalarm")
-      lat, lng = alarm_places[description.include?("skole") ? "skole" : "other"]
-    else
-      lat, lng, dlat, dlng = pin_towns.find { |town, _| incident.address.to_s.include?(town) }&.last || pin_default
-      lat += (pin_rng.rand * 2 - 1) * dlat
-      lng += (pin_rng.rand * 2 - 1) * dlng
-    end
-    incident.update_columns(latitude: lat.round(6), longitude: lng.round(6))
   end
 
   # Dummy drills: title, type, start, hours long, place, leader. Every team attends every drill.
   [
     [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen" ],
     [ "Førstehjælp og hjertestarter", "first_aid", [ 2026, 11, 24, 18, 0 ], 2.5, "Mødelokalet, stationen", "camilla.jensen" ],
-    [ "Frigørelse ved trafikuheld", "extrication", [ 2026, 12, 3, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen" ],
+    [ "Frigørelse ved trafikuheld", "extrication", [ 2026, 12, 3, 9, 0 ], 5, "Øvelsespladsen, Gauerslund", "soren.madsen" ],
     [ "Holdøvelse, Hold 1", "team", [ 2026, 12, 8, 19, 0 ], 2.5, "Stationen", nil ],
-    [ "Pumpe og vandforsyning", "water", [ 2026, 11, 3, 18, 30 ], 2.5, "Silkeborg Langsø, ved roklubben", "rasmus.olsen" ],
+    [ "Pumpe og vandforsyning", "water", [ 2026, 11, 3, 18, 30 ], 2.5, "Brejning Lystbådehavn", "rasmus.olsen" ],
     [ "Røgdykning, bevidstløs person", "smoke_diving", [ 2026, 10, 20, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen" ],
-    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Them", "soren.madsen" ]
+    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Gauerslund", "soren.madsen" ]
   ].each do |title, type, start, hours, place, leader|
     held_at = Time.zone.local(*start)
     Drill.find_or_create_by!(title: title, held_at: held_at) do |drill|

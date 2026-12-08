@@ -12,7 +12,7 @@ class IncidentsController < ApplicationController
     # Searching for a person's name joins the crew, which would list a call-out once per person on it.
     # So the search only picks out which call-outs match, and the list shows each of them once, in the order above.
     matching = @q.result.reorder(nil).select(:id)
-    @incidents = Incident.where(id: matching).public_send(sort).preload(:users)
+    @incidents = Incident.where(id: matching).public_send(sort).preload(incident_participations: { user: :team })
 
     # How many call-outs each month has in this search, for the month headings, e.g. { [2026, 11] => 5 }.
     # Counted over the whole search, so a month split across two pages still shows its full number.
@@ -31,15 +31,16 @@ class IncidentsController < ApplicationController
   end
 
   def new
-    # Starts with the time right now, so the number shown on the form is for the right year.
-    @incident = Incident.new(occurred_at: Time.current.change(sec: 0))
+    # Starts with the time right now, so the number shown on the form is for the right year,
+    # and with Børkop as the place (Sted), which can be changed.
+    @incident = Incident.new(occurred_at: Time.current.change(sec: 0), address: Incident::DEFAULT_PLACE)
     # A team leader who creates a call-out is its team leader. The admin picks one on the form.
     @incident.assign_crew({}, Current.user.id) if Current.user.team_leader?
   end
 
   def create
     # The number is never taken from the form: the model gives the next number in the year (see Incident#assign_number).
-    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id, :vehicles, :drivers))
+    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id, :vehicles, :seats))
     @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params)
 
     if save_with_next_number(@incident)
@@ -57,7 +58,7 @@ class IncidentsController < ApplicationController
   def update
     @incident = Incident.find(params[:id])
 
-    @incident.assign_attributes(incident_params.except(:crew, :leader_id, :vehicles, :drivers))
+    @incident.assign_attributes(incident_params.except(:crew, :leader_id, :vehicles, :seats))
     # Only when the crew was on the form (it always is), so other updates leave the crew alone.
     @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params) if incident_params.key?(:crew)
 
@@ -87,11 +88,11 @@ class IncidentsController < ApplicationController
     incident.leader&.user_id || Current.user.id
   end
 
-  # Who sat in which vehicle and who drove, for Incident#assign_crew. Left out when the form had no step 3.
+  # Who sat in which vehicle and seat, for Incident#assign_crew. Left out when the form had no step 3.
   def vehicle_params
     return {} unless incident_params.key?(:vehicles)
 
-    { vehicles: incident_params[:vehicles], drivers: incident_params[:drivers] }
+    { vehicles: incident_params[:vehicles], seats: incident_params[:seats] }
   end
 
   # If two people create a call-out at the same moment, they can both be given the same number.
@@ -112,14 +113,12 @@ class IncidentsController < ApplicationController
       :occurred_at,
       :incident_description,
       :address,
-      :latitude,  # the pin from the map on the form (hidden fields)
-      :longitude,
       :compensation,
       :vejle_incident_number,
       :leader_id,
       crew: {},       # { "user_id" => "deployed" | "not_deployed" }
       vehicles: {},   # { "user_id" => "vehicle_id" }, who sat in which vehicle (step 3)
-      drivers: []     # [ "user_id", … ], who drove their vehicle
+      seats: {}       # { "user_id" => "seat" }, where in it: 0 is the driver's seat, 1 the passenger seat, 2 and up behind
     ])
   end
 end

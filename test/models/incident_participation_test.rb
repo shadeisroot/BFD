@@ -48,4 +48,15 @@ class IncidentParticipationTest < ActiveSupport::TestCase
   test "the hours SQL uses the right role number and the 2 hours" do
     assert_includes IncidentParticipation::HOURS_SUM_SQL, "role = #{IncidentParticipation.roles[:not_deployed]} THEN #{IncidentParticipation::NOT_DEPLOYED_HOURS} ELSE"
   end
+
+  test "seat names: Chauffør, Holdleder on the passenger seat, then numbers from 1" do
+    label = ->(seat, leader: false, leader_in_front: false) { IncidentParticipation.seat_label(seat, leader:, leader_in_front:) }
+
+    assert_equal "Chauffør", label.(0)
+    assert_equal "Chauffør / Holdleder", label.(0, leader: true)
+    assert_equal "Holdleder", label.(1, leader: true, leader_in_front: true)
+    assert_equal %w[1 2], [ label.(2, leader_in_front: true), label.(3, leader_in_front: true) ], "behind a holdleder the numbers start at 1"
+    assert_equal %w[1 2 3], [ label.(1), label.(2), label.(3) ], "without a holdleder in front, the passenger seat is 1"
+    assert_equal "", label.(nil)
+  end
 end

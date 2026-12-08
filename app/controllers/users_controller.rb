@@ -5,7 +5,7 @@ class UsersController < ApplicationController
 
   # GET /users or /users.json
   def index
-    @q = User.ransack(params[:q])
+    @q = User.ransack(params[:q], auth_object: Current.user) # members can't search on address, see User.ransackable_attributes
     @users = @q.result.includes(:team)
     @users = @users.order(:name) if @q.sorts.empty?
   end

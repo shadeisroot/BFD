@@ -58,6 +58,7 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
 
   test "the list counts this year's call-outs and marks never-used vehicles as new" do
     travel_to Time.zone.local(2030, 6, 1) do
+      sign_in_as(users(:one)) # the session from setup has been idle for years by 2030, so it has expired
       callout = Incident.create!(occurred_at: Time.zone.local(2030, 3, 1), compensation: 1)
       callout.incident_participations.create!(user: users(:two), vehicle: @vehicle)
       Vehicle.create!(name: "Vandtender")

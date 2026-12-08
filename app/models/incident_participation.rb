@@ -1,7 +1,8 @@
 class IncidentParticipation < ApplicationRecord
   belongs_to :incident
   belongs_to :user
-  # The vehicle the person sat in on this call-out (empty = came on their own, or Ej indsat).
+  # The vehicle the person sat in on this call-out (empty = came on their own, or Ej indsat), and where in it:
+  # seat 0 is the driver's seat (drove is then true), 1 the front passenger seat, 2 and up the seats behind.
   belongs_to :vehicle, optional: true
 
   # What the person did on the call-out. Never change the numbers, only add new ones
@@ -22,7 +23,7 @@ class IncidentParticipation < ApplicationRecord
   validates :user_id, uniqueness: { scope: :incident_id }
 
   # Ej indsat didn't go out, so they sit in no vehicle and drove nothing.
-  before_validation -> { self.vehicle = nil; self.drove = false }, if: :not_deployed?
+  before_validation -> { self.vehicle = nil; self.seat = nil; self.drove = false }, if: :not_deployed?
 
   # The same rule as hours below, as SQL, for adding up hours in the database (scoreboard, Hold).
   # Written out in full: role 2 is not_deployed (Ej indsat), and it gets NOT_DEPLOYED_HOURS = 2.
@@ -33,6 +34,18 @@ class IncidentParticipation < ApplicationRecord
   # IncidentParticipation.joins(:incident).group(:user_id).pluck(:user_id, IncidentParticipation.hours_sum)
   def self.hours_sum
     Arel.sql(HOURS_SUM_SQL)
+  end
+
+  # What a seat is called on the pages: "Chauffør" (or "Chauffør / Holdleder" when the holdleder drove),
+  # "Holdleder" on the passenger seat when the holdleder sits there, and the other seats 1, 2, 3 … from the front.
+  # leader: whether the person in this seat is the holdleder. leader_in_front: whether the holdleder sits on the passenger seat.
+  # The form draws the same names in vehicle_seats_controller.js.
+  def self.seat_label(seat, leader:, leader_in_front:)
+    return "" if seat.nil?
+    return leader ? "Chauffør / Holdleder" : "Chauffør" if seat.zero?
+    return "Holdleder" if seat == 1 && leader
+
+    (leader_in_front ? seat - 1 : seat).to_s
   end
 
   def role_name

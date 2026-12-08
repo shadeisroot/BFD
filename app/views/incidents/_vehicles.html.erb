@@ -1,7 +1,9 @@
-<%# Step 3: who was in which vehicle, and who drove it. A card per vehicle; drag people onto a card (anywhere on it),
-    or use the "+ Sæt en person i …" list. Ej indsat didn't go out, so they can't be put in a vehicle.
+<%# Step 3: where everyone sat. Only the vehicles that went out are shown; the others are added with the
+    "+ Vandtender" buttons. Each vehicle is drawn as its seats from the front: Chauffør, then the passenger seat
+    (where the holdleder sits), then 1, 2, 3 … Drag people onto a seat, or tap a person and then a seat.
+    Ej indsat didn't go out, so they can't be put in a vehicle.
     JavaScript: vehicle_seats_controller.js, which also writes the hidden fields that are sent:
-    incident[vehicles][USER_ID] = vehicle id, and incident[drivers][] = user id for each driver.
+    incident[vehicles][USER_ID] = vehicle id, and incident[seats][USER_ID] = seat (0 is the driver's seat).
     Locals: incident. %>
 <% data = vehicle_step_data(incident) %>
 
@@ -11,13 +13,12 @@
          data-vehicle-seats-vehicles-value="<%= data[:vehicles].to_json %>"
          data-vehicle-seats-seats-value="<%= data[:seats].to_json %>">
   <div class="flex flex-wrap items-baseline justify-between gap-3">
-    <h2 class="flex items-center gap-2.5 text-base font-bold text-slate-900"><span class="grid h-6 w-6 flex-none place-items-center rounded-full bg-slate-900 text-xs font-extrabold text-white">3</span>Hvem var i hvilket køretøj?</h2>
-    <span class="text-[13px] text-slate-500">Træk folk over på et køretøj, og tryk på rattet ved den der kørte</span>
+    <h2 class="flex items-center gap-2.5 text-base font-bold text-slate-900"><span class="grid h-6 w-6 flex-none place-items-center rounded-full bg-slate-900 text-xs font-extrabold text-white">3</span>Hvem sad hvor?</h2>
+    <span class="text-[13px] text-slate-500">Tilføj køretøjerne der kørte ud, og træk folk hen på deres plads</span>
   </div>
 
-  <%# The blank ones make sure vehicles and drivers are always sent, also when nobody sat in a vehicle. %>
+  <%# The blank one makes sure vehicles are always sent, also when nobody sat in a vehicle. %>
   <%= hidden_field_tag "incident[vehicles][0]", "", id: nil %>
-  <%= hidden_field_tag "incident[drivers][]", "", id: nil %>
   <div data-vehicle-seats-target="fields" hidden></div>
 
   <% if data[:vehicles].empty? %>
@@ -26,11 +27,13 @@
     </p>
   <% end %>
 
-  <div class="grid gap-3 sm:grid-cols-2" data-vehicle-seats-target="cards"></div>
+  <div class="grid gap-3 sm:grid-cols-2 items-start empty:hidden" data-vehicle-seats-target="cards"></div>
+  <div class="flex flex-wrap items-center gap-2 empty:hidden" data-vehicle-seats-target="add"></div>
   <div data-vehicle-seats-target="unplaced"></div>
 
   <div class="flex flex-col gap-1.5 border-t-2 border-slate-200 px-0.5 pt-3">
     <span class="text-[13px] text-slate-600" data-vehicle-seats-target="line"></span>
     <p class="rounded-lg bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-800" data-vehicle-seats-target="warning" hidden></p>
+    <span class="text-[12.5px] text-slate-500">Holdlederen sidder altid på passagersædet. Kørte holdlederen selv, så sæt holdlederen på chaufførpladsen.</span>
   </div>
 </section>

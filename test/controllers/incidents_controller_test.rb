@@ -190,4 +190,35 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     get incidents_url
     assert_select "a#incident_#{Incident.find_by!(incident_number: 129).id}", /Ingen deltagere/
   end
+
+  # Mine udrykninger: only the call-outs you were on.
+
+  test "Mine udrykninger shows only the call-outs you were on, and keeps the search" do
+    bob = users(:two)
+    mine = crew_callout(2).tap { |c| c.incident_participations.create!(user: bob) }
+    sign_in_as(bob)
+
+    get incidents_url
+    assert_select "nav[aria-label='Vis'] a", /Mine udrykninger\s*\(2\)/, "fixture call-out two + this one"
+    assert_operator rows.size, :>, 2
+
+    get incidents_url(vis: "mine")
+    assert_select "nav[aria-label='Vis'] a[aria-current='page']", /Mine udrykninger/
+    assert_equal [ mine.id, incidents(:two).id ].sort, rows.map { _1["id"].delete_prefix("incident_").to_i }.sort
+    assert_select "input[type=hidden][name=vis][value=mine]", 1, "the search keeps Mine"
+
+    get incidents_url(vis: "mine", q: { incident_number_text_or_address_or_incident_description_or_users_name_i_cont: "Brejning" })
+    assert_equal [ mine.id ], rows.map { _1["id"].delete_prefix("incident_").to_i }
+  end
+
+  test "Mine udrykninger with none says so, and admin has no switch" do
+    newbie = User.create!(name: "Ny Person", email: "ny@example.com", password: "secret123")
+    sign_in_as(newbie)
+    get incidents_url(vis: "mine")
+    assert_select "div", /Du har ikke været med på nogen udrykninger endnu/
+
+    sign_in_as(users(:one))
+    get incidents_url
+    assert_select "nav[aria-label='Vis']", 0
+  end
 end

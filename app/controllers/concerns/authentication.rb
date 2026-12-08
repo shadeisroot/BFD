@@ -10,6 +10,13 @@ module Authentication
     def allow_unauthenticated_access(**options)
       skip_before_action :require_authentication, **options
     end
+
+    # For pages only meant for people who are logged out (Log ind, Glemt adgangskode). Someone who is already
+    # logged in, e.g. after pressing Back right after logging in, goes to the Forside instead of seeing the
+    # login form inside the app.
+    def redirect_authenticated_users(**options)
+      before_action(**options) { redirect_to root_path if authenticated? }
+    end
   end
 
   private

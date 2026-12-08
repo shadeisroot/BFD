@@ -16,54 +16,79 @@
     </div>
   <% end %>
 
-  <section class="<%= section %>">
-    <h2 class="<%= heading %>">Personlige oplysninger</h2>
-    <div class="grid gap-5 sm:grid-cols-2">
-      <div class="flex flex-col gap-1.5 sm:col-span-2">
-        <%= form.label :name, "Navn", class: label %>
-        <%= form.text_field :name, class: input.(:name) %>
+  <% if user.new_record? %>
+    <%# A new user: admin only gives what's needed to log in. The person fills in their own address, birthday and
+        mobile (and radio and crew numbers, if they know them) at their first login (ProfileCompletionsController).
+        Hold and the rest can be set under Rediger afterwards. %>
+    <section class="<%= section %>">
+      <h2 class="<%= heading %>">Ny bruger</h2>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <%= form.label :name, "Navn", class: label %>
+          <%= form.text_field :name, autocomplete: "off", class: input.(:name) %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :email, "Email", class: label %>
+          <%= form.email_field :email, autocomplete: "off", class: input.(:email) %>
+          <span class="text-[13px] text-slate-500">Det er den, personen logger ind med.</span>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :start_date, "Startdato", class: label %>
+          <%= form.date_field :start_date, class: input.(:start_date) %>
+          <span class="text-[13px] text-slate-500">Dagen personen startede i korpset. Bruges til jubilæer.</span>
+        </div>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :email, "Email", class: label %>
-        <%= form.email_field :email, autocomplete: "off", class: input.(:email) %>
+    </section>
+  <% else %>
+    <section class="<%= section %>">
+      <h2 class="<%= heading %>">Personlige oplysninger</h2>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <%= form.label :name, "Navn", class: label %>
+          <%= form.text_field :name, class: input.(:name) %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :email, "Email", class: label %>
+          <%= form.email_field :email, autocomplete: "off", class: input.(:email) %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :phone, "Mobil", class: label %>
+          <%= form.telephone_field :phone, placeholder: "+45 12 34 56 78", class: input.(:phone) %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :address, "Adresse", class: label %>
+          <%= form.text_field :address, class: input.(:address) %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :date_of_birth, "Fødselsdag", class: label %>
+          <%= form.date_field :date_of_birth, class: input.(:date_of_birth) %>
+        </div>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :phone, "Mobil", class: label %>
-        <%= form.telephone_field :phone, placeholder: "+45 12 34 56 78", class: input.(:phone) %>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :address, "Adresse", class: label %>
-        <%= form.text_field :address, class: input.(:address) %>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :date_of_birth, "Fødselsdag", class: label %>
-        <%= form.date_field :date_of_birth, class: input.(:date_of_birth) %>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="<%= section %>">
-    <h2 class="<%= heading %>">Enhed</h2>
-    <div class="grid gap-5 sm:grid-cols-2">
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :start_date, "Startdato", class: label %>
-        <%= form.date_field :start_date, class: input.(:start_date) %>
-        <span class="text-[13px] text-slate-500">Dagen personen startede i korpset. Bruges til jubilæer.</span>
+    <section class="<%= section %>">
+      <h2 class="<%= heading %>">Enhed</h2>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :start_date, "Startdato", class: label %>
+          <%= form.date_field :start_date, class: input.(:start_date) %>
+          <span class="text-[13px] text-slate-500">Dagen personen startede i korpset. Bruges til jubilæer.</span>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :radio_number, "Radionr", class: label %>
+          <%= form.text_field :radio_number, class: input.(:radio_number) %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :team_id, "Hold", class: label %>
+          <%= form.collection_select :team_id, Team.ordered, :id, :name, { include_blank: "Uden hold" }, { class: input.(:team) } %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <%= form.label :crew_number, "Mandskabsnr", class: label %>
+          <%= form.text_field :crew_number, class: input.(:crew_number) %>
+        </div>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :radio_number, "Radionr", class: label %>
-        <%= form.text_field :radio_number, class: input.(:radio_number) %>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :team_id, "Hold", class: label %>
-        <%= form.collection_select :team_id, Team.ordered, :id, :name, { include_blank: "Uden hold" }, { class: input.(:team) } %>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :crew_number, "Mandskabsnr", class: label %>
-        <%= form.text_field :crew_number, class: input.(:crew_number) %>
-      </div>
-    </div>
-  </section>
+    </section>
+  <% end %>
 
   <section class="<%= section %>">
     <div>
@@ -82,24 +107,13 @@
     </div>
   </section>
 
-  <section class="<%= section %>">
-    <div>
-      <h2 class="<%= heading %>">Adgangskode</h2>
-      <% unless user.new_record? %>
-        <p class="mt-1 text-slate-500">Lad felterne stå tomme for at beholde den nuværende adgangskode.</p>
-      <% end %>
-    </div>
-    <div class="grid gap-5 sm:grid-cols-2">
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :password, "Adgangskode", class: label %>
-        <%= form.password_field :password, autocomplete: "new-password", class: input.(:password) %>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <%= form.label :password_confirmation, "Gentag adgangskode", class: label %>
-        <%= form.password_field :password_confirmation, autocomplete: "new-password", class: input.(:password_confirmation) %>
-      </div>
-    </div>
-  </section>
+  <% if user.new_record? %>
+    <%# No password: the new person gets a one-time code for their first login, shown after "Opret bruger". %>
+    <p class="flex items-start gap-3 rounded-xl bg-white px-4 py-3.5 text-slate-600 shadow-sm ring-1 ring-slate-900/5">
+      <svg class="mt-0.5 h-[18px] w-[18px] flex-none text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.25v2.75a.75.75 0 0 0 1.5 0v-3.5A.75.75 0 0 0 10 9H9Z" clip-rule="evenodd"/></svg>
+      <span>Når brugeren er oprettet, får du en <b class="font-semibold text-slate-800">engangskode</b>, som du giver personen. Første gang de logger ind, vælger de selv en adgangskode og udfylder adresse, fødselsdag og mobil. Radionr og mandskabsnr kan de skrive, hvis de kender dem.</span>
+    </p>
+  <% end %>
 
   <div class="flex flex-wrap items-center gap-2">
     <%= form.submit user.new_record? ? "Opret bruger" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>

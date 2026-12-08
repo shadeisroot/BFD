@@ -6,6 +6,11 @@
     Tilbage til mandskab
   <% end %>
 
+  <%# Right after the user was created: their one-time code for the first login. %>
+  <% if flash[:new_user] && flash[:reset_code] %>
+    <%= render "first_login", user: @user, code: flash[:reset_code] %>
+  <% end %>
+
   <% if notice.present? %>
     <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
   <% end %>

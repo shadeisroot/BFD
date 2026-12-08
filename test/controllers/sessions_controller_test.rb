@@ -47,4 +47,16 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
     assert_empty cookies[:session_id]
   end
+
+  test "Back after logging in: someone who is logged in goes to the Forside, not a login form inside the app" do
+    post session_path, params: { email: @user.email, password: "secret" }
+    assert_redirected_to root_path
+    get new_session_path
+    assert_redirected_to root_path
+  end
+
+  test "the login page tells Turbo not to keep a copy of it" do
+    get new_session_path
+    assert_select "meta[name='turbo-cache-control'][content='no-cache']"
+  end
 end

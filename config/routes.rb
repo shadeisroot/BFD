@@ -6,11 +6,19 @@ Rails.application.routes.draw do
   # Your own profile: GET /min-profil/edit shows the form, PATCH /min-profil saves it.
   resource :profile, only: %i[ edit update ], path: "min-profil"
   resource :session
-  resources :passwords, param: :token
+  # "Glemt adgangskode?" only says to contact an administrator (there is no email).
+  resources :passwords, only: :new
 
   resources :incidents
 
-  resources :users
+  resources :users do
+    # Admin resets someone's password and gets a one-time code: POST /users/1/nulstil-adgangskode
+    resource :password_reset, only: :create, path: "nulstil-adgangskode"
+  end
+  # After logging in with a one-time code you must choose a new password here before anything else.
+  resource :password_change, only: %i[ edit update ], path: "ny-adgangskode"
+  # A new user's first login, after choosing a password: address, birthday and mobile.
+  resource :profile_completion, only: %i[ edit update ], path: "dine-oplysninger"
   # Hold (teams), admin only: /hold, /hold/new, /hold/1/edit
   resources :teams, path: "hold", except: %i[ show ]
   # Køretøjer (vehicles), admin only: /koeretoejer, /koeretoejer/new, /koeretoejer/1/edit

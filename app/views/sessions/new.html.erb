@@ -1,4 +1,6 @@
 <% content_for :title, "Log ind" %>
+<%# Don't let Turbo keep a copy of this page: Back after logging in must ask the server (which sends you on to the Forside). %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <% card = "flex flex-col gap-5 rounded-[18px] bg-white p-6 sm:p-7 shadow-[0_1px_2px_rgba(15,23,42,.05),0_8px_24px_-12px_rgba(15,23,42,.12)] ring-1 ring-slate-900/5" %>
 <% label = "font-semibold text-slate-900" %>
@@ -23,6 +25,7 @@
       </div>
       <%# After a failed login the password field is marked red (the message itself is shown by the layout). %>
       <%= render "sessions/password_field", form: form, field: :password, placeholder: "Din adgangskode", bad: flash[:alert].present? %>
+      <span class="text-[13px] text-slate-500">Har du fået en engangskode af en administrator, så skriv den her.</span>
     </div>
 
     <label class="flex items-center gap-2 text-slate-700">

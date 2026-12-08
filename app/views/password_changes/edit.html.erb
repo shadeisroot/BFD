@@ -1,0 +1,40 @@
+<% content_for :title, "Vælg ny adgangskode" %>
+<%# Shown as a card in the middle of the page, like Log ind, with no sidebar: nothing else works until this is done. %>
+<% content_for :card_page, true %>
+<% card = "flex flex-col gap-5 rounded-[18px] bg-white p-6 sm:p-7 shadow-[0_1px_2px_rgba(15,23,42,.05),0_8px_24px_-12px_rgba(15,23,42,.12)] ring-1 ring-slate-900/5" %>
+<% label = "font-semibold text-slate-900" %>
+
+<p class="rounded-xl bg-amber-50 px-3.5 py-2.5 font-medium text-amber-800 ring-1 ring-inset ring-amber-600/15">
+  Du er logget ind med en engangskode. Vælg din egen adgangskode for at fortsætte.
+</p>
+
+<section class="<%= card %>">
+  <div>
+    <% if Current.user.profile_pending? %>
+      <p class="text-[13px] font-semibold text-slate-500">Trin 1 af 2</p>
+    <% end %>
+    <h1 class="text-[22px] font-bold text-slate-900">Vælg ny adgangskode</h1>
+    <p class="mt-1 text-slate-500">Hej <%= Current.user.first_name %>. Den nye adgangskode bruger du, næste gang du logger ind.</p>
+  </div>
+
+  <% if @error %>
+    <p id="alert" class="rounded-xl bg-red-50 px-3.5 py-2.5 font-medium text-red-700 ring-1 ring-inset ring-red-600/15"><%= @error %></p>
+  <% end %>
+
+  <%= form_with url: password_change_path, method: :patch, class: "flex flex-col gap-4" do |form| %>
+    <%# The email, hidden, so the browser's password manager saves the new password for the right account. %>
+    <input type="text" name="username" value="<%= Current.user.email %>" autocomplete="username" hidden>
+    <div class="flex flex-col gap-1.5">
+      <%= form.label :password, "Ny adgangskode", class: label %>
+      <%= render "sessions/password_field", form: form, field: :password, autocomplete: "new-password", bad: @error.present? %>
+      <span class="text-[13px] text-slate-500">Mindst <%= PasswordChangesController::MIN_LENGTH %> tegn.</span>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= form.label :password_confirmation, "Gentag ny adgangskode", class: label %>
+      <%= render "sessions/password_field", form: form, field: :password_confirmation, autocomplete: "new-password", bad: @error.present? %>
+    </div>
+    <%= form.submit Current.user.profile_pending? ? "Gem og fortsæt" : "Gem og gå til forsiden", class: "mt-1 rounded-full bg-red-600 px-5 py-3 font-bold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+  <% end %>
+
+  <%= button_to "Log ud", session_path, method: :delete, class: "w-full rounded-full px-2 py-1 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer" %>
+</section>

@@ -48,6 +48,12 @@ class User < ApplicationRecord
   validates :radio_number, length: { maximum: 30 }
   validates :crew_number, length: { maximum: 30 }
   validates :start_date, presence: true
+  # At their first login a new user must fill in these themselves (Dine oplysninger, ProfileCompletionsController).
+  # Only checked there, so admin can still save a user who hasn't done it yet.
+  validates :address, :phone, :date_of_birth, presence: { message: "skal udfyldes" }, on: :profile_completion
+  validate :born_before_today, on: :profile_completion
+  # A real phone number (Phonelib, Danish by default). The general check above only limits the length.
+  validates :phone, phone: { possible: true, allow_blank: true, default_country: "DK" }, on: :profile_completion
 
   # Whole years in the fire brigade on the given day, e.g. 25 on the day of a 25-year jubilæum.
   def years_of_service(on = Date.current)
@@ -78,8 +84,84 @@ class User < ApplicationRecord
     can_see_addresses? || user == self
   end
 
+  # Passwords without email: admin gives the person a one-time code (by phone, sms or at the station), both when
+  # creating a new user and when resetting a forgotten password on Rediger bruger. The person logs in with their
+  # email and the code, and must then choose their own password (PasswordChangesController).
+  # The code is stored hashed and works once. Words are without æ, ø and å so the code is easy to type anywhere.
+  RESET_CODE_WORDS = %w[alarm brand hjelm kanon lygte pumpe sirene slange spand stige tank vand].freeze
+  # A reset code is for someone waiting to log in now; a new user may not get to it the same day.
+  RESET_CODE_LIFETIME = 24.hours
+  FIRST_CODE_LIFETIME = 7.days
+
+  # A new user starts with a random password nobody knows (has_secure_password needs one), and gets a code.
+  def self.random_password
+    SecureRandom.base58(40)
+  end
+
+  # Gives a new one-time code and returns it, e.g. "brand-739214". The code is not stored, so this is the only
+  # time it can be shown. The current password stops working, and the person is logged out everywhere.
+  # Columns are written directly, so an old record that no longer passes validation can still be reset.
+  def issue_login_code!(lifetime:)
+    code = "#{RESET_CODE_WORDS[SecureRandom.random_number(RESET_CODE_WORDS.size)]}-#{SecureRandom.random_number(1_000_000).to_s.rjust(6, "0")}"
+    transaction do
+      update_columns(password_digest: hash_secret(self.class.random_password), reset_code_digest: hash_secret(code),
+                     reset_code_expires_at: lifetime.from_now, must_change_password: true, updated_at: Time.current)
+      sessions.destroy_all
+    end
+    code
+  end
+
+  # A forgotten password: a code that works for RESET_CODE_LIFETIME.
+  def reset_password!
+    issue_login_code!(lifetime: RESET_CODE_LIFETIME)
+  end
+
+  # A new user's first login: a code that works for FIRST_CODE_LIFETIME.
+  def issue_first_login_code!
+    issue_login_code!(lifetime: FIRST_CODE_LIFETIME)
+  end
+
+  # Has never chosen their own password, i.e. a new user who hasn't logged in yet.
+  def never_logged_in?
+    password_chosen_at.nil?
+  end
+
+  # The person with this email, if the code is theirs and still valid. Used by the login form.
+  def self.authenticate_by_reset_code(email:, code:)
+    user = find_by(email: email.to_s.strip.downcase)
+    user if user&.reset_code_matches?(code)
+  end
+
+  def reset_code_matches?(code)
+    reset_code_digest.present? && reset_code_expires_at&.future? &&
+      BCrypt::Password.new(reset_code_digest).is_password?(code.to_s.strip.downcase)
+  end
+
+  # A code has been made and not used yet (it may have run out: see reset_code_expires_at).
+  def reset_code_waiting?
+    must_change_password? && reset_code_digest.present?
+  end
+
+  # The person has chosen their new password: the code stops working.
+  def choose_new_password!(password)
+    self.password = password
+    update_columns(password_digest: password_digest, reset_code_digest: nil, reset_code_expires_at: nil,
+                   must_change_password: false, password_chosen_at: Time.current, updated_at: Time.current)
+  end
+
   # Admins and team leaders can create and edit incidents and drills.
   def can_manage_incidents_and_drills?
     admin? || team_leader?
   end
+
+  private
+    def born_before_today
+      errors.add(:date_of_birth, "skal være før i dag") if date_of_birth && date_of_birth >= Date.current
+    end
+
+    # Hashed like has_secure_password does it (cheaper in tests, like Rails' own passwords).
+    def hash_secret(secret)
+      cost = ActiveModel::SecurePassword.min_cost ? BCrypt::Engine::MIN_COST : BCrypt::Engine.cost
+      BCrypt::Password.create(secret, cost: cost)
+    end
 end

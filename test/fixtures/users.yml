@@ -10,6 +10,7 @@ one:
   radio_number: MyString
   crew_number: MyString
   role: admin # Alice can do everything. Bob (below) is a normal member.
+  password_chosen_at: 2026-01-05 10:00:00 # has logged in and chosen a password (not a new user)
 
 two:
   password_digest: $2a$12$CJWY/PiBUUsTo2JR7EMM4.i6NI0fr5LcKj0H363XqM4CqI8ZNhPDq # Generated with BCrypt::Password.create("secret")
@@ -20,3 +21,4 @@ two:
   date_of_birth: 2026-11-02
   radio_number: MyString
   crew_number: MyString
+  password_chosen_at: 2026-01-05 10:00:00

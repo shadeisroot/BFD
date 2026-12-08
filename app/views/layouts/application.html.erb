@@ -28,7 +28,8 @@
   </head>
 
   <body class="bg-slate-100 text-slate-700 antialiased">
-    <% if authenticated? %>
+    <%# Pages that set content_for :card_page (Vælg ny adgangskode) use the card layout below, also when logged in. %>
+    <% if authenticated? && !content_for?(:card_page) %>
       <%# The faint BFC emblem, centered in the content area (on desktop the 240px sidebar is left out, hence +120px).
           "fixed" keeps it in place when you scroll, and -z-10 puts it behind all the content. %>
       <%= image_tag "bfc-emblem.svg", alt: "", aria: { hidden: true },
@@ -44,7 +45,7 @@
         </main>
       </div>
     <% else %>
-      <%# Not logged in (log in, forgot password, new password): one card in the middle of the page. %>
+      <%# Not logged in (log in, forgot password), or a card page: one card in the middle of the page. %>
       <main class="min-h-screen grid place-items-center px-4 py-12 text-sm">
         <div class="w-full max-w-[400px] flex flex-col gap-6">
           <%# The big red BFC emblem above the card. %>

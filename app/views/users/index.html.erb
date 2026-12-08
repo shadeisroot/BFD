@@ -43,13 +43,27 @@
   <% end %>
 
   <%= turbo_frame_tag "users", class: "flex flex-col gap-5 transition-opacity aria-busy:opacity-60" do %>
-    <p class="text-sm text-slate-500">
-      <%= @users.size %> <%= @users.size == 1 ? "bruger" : "brugere" %>
-    </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-slate-500">
+        <%= @users.size %> <%= @users.size == 1 ? "bruger" : "brugere" %><%= " har ikke logget ind" if @waiting_only %>
+      </p>
+      <%# Admin: Alle / Har ikke logget ind. The search stays as it is. %>
+      <% if @waiting_count.to_i.positive? || @waiting_only %>
+        <% here = request.query_parameters.except("vis", "page") %>
+        <nav class="inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5" aria-label="Vis">
+          <%= link_to "Alle", users_path(here), class: [ "rounded-full px-3.5 py-1.5 font-semibold", @waiting_only ? "text-slate-500 hover:text-slate-900" : "bg-slate-900 text-white" ] %>
+          <%= link_to users_path(here.merge(vis: "ventende")), class: [ "rounded-full px-3.5 py-1.5 font-semibold", @waiting_only ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-900" ] do %>
+            Har ikke logget ind <span class="tabular-nums opacity-70">(<%= @waiting_count %>)</span>
+          <% end %>
+        </nav>
+      <% end %>
+    </div>
 
     <% if @users.empty? %>
       <div class="rounded-xl bg-white px-5 py-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-900/5">
-        <% if User.none? %>
+        <% if @waiting_only %>
+          Alle har logget ind. Ingen venter på en kode.
+        <% elsif User.none? %>
           Der er intet mandskab endnu.
         <% else %>
           Ingen i mandskabet matcher din søgning.
@@ -73,6 +87,12 @@
               <div class="min-w-0">
                 <%= link_to user.name, user, data: { turbo_frame: "_top" }, class: "font-semibold text-slate-900 hover:text-red-700" %>
                 <div class="text-slate-500 wrap-break-words"><%= user.email %></div>
+                <%# Admin: a one-time code is waiting for this person (only admin hands them out). %>
+                <% if Current.user.admin? && user.must_change_password? %>
+                  <span class="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                    <%= user.never_logged_in? ? "Har ikke logget ind endnu" : "Venter på ny adgangskode" %>
+                  </span>
+                <% end %>
               </div>
             </div>
 

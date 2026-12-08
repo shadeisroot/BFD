@@ -40,11 +40,27 @@
     <% end %>
   </div>
 
+  <%# Alle / Mine udrykninger. Full page links, so the search form below always knows which one you're on.
+      The admin account is never on a call-out, so it doesn't get the switch. %>
+  <% unless Current.user.admin? %>
+    <% here = request.query_parameters.except("vis", "page") %>
+    <nav class="self-start inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5" aria-label="Vis">
+      <%= link_to "Alle", incidents_path(here), aria: { current: (@mine ? nil : "page") },
+            class: [ "rounded-full px-3.5 py-1.5 font-semibold", @mine ? "text-slate-500 hover:text-slate-900" : "bg-red-600 text-white" ] %>
+      <%= link_to incidents_path(here.merge(vis: "mine")), aria: { current: (@mine ? "page" : nil) },
+            class: [ "rounded-full px-3.5 py-1.5 font-semibold", @mine ? "bg-red-600 text-white" : "text-slate-500 hover:text-slate-900" ] do %>
+        Mine udrykninger <span class="tabular-nums opacity-75">(<%= @my_count %>)</span>
+      <% end %>
+    </nav>
+  <% end %>
+
   <%= search_form_for @q, url: incidents_path,
         html: {
           class: "flex flex-wrap items-center gap-2",
           data: { controller: "search-form", turbo_frame: "incidents", turbo_action: "advance" }
         } do |f| %>
+    <%# Keeps "Mine udrykninger" when you search. %>
+    <%= hidden_field_tag :vis, "mine", id: nil if @mine %>
     <%= f.search_field :incident_number_text_or_address_or_incident_description_or_users_name_i_cont,
           placeholder: "Søg på nr, sted, beskrivelse eller deltager...",
           data: { action: "input->search-form#submit" },
@@ -67,7 +83,7 @@
     <%= f.submit "Søg", name: nil,
           class: "rounded-full bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900 cursor-pointer" %>
 
-    <%= link_to "Ryd", incidents_path, class: "text-sm text-slate-500 hover:text-slate-800" %>
+    <%= link_to "Ryd", incidents_path(vis: ("mine" if @mine)), class: "text-sm text-slate-500 hover:text-slate-800" %>
   <% end %>
 
   <%# data-turbo-action "advance": clicks inside the list (like the page links) also update the address bar. %>
@@ -90,7 +106,11 @@
           shadow-sm ring-1 ring-slate-900/5
         "
       >
-        <% if Incident.none? %>
+        <% if @mine && @my_count.zero? %>
+          Du har ikke været med på nogen udrykninger endnu.
+        <% elsif @mine %>
+          Ingen af dine udrykninger matcher din søgning.
+        <% elsif Incident.none? %>
           Der er ingen udrykninger endnu. Tryk på "Ny udrykning" for at oprette
           den første.
         <% else %>

@@ -12,6 +12,10 @@ class IncidentsController < ApplicationController
     # Searching for a person's name joins the crew, which would list a call-out once per person on it.
     # So the search only picks out which call-outs match, and the list shows each of them once, in the order above.
     matching = @q.result.reorder(nil).select(:id)
+    # "Mine udrykninger" (?vis=mine): only the call-outs you were on. The search, dates and sorting still apply.
+    @mine = params[:vis] == "mine"
+    matching = matching.where(id: Current.user.incident_participations.select(:incident_id)) if @mine
+    @my_count = Current.user.incident_participations.count
     @incidents = Incident.where(id: matching).public_send(sort).preload(incident_participations: { user: :team })
 
     # How many call-outs each month has in this search, for the month headings, e.g. { [2026, 11] => 5 }.

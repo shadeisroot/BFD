@@ -116,11 +116,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
     get users_url, params: { q: { address_cont: "Carlsgade" } }
     assert_select "#user_#{@carl.id}" # the address search is ignored, so everyone is listed
-    assert_select "#user_#{@user.id}"
+    assert_select "#user_#{users(:two).id}"
 
     get users_url, params: { q: { name_or_email_or_phone_or_address_or_radio_number_or_team_name_or_crew_number_i_cont: "Carlsgade" } }
     assert_select "#user_#{@carl.id}", count: 1
-    assert_select "#user_#{@user.id}" # also ignored: no one is filtered out by address
+    assert_select "#user_#{users(:two).id}" # also ignored: no one is filtered out by address
 
     get users_url, params: { q: { name_or_email_or_phone_or_radio_number_or_team_name_or_crew_number_i_cont: "Carlsgade" } }
     assert_select "#user_#{@carl.id}", count: 0
@@ -201,7 +201,17 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@carl = User.create!(name: "Carl Holm", email: "carl@example.com", password: "secret123", role: :team_leader))
     get users_url(vis: "ventende")
     assert_select "#user_#{frida.id} span", text: "Har ikke logget ind endnu", count: 0
-    assert_select "#user_#{@user.id}", 1, "the filter is admin only"
+    assert_select "#user_#{@carl.id}", 1, "the filter is admin only: Carl, who has no code waiting, is listed"
+  end
+
+  test "the admin account is not listed on Mandskab, also not when searching for it" do
+    get users_url
+    assert_select "#user_#{users(:one).id}", 0
+    assert_select "#user_#{users(:two).id}"
+    assert_select "p", /1 bruger\b/
+
+    get users_url, params: { q: { name_or_email_or_phone_or_address_or_radio_number_or_team_name_or_crew_number_i_cont: "alice" } }
+    assert_select "#user_#{users(:one).id}", 0
   end
 
   test "a Mandskab tile is a link to the person, and the phone number can be called" do

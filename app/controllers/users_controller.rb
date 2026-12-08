@@ -6,13 +6,14 @@ class UsersController < ApplicationController
   # GET /users or /users.json
   def index
     @q = User.ransack(params[:q], auth_object: Current.user) # members can't search on address, see User.ransackable_attributes
-    @users = @q.result.includes(:team)
+    # The admin account is not a person in the crew (like on Hold, Scoretavle and Løndata), so it isn't listed.
+    @users = @q.result.where.not(role: :admin).includes(:team)
     @users = @users.order(:name) if @q.sorts.empty?
 
     # Admin: who has a one-time code waiting (new users who haven't logged in, and resets), so nobody is forgotten.
     # ?vis=ventende shows only them.
     if Current.user.admin?
-      @waiting_count = User.where(must_change_password: true).count
+      @waiting_count = User.where(must_change_password: true).where.not(role: :admin).count
       @waiting_only = params[:vis] == "ventende"
       @users = @users.where(must_change_password: true) if @waiting_only
     end

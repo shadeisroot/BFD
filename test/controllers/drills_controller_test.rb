@@ -84,4 +84,10 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
     get drills_url
     assert_redirected_to new_session_url
   end
+
+  test "a drill tile is a link to the drill" do
+    drill = Drill.create!(title: "Røgdykning", drill_type: "smoke_diving", held_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+    get drills_url
+    assert_select "article##{ActionView::RecordIdentifier.dom_id(drill)}.relative a[href=?][class*='after:inset-0']", drill_path(drill), "Røgdykning"
+  end
 end

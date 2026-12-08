@@ -81,11 +81,12 @@
       <div class="flex flex-col gap-2 -mt-2 md:mt-0">
         <% @users.each do |user| %>
           <% initials = user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %>
-          <div id="<%= dom_id user %>" class="grid <%= columns %> gap-x-4 gap-y-2 items-center rounded-xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-900/5 text-sm">
+          <%# The whole tile opens the person: the name link stretches over it (::after). Phone, Rediger and Slet sit above it. %>
+          <div id="<%= dom_id user %>" class="relative grid <%= columns %> gap-x-4 gap-y-2 items-center rounded-xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300 text-sm">
             <div class="flex items-center gap-3 min-w-0">
               <span class="grid h-9 w-9 flex-none place-items-center rounded-full text-xs font-semibold <%= team_color(user.team, :avatar) %>"><%= initials %></span>
               <div class="min-w-0">
-                <%= link_to user.name, user, data: { turbo_frame: "_top" }, class: "font-semibold text-slate-900 hover:text-red-700" %>
+                <%= link_to user.name, user, data: { turbo_frame: "_top" }, class: "font-semibold text-slate-900 hover:text-red-700 after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-red-500" %>
                 <div class="text-slate-500 wrap-break-words"><%= user.email %></div>
                 <%# Admin: a one-time code is waiting for this person (only admin hands them out). %>
                 <% if Current.user.admin? && user.must_change_password? %>
@@ -97,7 +98,12 @@
             </div>
 
             <div class="min-w-0">
-              <div class="tabular-nums text-slate-700"><%= display_phone(user.phone) %></div>
+              <%# Tap to call (on a phone). %>
+              <% if user.phone.present? %>
+                <%= link_to display_phone(user.phone), "tel:#{user.phone}", class: "relative z-10 tabular-nums text-slate-700 hover:text-red-700 hover:underline" %>
+              <% else %>
+                <div class="tabular-nums text-slate-700">—</div>
+              <% end %>
               <% if Current.user.can_see_address_of?(user) %>
                 <div class="text-slate-500"><%= user.address.presence || "Ingen adresse" %></div>
               <% end %>
@@ -111,7 +117,7 @@
               <span class="font-semibold tabular-nums text-slate-900" title="Mandskabsnr"><%= user.crew_number.presence || "—" %></span>
             </div>
 
-            <div class="flex gap-1 md:justify-end">
+            <div class="relative z-10 flex gap-1 md:justify-end">
               <% if Current.user.admin? %>
                 <%= link_to "Rediger", edit_user_path(user), data: { turbo_frame: "_top" }, class: "rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100" %>
                 <%= button_to "Slet", user, method: :delete, form: { data: { turbo_frame: "_top" } }, class: "rounded-full px-3 py-1.5 font-medium text-red-600 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>

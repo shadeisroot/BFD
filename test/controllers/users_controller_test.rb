@@ -203,4 +203,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "#user_#{frida.id} span", text: "Har ikke logget ind endnu", count: 0
     assert_select "#user_#{@user.id}", 1, "the filter is admin only"
   end
+
+  test "a Mandskab tile is a link to the person, and the phone number can be called" do
+    users(:two).update!(phone: "+45 22 33 44 55")
+    get users_url
+    assert_select "#user_#{users(:two).id}.relative a[href=?][class*='after:inset-0']", user_path(users(:two)), "Bob"
+    assert_select "#user_#{users(:two).id} a[href='tel:+4522334455'].relative.z-10"
+  end
 end

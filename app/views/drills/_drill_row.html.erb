@@ -1,8 +1,9 @@
-<%# One drill in the list: when, what and where. next_up marks the next drill in red. %>
+<%# One drill in the list: when, what and where. next_up marks the next drill in red.
+    The whole tile opens the drill: the title link stretches over it (::after). %>
 <% icon = "h-3.5 w-3.5 flex-none text-slate-400" %>
 
 <article id="<%= dom_id drill %>"
-         class="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-2xl bg-white px-4 py-3.5 shadow-sm ring-1 <%= next_up ? "ring-red-200 shadow-[inset_3px_0_0_var(--color-red-600)]" : "ring-slate-900/5" %>">
+         class="relative grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-2xl bg-white px-4 py-3.5 shadow-sm ring-1 <%= next_up ? "ring-red-200 shadow-[inset_3px_0_0_var(--color-red-600)] hover:ring-red-300" : "ring-slate-900/5 hover:ring-slate-300" %>">
 
   <span class="self-start rounded-xl py-1.5 text-center leading-tight <%= next_up ? "bg-red-600 text-white" : "bg-slate-100" %>">
     <b class="block text-xl tabular-nums <%= next_up ? "text-white" : "text-slate-900" %>"><%= drill.held_at.strftime("%d") %></b>
@@ -11,7 +12,7 @@
 
   <div class="flex min-w-0 flex-col gap-1">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <%= link_to drill.title, drill, class: "text-[15px] font-bold text-slate-900 hover:text-red-600" %>
+      <%= link_to drill.title, drill, class: "text-[15px] font-bold text-slate-900 hover:text-red-600 after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-red-500" %>
       <% if drill.type_name %>
         <span class="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold <%= drill_type_classes(drill) %>"><%= drill.type_name %></span>
       <% end %>

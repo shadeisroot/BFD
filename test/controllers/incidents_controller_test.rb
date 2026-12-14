@@ -140,7 +140,8 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
 
     row = css_select("a#incident_#{incidents(:one).id}").first
     assert_match(/\b2\s+nov\b/, row.text)
-    assert_match "kl. 14:09", row.text # the fixture says 13:09 in UTC, which is 14:09 in Danish time
+    # The fixture says 13:09 in UTC, which is 14:09 in Danish time. \s+: the HTML may break the line between them.
+    assert_match(/kl\.\s+14:09/, row.text)
   end
 
   test "a month split across pages gets its heading again on the next page" do

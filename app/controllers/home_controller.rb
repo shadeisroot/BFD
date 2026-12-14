@@ -1,6 +1,8 @@
 # The Forside: the image slider, a greeting with your own numbers, the newest call-outs, mærkedage, the next drills
 # and your team.
 class HomeController < ApplicationController
+  LATEST_CALLOUTS = 8
+
   def index
     me = Current.user
     month = Time.current.all_month
@@ -18,8 +20,9 @@ class HomeController < ApplicationController
     @board = Scoreboard.new(Time.current.all_year)
     @my_score = @board.place_of(me)
 
-    # The 5 newest call-outs, and what you did on each (nil = you weren't there).
-    @latest = Incident.order(occurred_at: :desc, id: :desc).limit(5).includes(:incident_participations)
+    # The 8 newest call-outs, and what you did on each (nil = you weren't there). 8 makes the card about as tall as the
+    # column beside it (Mærkedage, Næste øvelser, Mit hold).
+    @latest = Incident.order(occurred_at: :desc, id: :desc).limit(LATEST_CALLOUTS).includes(:incident_participations)
     @my_parts = IncidentParticipation.where(user: me, incident: @latest).index_by(&:incident_id)
 
     @marked_days = MarkedDays.new

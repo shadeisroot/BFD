@@ -5,7 +5,8 @@
 <% card = "flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" %>
 <% more_link = "text-[13px] font-semibold text-red-700 hover:text-red-800" %>
 
-<div class="w-full max-w-6xl flex flex-col gap-5 text-sm">
+<%# The page fills the screen's width; the slider grows in width only (see _slider). %>
+<div class="w-full flex flex-col gap-5 text-sm">
   <%# Green messages from pages that send you here, e.g. "Velkommen, Gry! Dine oplysninger er gemt." after the first
       login, or "Din adgangskode er gemt." after a reset. %>
   <% if notice.present? %>
@@ -83,8 +84,9 @@
     <% end %>
   </div>
 
-  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-    <%# Left: the newest call-outs, with the date block from the Udrykninger list. %>
+  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-stretch">
+    <%# Left: the newest call-outs, with the date block from the Udrykninger list. On wide screens the card is as tall as
+        the right column, with the footer at the bottom. %>
     <section class="<%= card %>">
       <div class="flex items-baseline justify-between gap-3">
         <h2 class="text-base font-bold text-slate-900">Seneste udrykninger</h2>
@@ -123,6 +125,11 @@
               <% end %>
             <% end %>
           <% end %>
+        </div>
+        <% mine = @my_parts.size %>
+        <div class="mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-3 text-[12.5px] text-slate-500">
+          <span>Du var med på <%= mine %> af de <%= @latest.size %> seneste</span>
+          <%= link_to "Mine udrykninger ›", incidents_path(vis: "mine"), class: more_link %>
         </div>
       <% end %>
     </section>

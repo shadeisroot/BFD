@@ -78,4 +78,18 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Læg billeder på", count: 0
     assert_select "[data-controller=slider]", count: 0
   end
+
+  test "the newest 8 call-outs show, with how many you were on and a link to Mine udrykninger" do
+    me = users(:one)
+    9.times { |i| Incident.create!(occurred_at: (i + 1).hours.from_now, incident_description: "Ny udrykning #{i}", compensation: 2) }
+    newest = Incident.order(occurred_at: :desc, id: :desc).first
+    newest.incident_participations.create!(user: me, role: "deployed")
+    sign_in_as(me)
+
+    get root_url
+    assert_select "a[href^='/incidents/']", text: /Ny udrykning \d/, count: 8
+    assert_select "a[href^='/incidents/']", text: /Ny udrykning 0\b/, count: 0
+    assert_select "span", "Du var med på 1 af de 8 seneste"
+    assert_select "a[href=?]", incidents_path(vis: "mine"), "Mine udrykninger ›"
+  end
 end

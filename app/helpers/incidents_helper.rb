@@ -38,11 +38,11 @@ module IncidentsHelper
     crew = incident.crew_in_order
     return tag.span("Ingen deltagere", class: "text-[13px] text-slate-400") if crew.empty?
 
-    badge = "grid h-7 w-7 place-items-center rounded-full text-[10px] font-semibold ring-2 ring-white"
+    badge = "h-7 w-7 text-[10px] font-semibold ring-2 ring-white"
     badges = crew.first(CREW_BADGES).map do |p|
-      tag.span(p.user.initials, class: [ badge, team_color(p.user.team, :avatar) ], title: "#{p.user.name} · #{p.role_label}")
+      avatar_tag(p.user, badge, title: "#{p.user.name} · #{p.role_label}")
     end
-    badges << tag.span("+#{crew.size - CREW_BADGES}", class: [ badge, "bg-slate-100 text-slate-600" ]) if crew.size > CREW_BADGES
+    badges << tag.span("+#{crew.size - CREW_BADGES}", class: [ "grid place-items-center rounded-full", badge, "bg-slate-100 text-slate-600" ]) if crew.size > CREW_BADGES
 
     term = term.to_s.strip
     match = term.present? && crew.find { |p| p.user.name.downcase.include?(term.downcase) }

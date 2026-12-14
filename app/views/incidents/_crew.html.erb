@@ -2,7 +2,7 @@
     Step 1: tap who was there. Step 2: pick what each of them did (Indsat, Chauffør or Ej indsat).
     The team leader is set apart: the team leader who creates the call-out, or the one the admin picks.
     What is sent: incident[crew][USER_ID] = role for everyone picked, and incident[leader_id] (admin only). %>
-<% people = User.where.not(role: :admin).includes(:team).order(:name).to_a %>
+<% people = User.where.not(role: :admin).includes(:team, avatar_attachment: :blob).order(:name).to_a %>
 <% crew = people.group_by(&:team) %>
 <%# The teams in their usual order (Team.ordered), then "Uden hold" last. %>
 <% teams = Team.ordered.select { |team| crew.key?(team) } + (crew.key?(nil) ? [ nil ] : []) %>
@@ -75,7 +75,7 @@
       <div data-crew-target="row" data-user-id="<%= user.id %>" <%= "hidden" unless roles.key?(user.id) %>
            class="grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-x-3.5 gap-y-2 rounded-xl bg-slate-50 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_11rem_5rem]">
         <span class="grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] items-center gap-2.5">
-          <span class="grid h-8 w-8 place-items-center rounded-full text-[11px] font-bold <%= team_color(team, :avatar) %>"><%= initials.(user) %></span>
+          <%= avatar_tag(user, "h-8 w-8 text-[11px] font-bold", color: team_color(team, :avatar)) %>
           <span class="min-w-0">
             <b class="block truncate font-semibold text-slate-900"><%= user.name %></b>
             <small class="text-xs font-bold <%= team_color(team, :text) %>"><%= team_label(team) %></small>

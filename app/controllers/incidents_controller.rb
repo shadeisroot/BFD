@@ -16,7 +16,7 @@ class IncidentsController < ApplicationController
     @mine = params[:vis] == "mine"
     matching = matching.where(id: Current.user.incident_participations.select(:incident_id)) if @mine
     @my_count = Current.user.incident_participations.count
-    @incidents = Incident.where(id: matching).public_send(sort).preload(incident_participations: { user: :team })
+    @incidents = Incident.where(id: matching).public_send(sort).preload(incident_participations: { user: [ :team, { avatar_attachment: :blob } ] })
 
     # How many call-outs each month has in this search, for the month headings, e.g. { [2026, 11] => 5 }.
     # Counted over the whole search, so a month split across two pages still shows its full number.
@@ -31,7 +31,7 @@ class IncidentsController < ApplicationController
   end
 
   def show
-    @incident = Incident.includes(incident_participations: [ :vehicle, { user: :team } ]).find(params[:id])
+    @incident = Incident.includes(incident_participations: [ :vehicle, { user: [ :team, { avatar_attachment: :blob } ] } ]).find(params[:id])
   end
 
   def new

@@ -5,9 +5,4 @@ module ScoreboardHelper
     current = { periode: @mode, aar: @year, maaned: (@month if @mode == "maaned"), sorter: (@sort if @sort == "timer") }
     current.merge(changes).compact
   end
-
-  # "AB" for "Anne Bach"
-  def scoreboard_initials(user)
-    user.name.split.values_at(0, -1).uniq.map { |word| word[0] }.join.upcase
-  end
 end

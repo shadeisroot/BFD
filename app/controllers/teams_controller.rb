@@ -6,7 +6,7 @@ class TeamsController < ApplicationController
   before_action :set_team, only: %i[ edit update destroy ]
 
   def index
-    @teams = Team.ordered.includes(:users)
+    @teams = Team.ordered.includes(users: { avatar_attachment: :blob })
     @without_team = User.where(team_id: nil).where.not(role: :admin).order(:name)
 
     # This year's numbers per team: call-outs where someone from the team was on, and the team's hours together.

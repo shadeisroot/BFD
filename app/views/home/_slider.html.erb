@@ -3,11 +3,13 @@
          aria-roledescription="karrusel" aria-label="Nyheder fra stationen" tabindex="0"
          data-controller="slider"
          data-action="mouseenter->slider#pause mouseleave->slider#resume focusin->slider#pause focusout->slider#resume keydown->slider#keydown">
-  <div class="relative aspect-[16/9] sm:aspect-[21/8]">
+  <%# 21:8, but never taller than 440 px: on a wide screen the slider gets wider, not taller, and a little more of the
+      top and bottom of the photo is cut. The crop sits a bit above the middle so faces in group photos stay in. %>
+  <div class="relative w-full aspect-[16/9] max-h-[440px] sm:aspect-[21/8]">
     <% slides.each_with_index do |slide, i| %>
       <figure class="absolute inset-0 m-0 transition-opacity duration-500 motion-reduce:transition-none <%= i.zero? ? "opacity-100" : "opacity-0 pointer-events-none" %>"
               data-slider-target="slide" aria-roledescription="billede" aria-label="Billede <%= i + 1 %> af <%= slides.size %>">
-        <%= image_tag slide.image, alt: "", class: "h-full w-full object-cover", loading: i.zero? ? "eager" : "lazy" %>
+        <%= image_tag slide.image, alt: "", class: "h-full w-full object-cover object-[center_35%]", loading: i.zero? ? "eager" : "lazy" %>
         <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent px-6 pb-6 pt-16 sm:px-8 sm:pb-7">
           <p class="text-xl font-extrabold text-white sm:text-2xl"><%= slide.title %></p>
           <% if slide.text %><p class="mt-1 max-w-xl text-sm font-medium text-white/80"><%= slide.text %></p><% end %>

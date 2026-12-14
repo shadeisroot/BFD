@@ -1,7 +1,9 @@
 <% content_for :title, "Udrykninger" %>
 
-<%# Date block | VB nr | Beskrivelse (with time and Sted under it) | Deltagere | Aflønning | ›.
-    Under 1024 px wide: the date block on the left, VB nr, Beskrivelse and Deltagere stacked next to it, and ›. %>
+<%#
+  Date block | VB nr | Beskrivelse (with time and Sted under it) | Deltagere | Aflønning | ›.
+  Under 1024 px wide: the date block on the left, VB nr, Beskrivelse and Deltagere stacked next to it, and ›.
+%>
 <% columns = "grid-cols-[3.25rem_minmax(0,1fr)_1.25rem] lg:grid-cols-[3.5rem_5.75rem_minmax(0,1fr)_10rem_5.25rem_1.25rem] xl:grid-cols-[3.5rem_5.75rem_minmax(0,1fr)_12.5rem_5.25rem_1.25rem]" %>
 <% clock = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-12.25a.75.75 0 0 0-1.5 0V10c0 .2.08.39.22.53l2.5 2.5a.75.75 0 1 0 1.06-1.06l-2.28-2.28V5.75Z"), class: "h-3 w-3 flex-none", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
 <% pin = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M9.69 18.93a.75.75 0 0 0 .62 0l.01-.01c.1-.05.2-.11.32-.18a17.2 17.2 0 0 0 3.04-2.31C15.4 14.8 17 12.45 17 9.5a7 7 0 1 0-14 0c0 2.95 1.6 5.3 3.32 6.93a17.2 17.2 0 0 0 3.04 2.3l.33.2ZM10 11.25a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5Z"), class: "h-3 w-3 flex-none", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
@@ -40,16 +42,27 @@
     <% end %>
   </div>
 
-  <%# Alle / Mine udrykninger. Full page links, so the search form below always knows which one you're on.
-      The admin account is never on a call-out, so it doesn't get the switch. %>
+  <%#
+    Alle / Mine udrykninger. Full page links, so the search form below always knows which one you're on.
+    The admin account is never on a call-out, so it doesn't get the switch.
+  %>
+
   <% unless Current.user.admin? %>
     <% here = request.query_parameters.except("vis", "page") %>
-    <nav class="self-start inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5" aria-label="Vis">
+    <nav
+      class="
+        self-start inline-flex rounded-full bg-white p-1 text-sm shadow-sm
+        ring-1 ring-slate-900/5
+      "
+      aria-label="Vis"
+    >
       <%= link_to "Alle", incidents_path(here), aria: { current: (@mine ? nil : "page") },
             class: [ "rounded-full px-3.5 py-1.5 font-semibold", @mine ? "text-slate-500 hover:text-slate-900" : "bg-red-600 text-white" ] %>
+
       <%= link_to incidents_path(here.merge(vis: "mine")), aria: { current: (@mine ? "page" : nil) },
             class: [ "rounded-full px-3.5 py-1.5 font-semibold", @mine ? "bg-red-600 text-white" : "text-slate-500 hover:text-slate-900" ] do %>
-        Mine udrykninger <span class="tabular-nums opacity-75">(<%= @my_count %>)</span>
+        Mine udrykninger
+        <span class="tabular-nums opacity-75">(<%= @my_count %>)</span>
       <% end %>
     </nav>
   <% end %>
@@ -61,6 +74,7 @@
         } do |f| %>
     <%# Keeps "Mine udrykninger" when you search. %>
     <%= hidden_field_tag :vis, "mine", id: nil if @mine %>
+
     <%= f.search_field :incident_number_text_or_address_or_incident_description_or_users_name_i_cont,
           placeholder: "Søg på nr, sted, beskrivelse eller deltager...",
           data: { action: "input->search-form#submit" },
@@ -128,13 +142,20 @@
       </div>
 
       <div class="flex flex-col gap-2 -mt-2 lg:mt-0">
-        <%# A heading each time the month changes. The rows are in number order within each year,
-            which is nearly always date order, so normally each month gets one heading.
-            The count is for the whole month in this search, also the part on other pages (@month_counts). %>
+        <%#
+          A heading each time the month changes. The rows are in number order within each year,
+          which is nearly always date order, so normally each month gets one heading.
+          The count is for the whole month in this search, also the part on other pages (@month_counts).
+        %>
+
         <% @incidents.chunk_while { |a, b| incident_month(a) == incident_month(b) }.each do |month_incidents| %>
           <% month = incident_month(month_incidents.first) %>
+
           <div class="flex items-baseline justify-between gap-3 px-1 pt-3 first:pt-0">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900"><%= month ? period_label("maaned", *month) : "Uden dato" %></h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900">
+              <%= month ? period_label("maaned", *month) : "Uden dato" %>
+            </h2>
+
             <span class="text-xs tabular-nums text-slate-500"><%= count_label(@month_counts.fetch(month, month_incidents.size), "udrykning", "udrykninger") %></span>
           </div>
 
@@ -145,47 +166,130 @@
             <%= link_to incident, id: dom_id(incident), data: { turbo_frame: "_top" },
                   class: "grid #{columns} gap-x-[18px] gap-y-1.5 items-center rounded-[14px] bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300 text-[15px]" do %>
               <%# The date block: the day, and the month in red underneath. %>
-              <div class="row-span-3 lg:row-span-1 flex flex-col items-center self-center border-r border-slate-100 pr-3 leading-none">
+              <div
+                class="
+                  row-span-3 lg:row-span-1 flex flex-col items-center
+                  self-center border-r border-slate-100 pr-3 leading-none
+                "
+              >
                 <% if incident.occurred_at %>
                   <span class="text-xl font-semibold tabular-nums text-slate-800"><%= incident.occurred_at.day %></span>
-                  <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+                  <span
+                    class="
+                      mt-1 text-[11px] font-semibold uppercase tracking-wide
+                      text-red-600
+                    "
+                  >
+                    <%= short_month_name(incident.occurred_at) %>
+                  </span>
                 <% else %>
                   <span class="text-xl font-semibold text-slate-300">—</span>
                 <% end %>
               </div>
 
               <%# The chevron sits in its own column to the right of the stacked rows on narrow screens, and last on wide ones. %>
-              <span class="col-start-3 row-start-1 row-span-3 self-center lg:col-start-6 lg:row-span-1"><%= chevron %></span>
+              <span
+                class="
+                  col-start-3 row-start-1 row-span-3 self-center
+                  lg:col-start-6 lg:row-span-1
+                "
+              >
+                <%= chevron %>
+              </span>
 
-              <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 leading-tight lg:col-start-2 lg:row-start-1 lg:block">
+              <div
+                class="
+                  flex min-w-0 flex-wrap items-baseline gap-x-2
+                  leading-tight lg:col-start-2 lg:row-start-1 lg:block
+                "
+              >
                 <%# The VB nr has at most 4 digits; a longer one typed by hand is cut off with … instead of running into Beskrivelse. %>
-                <span class="whitespace-nowrap lg:block lg:truncate" title="Vejle udrykningsnr <%= incident.vejle_incident_number %>">
+                <span
+                  class="whitespace-nowrap lg:block lg:truncate"
+                  title="Vejle udrykningsnr <%= incident.vejle_incident_number %>"
+                >
                   <span class="mr-0.5 text-[11px] font-medium text-slate-400">VB nr</span>
                   <span class="font-semibold tabular-nums text-slate-800"><%= incident.vejle_incident_number.presence || "—" %></span>
                 </span>
+
                 <% if incident.incident_number.present? %>
-                  <span class="text-[12.5px] tabular-nums text-slate-500" title="Udrykningsnr">Udr. <%= incident.incident_number %></span>
+                  <span
+                    class="text-[12.5px] tabular-nums text-slate-500"
+                    title="Udrykningsnr"
+                  >
+                    Udr. <%= incident.incident_number %>
+                  </span>
                 <% end %>
               </div>
 
               <%# What happened (up to two lines), with the time and the place as small tags under it. %>
-              <div class="col-start-2 flex min-w-0 flex-col gap-1 lg:col-start-3 lg:row-start-1">
-                <span class="line-clamp-2 leading-snug <%= incident.incident_description.present? ? "font-semibold text-slate-800" : "font-medium text-slate-400" %>"
-                      title="<%= incident.incident_description %>"><%= incident.incident_description.presence || "Ingen beskrivelse" %></span>
+              <div
+                class="
+                  col-start-2 flex min-w-0 flex-col gap-1 lg:col-start-3
+                  lg:row-start-1
+                "
+              >
+                <span
+                  class="line-clamp-2 leading-snug <%= incident.incident_description.present? ? "font-semibold text-slate-800" : "font-medium text-slate-400" %>"
+                  title="<%= incident.incident_description %>"
+                >
+                  <%= incident.incident_description.presence || "Ingen beskrivelse" %>
+                </span>
+
                 <span class="flex flex-wrap items-center gap-1.5 text-[13px]">
                   <% if incident.occurred_at %>
-                    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 py-0.5 pl-1.5 pr-2 font-medium tabular-nums text-slate-600"><%= clock %>kl. <%= incident.occurred_at.strftime("%H:%M") %></span>
+                    <span
+                      class="
+                        inline-flex items-center gap-1 whitespace-nowrap
+                        rounded-full bg-slate-100 py-0.5 pl-1.5 pr-2
+                        font-medium tabular-nums text-slate-600
+                      "
+                    >
+                      <%= clock %>kl.
+                      <%= incident.occurred_at.strftime("%H:%M") %>
+                    </span>
                   <% end %>
-                  <span class="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-red-50 py-0.5 pl-1.5 pr-2 font-medium text-red-700"><%= pin %><span class="truncate"><%= incident.address.presence || "Intet sted" %></span></span>
+
+                  <span
+                    class="
+                      inline-flex min-w-0 max-w-full items-center gap-1
+                      rounded-full bg-red-50 py-0.5 pl-1.5 pr-2 font-medium
+                      text-red-700
+                    "
+                  >
+                    <%= pin %><span class="truncate"><%= incident.address.presence || "Intet sted" %></span>
+                  </span>
+
+                  <% if incident.category_id.present? %>
+                    <span
+                      class="
+                        inline-flex min-w-0 max-w-full items-center
+                        rounded-full bg-amber-50 px-2 py-0.5 text-[12px]
+                        font-medium text-amber-800 ring-1 ring-inset
+                        ring-amber-600/15
+                      "
+                      title="<%= incident_category_label(incident.category_id) %>"
+                    >
+                      <span class="truncate"><%= incident_category_label(incident.category_id) %></span>
+                    </span>
+                  <% end %>
+
                   <span class="lg:hidden <%= hours_pill %>"><%= hours %></span>
                 </span>
               </div>
 
-              <div class="col-start-2 flex min-w-0 items-center gap-2 lg:col-start-4 lg:row-start-1">
+              <div
+                class="
+                  col-start-2 flex min-w-0 items-center gap-2 lg:col-start-4
+                  lg:row-start-1
+                "
+              >
                 <%= crew_badges(incident, term) %>
               </div>
 
-              <div class="hidden justify-self-end lg:col-start-5 lg:row-start-1 lg:block <%= hours_pill %>"><%= hours %></div>
+              <div class="hidden justify-self-end lg:col-start-5 lg:row-start-1 lg:block <%= hours_pill %>">
+                <%= hours %>
+              </div>
             <% end %>
           <% end %>
         <% end %>

@@ -90,4 +90,51 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
     get drills_url
     assert_select "article##{ActionView::RecordIdentifier.dom_id(drill)}.relative a[href=?][class*='after:inset-0']", drill_path(drill), "Røgdykning"
   end
+
+  # The card beside a drill's details: the calendar links for a coming drill, more of the same type for a held one.
+
+  test "a coming drill has the calendar links in their own card, with how long until it" do
+    travel_to Time.zone.local(2030, 3, 10, 12) do
+      drill = Drill.create!(title: "Røgdykning", drill_type: "smoke_diving", location: "Øvelsestårnet",
+                            held_at: Time.zone.local(2030, 3, 13, 18, 30), end_time: "21:00")
+      sign_in_as(users(:two))
+      get drill_url(drill)
+      assert_select "p", /om 3 dage/
+      assert_select "details", 0, "no dropdown any more"
+      assert_select "section#kalender" do
+        assert_select "h2", "Tilføj til kalender"
+        assert_select "a[target=_blank]", 3
+        assert_select "a[href^='https://calendar.google.com/calendar/render']", /Google Kalender.*åbner i browseren/m
+        assert_select "a[href^='https://outlook.live.com/']", /Outlook – personlig.*outlook\.com/m
+        assert_select "a[href^='https://outlook.office.com/']", /Outlook – arbejde.*Microsoft 365/m
+        assert_select "svg", 3
+      end
+      assert_select "section#flere", 0
+    end
+  end
+
+  test "a held drill shows the other drills of the same type instead of the calendar" do
+    earlier = Drill.create!(title: "Røgdykning, bevidstløs", drill_type: "smoke_diving", held_at: 3.weeks.ago)
+    Drill.create!(title: "Førstehjælp", drill_type: "first_aid", held_at: 2.weeks.ago)
+    drill = Drill.create!(title: "Røgdykning i lejlighed", drill_type: "smoke_diving", held_at: 1.week.ago)
+    sign_in_as(users(:two))
+
+    get drill_url(drill)
+    assert_select "section#kalender", 0
+    assert_select "section#flere" do
+      assert_select "h2", "Flere røgdyk"
+      assert_select "a[href=?]", drill_path(earlier), /Røgdykning, bevidstløs/
+      assert_select "a", text: /Førstehjælp/, count: 0
+    end
+
+    get drill_url(earlier)
+    assert_select "section#flere a[href=?]", drill_path(drill)
+  end
+
+  test "a held drill with no others of its type says so" do
+    drill = Drill.create!(title: "Holdøvelse", drill_type: "team", held_at: 1.week.ago) # no fixture drill is a Holdøvelse
+    sign_in_as(users(:two))
+    get drill_url(drill)
+    assert_select "section#flere p", "Der er ingen andre øvelser af samme type endnu."
+  end
 end

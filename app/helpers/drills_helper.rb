@@ -17,6 +17,16 @@ module DrillsHelper
   end
 
   # "nov" for November. Rails prints English month names, so we keep our own list.
+  # "i dag", "i morgen" or "om 3 dage" for a drill that hasn't happened yet.
+  def drill_countdown(drill)
+    days = (drill.held_at.to_date - Date.current).to_i
+    case days
+    when 0 then "i dag"
+    when 1 then "i morgen"
+    else "om #{days} dage"
+    end
+  end
+
   def danish_month(time)
     DANISH_MONTHS[time.month - 1]
   end

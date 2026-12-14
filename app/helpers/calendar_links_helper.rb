@@ -32,6 +32,18 @@ module CalendarLinksHelper
     ]
   end
 
+  # Where each calendar link opens, shown small next to it, so people pick the right one.
+  CALENDAR_LINK_NOTES = { "Google Kalender" => "åbner i browseren", "Outlook – personlig" => "outlook.com", "Outlook – arbejde" => "Microsoft 365" }.freeze
+
+  def calendar_link_note(label)
+    CALENDAR_LINK_NOTES[label]
+  end
+
+  # The service's own small logo: the Google "G" or the Outlook mark.
+  def calendar_link_icon(label)
+    render "drills/calendar_icon", google: label.start_with?("Google")
+  end
+
   private
 
   def calendar_url(base, **params)

@@ -17,6 +17,10 @@ class DrillsController < ApplicationController
 
   # GET /drills/1 or /drills/1.json
   def show
+    # A held drill shows the other drills of the same type instead of the calendar card.
+    unless @drill.upcoming?
+      @same_type = Drill.where(drill_type: @drill.drill_type).where.not(id: @drill.id).order(held_at: :desc).includes(:leader).limit(3)
+    end
   end
 
   # GET /drills/new

@@ -2,7 +2,7 @@
 
 <% on_teams = @teams.sum { |team| team.users.size } %>
 
-<div class="w-full max-w-6xl flex flex-col gap-5 text-sm">
+<div class="w-full flex flex-col gap-5 text-sm">
   <% if notice.present? %>
     <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
   <% end %>
@@ -23,64 +23,89 @@
       Der er ingen hold endnu. Tryk på "Nyt hold" for at oprette det første.
     </div>
   <% else %>
-    <%# One card per team: name and count, its team leaders, the other members by name, and this year's call-outs and hours. %>
-    <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))]">
-      <% @teams.each do |team| %>
-        <% members = team.users.sort_by(&:name) %>
-        <% callouts, hours = @stats.fetch(team.id, [ 0, 0 ]) %>
-        <section id="<%= dom_id(team) %>" class="flex flex-col gap-4 rounded-2xl border-t-[5px] bg-white px-5 pt-4 pb-5 shadow-sm ring-1 ring-slate-900/5 <%= team_color(team, :border) %>">
-          <div class="flex items-center justify-between gap-2">
-            <span class="flex flex-wrap items-baseline gap-2.5">
-              <h2 class="text-[17px] font-extrabold <%= team_color(team, :text) %>"><%= team.name %></h2>
-              <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(members.size, "person", "personer") %></span>
-            </span>
-            <%= link_to "Rediger", edit_team_path(team), class: "rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold text-slate-900 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
-          </div>
+    <%# One card per team, side by side: as many as fit, with even rows (.team-grid in application.css).
+        Its team leaders, the other members (two columns when the card is wide), and this year's numbers. %>
+    <div class="team-grid" data-teams="<%= @teams.size > 8 ? "many" : @teams.size %>">
+      <div>
+        <% @teams.each do |team| %>
+          <% members = team.users.sort_by(&:name) %>
+          <% callouts, hours = @stats.fetch(team.id, [ 0, 0 ]) %>
+          <section id="<%= dom_id(team) %>" class="@container flex flex-col gap-3.5 rounded-2xl border-t-[5px] bg-white px-5 pt-4 pb-5 shadow-sm ring-1 ring-slate-900/5 <%= team_color(team, :border) %>">
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex flex-wrap items-baseline gap-x-2.5">
+                <h2 class="text-[17px] font-extrabold <%= team_color(team, :text) %>"><%= team.name %></h2>
+                <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(members.size, "person", "personer") %></span>
+              </span>
+              <%= link_to "Rediger", edit_team_path(team), class: "rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold text-slate-900 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
+            </div>
 
-          <%# The team's leaders: everyone on the team with the Holdleder role (there can be several). %>
-          <% leaders = team.leaders %>
-          <div class="flex flex-col gap-1.5 rounded-xl bg-slate-50 px-2.5 py-2">
-            <small class="text-[11.5px] font-bold uppercase tracking-wide text-slate-500"><%= leaders.size == 1 ? "Holdleder" : "Holdledere" %></small>
-            <% if leaders.any? %>
-              <div class="flex flex-wrap gap-x-4 gap-y-1.5">
-                <% leaders.each do |leader| %>
-                  <%= link_to leader, class: "group inline-flex items-center gap-2" do %>
-                    <%= avatar_tag(leader, "h-[30px] w-[30px] flex-none text-[10.5px] font-bold", color: team_color(team, :avatar)) %>
-                    <b class="font-bold text-slate-900 group-hover:underline"><%= leader.name %></b>
+            <%# The team's leaders: everyone on the team with the Holdleder role (there can be several). %>
+            <% leaders = team.leaders %>
+            <div class="flex flex-col gap-1.5 rounded-xl bg-slate-50 px-2.5 py-2">
+              <small class="text-[11.5px] font-bold uppercase tracking-wide text-slate-500"><%= leaders.size == 1 ? "Holdleder" : "Holdledere" %></small>
+              <% if leaders.any? %>
+                <div class="flex flex-wrap gap-x-4 gap-y-1.5">
+                  <% leaders.each do |leader| %>
+                    <%= link_to leader, class: "group inline-flex min-w-0 items-center gap-2" do %>
+                      <%= avatar_tag(leader, "h-[30px] w-[30px] flex-none text-[10.5px] font-bold", color: team_color(team, :avatar)) %>
+                      <b class="truncate font-bold text-slate-900 group-hover:underline"><%= leader.name %></b>
+                    <% end %>
+                  <% end %>
+                </div>
+              <% else %>
+                <span class="font-semibold text-slate-400">Ingen på holdet har rollen Holdleder</span>
+              <% end %>
+            </div>
+
+            <% others = members - leaders %>
+            <% if others.any? %>
+              <div class="grid grid-cols-1 gap-x-3 gap-y-0.5 @min-[400px]:grid-cols-2">
+                <% others.each do |user| %>
+                  <%= link_to user, class: "group grid grid-cols-[1.9rem_minmax(0,1fr)] items-center gap-2 py-1" do %>
+                    <%= avatar_tag(user, "h-7 w-7 text-[10px] font-bold", color: team_color(team, :avatar)) %>
+                    <b class="truncate font-semibold text-slate-900 group-hover:underline"><%= user.name %></b>
                   <% end %>
                 <% end %>
               </div>
             <% else %>
-              <span class="font-semibold text-slate-400">Ingen på holdet har rollen Holdleder</span>
+              <p class="text-slate-400"><%= leaders.any? ? "Kun holdledere indtil videre." : "Ingen medlemmer endnu." %></p>
             <% end %>
-          </div>
 
-          <% others = members - leaders %>
-          <% if others.any? %>
-            <div class="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
-              <% others.each do |user| %>
-                <%= link_to user, class: "group grid grid-cols-[1.9rem_minmax(0,1fr)] items-center gap-2 py-1" do %>
-                  <%= avatar_tag(user, "h-7 w-7 text-[10px] font-bold", color: team_color(team, :avatar)) %>
-                  <b class="truncate font-semibold text-slate-900 group-hover:underline"><%= user.name %></b>
-                <% end %>
-              <% end %>
+            <%# This year: call-outs where someone from the team was on (and their share of all of them), and the team's hours. %>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="rounded-xl bg-slate-50 px-3.5 py-2.5">
+                <span class="block text-[12.5px] font-semibold text-slate-500">Udrykninger</span>
+                <span class="mt-0.5 block text-2xl font-extrabold tabular-nums text-slate-900"><%= callouts %></span>
+                <span class="mt-0.5 block text-xs tabular-nums text-slate-500"><%= @year_callouts.positive? ? "#{(callouts * 100.0 / @year_callouts).round} % af årets #{@year_callouts}" : "ingen i #{Date.current.year}" %></span>
+              </div>
+              <div class="rounded-xl bg-slate-50 px-3.5 py-2.5">
+                <span class="block text-[12.5px] font-semibold text-slate-500">Timer</span>
+                <span class="mt-0.5 block text-2xl font-extrabold tabular-nums text-slate-900"><%= hours %></span>
+                <span class="mt-0.5 block text-xs text-slate-500">i <%= Date.current.year %></span>
+              </div>
             </div>
-          <% else %>
-            <p class="text-slate-400"><%= leaders.any? ? "Kun holdledere indtil videre." : "Ingen medlemmer endnu." %></p>
-          <% end %>
-
-          <p class="text-[13px] tabular-nums text-slate-500"><%= count_label(callouts, "udrykning", "udrykninger") %> · <%= count_label(hours, "time", "timer") %> i <%= Date.current.year %></p>
-        </section>
-      <% end %>
+          </section>
+        <% end %>
+      </div>
     </div>
   <% end %>
 
-  <section class="flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-900/5">
-    <b class="text-slate-900">Uden hold</b>
+  <%# Uden hold: the people on no team, as name tags. Their team is set on the team's Rediger page. %>
+  <section class="flex flex-col gap-3 rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-900/5">
+    <div class="flex flex-wrap items-baseline gap-x-2.5">
+      <h2 class="text-[17px] font-extrabold text-slate-900">Uden hold</h2>
+      <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(@without_team.size, "person", "personer") %></span>
+    </div>
     <% if @without_team.any? %>
-      <span class="text-slate-500"><%= safe_join(@without_team.map { |user| link_to(user.name, user, class: "hover:text-slate-900 hover:underline") }, ", ") %></span>
+      <div class="flex flex-wrap gap-1.5">
+        <% @without_team.each do |user| %>
+          <%= link_to user, class: "inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-1 pr-2.5 font-semibold text-slate-800 ring-1 ring-inset ring-slate-200 hover:bg-slate-100" do %>
+            <%= avatar_tag(user, "h-[22px] w-[22px] text-[9px] font-bold", color: "bg-slate-100 text-slate-600") %><%= user.name %>
+          <% end %>
+        <% end %>
+      </div>
     <% else %>
-      <span class="text-slate-500">Alle er på et hold.</span>
+      <p class="text-slate-500">Alle er på et hold.</p>
     <% end %>
   </section>
 </div>

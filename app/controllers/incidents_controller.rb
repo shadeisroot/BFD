@@ -115,6 +115,7 @@ class IncidentsController < ApplicationController
     params.expect(incident: [
       :incident_number,
       :occurred_at,
+      :category_id,
       :incident_description,
       :address,
       :compensation,

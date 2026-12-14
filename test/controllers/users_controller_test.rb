@@ -264,6 +264,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=submit][value='Søg'].bg-red-600"
   end
 
+  test "the column headings stay at the top while scrolling the list" do
+    get users_url
+    assert_select "[data-controller=stuck].sticky", /Navn.*Kontakt.*Født.*Radio · Hold · Mandskabsnr/m
+  end
+
   test "a person's page shows this year's numbers, their latest call-outs and their team" do
     hold1 = Team.create!(name: "Hold 1", color: "red")
     bob = users(:two)

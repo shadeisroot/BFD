@@ -34,6 +34,11 @@ class Drill < ApplicationRecord
   # Drills that have started or are over, newest first.
   scope :past, -> { where(held_at: ...Time.current).order(held_at: :desc) }
 
+  # How long the drill is, in hours, e.g. 2.5. 0 when there is no end time.
+  def hours
+    ends_at ? (ends_at - held_at) / 1.hour : 0
+  end
+
   # The Danish name of the type, e.g. "Røgdyk".
   def type_name
     TYPES[drill_type]

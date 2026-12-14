@@ -1,8 +1,8 @@
 <% content_for :title, "Øvelser" %>
 
-<% tab = "rounded-full px-4 py-1.5 font-semibold" %>
-<% tab_on = "bg-red-600 text-white" %>
-<% tab_off = "text-slate-500 hover:text-slate-900" %>
+<%# The type filter buttons use the same colors as the type labels. %>
+<% chip = "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold" %>
+<% type_name = ->(key) { Drill::TYPES[key] } %>
 
 <div class="w-full flex flex-col gap-5">
   <% if notice.present? %>
@@ -22,24 +22,70 @@
     <% end %>
   </div>
 
-  <nav class="self-start inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5" aria-label="Vis øvelser">
-    <%= link_to drills_path, class: [ tab, @tab == "kommende" ? tab_on : tab_off ], aria: { current: (@tab == "kommende" ? "page" : nil) } do %>
-      Kommende <span class="ml-1 font-medium opacity-75 tabular-nums"><%= @upcoming_count %></span>
-    <% end %>
-    <%= link_to drills_path(vis: "afholdte"), class: [ tab, @tab == "afholdte" ? tab_on : tab_off ], aria: { current: (@tab == "afholdte" ? "page" : nil) } do %>
-      Afholdte <span class="ml-1 font-medium opacity-75 tabular-nums"><%= @past_count %></span>
-    <% end %>
-  </nav>
-
-  <% if @drills.empty? %>
-    <div class="rounded-xl bg-white px-5 py-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-900/5">
-      <%= @tab == "afholdte" ? "Der er ingen afholdte øvelser endnu." : %(Der er ingen kommende øvelser. Tryk på "Ny øvelse" for at oprette en.) %>
-    </div>
-  <% else %>
-    <div id="drills" class="flex flex-col gap-2 text-sm">
-      <% @drills.each_with_index do |drill, index| %>
-        <%= render "drill_row", drill: drill, next_up: (@tab == "kommende" && index.zero?) %>
+  <%# This year's held drills (all types), and a button per type that shows only that type below. %>
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-900/5">
+    <p class="text-slate-500 tabular-nums">
+      I <%= Date.current.year %>: <b class="text-base font-bold text-slate-900"><%= @year_count %></b> <%= @year_count == 1 ? "øvelse" : "øvelser" %>
+      <% if @year_hours.positive? %>· <b class="text-base font-bold text-slate-900"><%= drill_hours_text(@year_hours) %></b><% end %>
+    </p>
+    <nav class="flex flex-wrap gap-1.5 sm:ml-auto" aria-label="Vis type">
+      <%= link_to "Alle", drills_path, aria: { current: (@type ? nil : "page") },
+            class: [ chip, "bg-slate-100 text-slate-700", ("ring-2 ring-inset ring-slate-700" unless @type) ] %>
+      <% Drill::TYPES.each_key do |key| %>
+        <%= link_to drills_path(type: key), aria: { current: (@type == key ? "page" : nil) },
+              class: [ chip, DrillsHelper::DRILL_TYPE_COLORS[key], ("ring-2 ring-inset ring-current" if @type == key) ] do %>
+          <%= type_name.(key) %> <span class="font-medium opacity-70 tabular-nums"><%= @type_counts.fetch(key, 0) %></span>
+        <% end %>
       <% end %>
-    </div>
+    </nav>
+  </div>
+
+  <%# Coming drills, soonest first (only on the first page). The next one is marked in red. %>
+  <% if @pagy.page == 1 %>
+    <section class="flex flex-col gap-2 text-sm" aria-labelledby="kommende">
+      <h2 id="kommende" class="px-1 text-[15px] font-bold text-slate-900">Kommende <span class="font-medium text-slate-500 tabular-nums">· <%= @upcoming.size %></span></h2>
+      <% if @upcoming.any? %>
+        <div id="drills" class="flex flex-col gap-2">
+          <% @upcoming.each_with_index do |drill, index| %>
+            <%= render "drill_row", drill: drill, next_up: index.zero? %>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="rounded-2xl bg-white px-5 py-5 text-center text-slate-500 ring-1 ring-inset ring-slate-300 [border-style:dashed]">
+          Der er ingen <%= "#{type_name.(@type).downcase} " if @type %>øvelser planlagt endnu.
+        </p>
+      <% end %>
+    </section>
   <% end %>
+
+  <%# Held drills, newest first, with a heading each time the month changes. 20 per page. %>
+  <section class="flex flex-col gap-2 text-sm" aria-labelledby="afholdte">
+    <h2 id="afholdte" class="px-1 text-[15px] font-bold text-slate-900">
+      Afholdte <span class="font-medium text-slate-500 tabular-nums">· <%= @pagy.count %><%= " · viser #{@pagy.from}–#{@pagy.to}" if @pagy.last > 1 %></span>
+    </h2>
+    <% if @past.any? %>
+      <% @past.chunk_while { |a, b| [ a.held_at.year, a.held_at.month ] == [ b.held_at.year, b.held_at.month ] }.each do |month_drills| %>
+        <% first = month_drills.first.held_at %>
+        <div class="flex items-baseline justify-between gap-3 px-1 pt-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900"><%= DrillsHelper::DANISH_MONTH_NAMES[first.month - 1] %> <%= first.year %></h3>
+          <% n = @month_counts.fetch([ first.year, first.month ], month_drills.size) %>
+          <span class="text-xs tabular-nums text-slate-500"><%= n %> <%= n == 1 ? "øvelse" : "øvelser" %></span>
+        </div>
+        <% month_drills.each do |drill| %>
+          <%= render "drill_row", drill: drill, next_up: false %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <p class="rounded-2xl bg-white px-5 py-5 text-center text-slate-500 ring-1 ring-inset ring-slate-300 [border-style:dashed]">
+        Der er ingen afholdte <%= "#{type_name.(@type).downcase} " if @type %>øvelser endnu.
+      </p>
+    <% end %>
+
+    <%# Page links: ‹ 1 2 3 ›. Pagy keeps ?type= in them. %>
+    <% if @pagy.last > 1 %>
+      <div class="flex justify-center pt-2">
+        <%== @pagy.series_nav %>
+      </div>
+    <% end %>
+  </section>
 </div>

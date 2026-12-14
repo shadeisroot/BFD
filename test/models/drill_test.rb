@@ -40,4 +40,11 @@ class DrillTest < ActiveSupport::TestCase
     drill.leader.destroy
     assert_nil drill.reload.leader_id
   end
+
+  test "hours is how long the drill lasts, 0 without an end time" do
+    drill = Drill.new(held_at: Time.zone.local(2030, 3, 1, 18, 30), ends_at: Time.zone.local(2030, 3, 1, 21, 0))
+    assert_equal 2.5, drill.hours
+    drill.ends_at = nil
+    assert_equal 0, drill.hours
+  end
 end

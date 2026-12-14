@@ -6,7 +6,7 @@
 <% upcoming = @drill.upcoming? %>
 
 <div class="w-full flex flex-col gap-5 text-sm">
-  <%= link_to drills_path(vis: (upcoming ? nil : "afholdte")), class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
+  <%= link_to drills_path, class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg>
     Øvelser
   <% end %>

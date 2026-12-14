@@ -34,9 +34,12 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
         assert_select "h2", "Hold 1"
         assert_select "b", "Carl Holm"
         assert_select "a b", "Bob"
-        assert_select "p", /1 udrykning · 5 timer i 2030/ # Carl 3 hours as leader, Bob 2 as Ej indsat
+        # Carl 3 hours as leader, Bob 2 as Ej indsat. The only call-out this year, so 100 %.
+        assert_select "div.rounded-xl", /Udrykninger\s*1\s*100 % af årets 1/
+        assert_select "div.rounded-xl", /Timer\s*5\s*i 2030/
       end
-      assert_select "section", /Uden hold/
+      assert_select ".team-grid[data-teams=?]", Team.count.to_s # how many side by side, see .team-grid in application.css
+      assert_select "section h2", "Uden hold"
     end
   end
 

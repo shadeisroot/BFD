@@ -1,4 +1,6 @@
 class Incident < ApplicationRecord
+  VALID_CATEGORY_IDS = IncidentCategoriesHelper::INCIDENT_CATEGORY_OPTIONS.map { |_, id| id.to_i }.freeze
+
   def self.ransackable_attributes(auth_object = nil)
     %w[incident_number incident_number_text incident_description address occurred_at compensation vejle_incident_number]
   end
@@ -33,6 +35,7 @@ class Incident < ApplicationRecord
 
   # A new call-out gets its number before validation (see assign_number), so this only stops an empty or wrong number when editing.
   validates :incident_number, numericality: { only_integer: true, greater_than: 0, message: "skal være et helt tal over 0" }
+  validates :category_id, inclusion: { in: VALID_CATEGORY_IDS, message: "er ugyldig" }, allow_nil: true
   validates :compensation, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :incident_description, length: { maximum: 200 }
   validates :address, length: { maximum: 200 }

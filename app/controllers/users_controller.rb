@@ -7,8 +7,18 @@ class UsersController < ApplicationController
   def index
     @q = User.ransack(params[:q], auth_object: Current.user) # members can't search on address, see User.ransackable_attributes
     # The admin account is not a person in the crew (like on Hold, Scoretavle and Løndata), so it isn't listed.
-    @users = @q.result.where.not(role: :admin).includes(:team)
+    @users = @q.result.where.not(role: :admin).includes(:team, avatar_attachment: :blob)
     @users = @users.order(:name) if @q.sorts.empty?
+
+    # The Hold buttons: how many people each team has (nil = Uden hold), and ?hold=3 or ?hold=uden shows one team.
+    @team_counts = User.where.not(role: :admin).group(:team_id).count
+    @teams = Team.ordered.where(id: @team_counts.keys)
+    @hold = params[:hold].presence
+    case @hold
+    when "uden" then @users = @users.where(team_id: nil)
+    when /\A\d+\z/ then @users = @users.where(team_id: @hold)
+    else @hold = nil
+    end
 
     # Admin: who has a one-time code waiting (new users who haven't logged in, and resets), so nobody is forgotten.
     # ?vis=ventende shows only them.
@@ -20,7 +30,16 @@ class UsersController < ApplicationController
   end
 
   # GET /users/1 or /users/1.json
+  # Next to the details: the person's numbers this year (the same as on the Scoretavle, which everyone can see),
+  # their 5 latest call-outs, and their team.
   def show
+    @board = Scoreboard.new(Time.current.all_year)
+    @year_score = @board.scores.find { |s| s[:user] == @user } # nil for the admin account, which isn't on the board
+    @place = @board.place_of(@user)
+    @total_callouts = @user.incident_participations.count
+    @latest = @user.incident_participations.joins(:incident).merge(Incident.order(occurred_at: :desc, id: :desc))
+                   .includes(:incident, :vehicle).limit(5)
+    @mates = @user.team ? @user.team.users.with_attached_avatar.order(:name).to_a : []
   end
 
   # GET /users/new
@@ -85,7 +104,7 @@ class UsersController < ApplicationController
     # Only allow a list of trusted parameters through.
     def user_params
       # No password: new users get a one-time code, and a forgotten password is reset (PasswordResetsController).
-      permitted = params.expect(user: [ :name, :address, :phone, :email, :date_of_birth, :start_date, :radio_number, :team_id, :crew_number, :role ])
+      permitted = params.expect(user: [ :name, :address, :phone, :email, :date_of_birth, :start_date, :radio_number, :team_id, :crew_number, :role, :avatar, :remove_avatar ])
       # Nobody can change their own role, even by sending it without the form.
       permitted.delete(:role) if @user.present? && @user == Current.user
       permitted

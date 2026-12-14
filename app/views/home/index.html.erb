@@ -28,7 +28,7 @@
     <% person = day.user %>
     <section class="flex items-center gap-5 overflow-hidden rounded-2xl border-l-[6px] border-red-600 bg-white px-5 py-5 shadow-sm ring-1 ring-slate-900/5 sm:px-7 sm:py-6">
       <span class="relative flex-none">
-        <span class="grid h-16 w-16 place-items-center rounded-full text-xl font-extrabold sm:h-20 sm:w-20 sm:text-2xl <%= team_color(person.team, :avatar) %>"><%= person.initials %></span>
+        <%= avatar_tag(person, "h-16 w-16 text-xl font-extrabold sm:h-20 sm:w-20 sm:text-2xl") %>
         <span class="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-red-600 text-white ring-4 ring-white"><%= home_icon(day.birthday? ? :cake : :medal, "h-4 w-4") %></span>
       </span>
       <div class="min-w-0 flex-1">
@@ -146,7 +146,7 @@
             <p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"><%= home_icon(icon, "h-4 w-4") %> <%= heading %></p>
             <% days.each do |day| %>
               <div class="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5 py-1.5">
-                <span class="grid h-8 w-8 flex-none place-items-center rounded-full text-[11px] font-bold <%= team_color(day.user.team, :avatar) %>"><%= day.user.initials %></span>
+                <%= avatar_tag(day.user, "h-8 w-8 flex-none text-[11px] font-bold") %>
                 <span class="min-w-0">
                   <span class="block truncate font-semibold text-slate-900"><%= day.user.name %></span>
                   <span class="text-[12.5px] text-slate-500">
@@ -198,7 +198,7 @@
           <div class="flex flex-wrap gap-1.5">
             <% (@team_members - leaders).each do |member| %>
               <%= link_to user_path(member), class: "inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-1 pr-2.5 font-semibold text-slate-800 ring-1 ring-inset ring-slate-200 hover:bg-slate-100" do %>
-                <span class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold <%= team_color(@team, :avatar) %>"><%= member.initials %></span><%= member.first_name %>
+                <%= avatar_tag(member, "h-6 w-6 text-[9px] font-bold", color: team_color(@team, :avatar)) %><%= member.first_name %>
               <% end %>
             <% end %>
           </div>

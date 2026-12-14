@@ -55,3 +55,63 @@
     @apply bg-red-50 outline-2 outline-offset-[3px] outline-solid outline-red-600;
   }
 }
+
+/* Hold: the team cards side by side, as many as fit (each at least 280px), with the rows as even as possible,
+   so one card is never alone on a row: 4 teams = 4 or 2+2, 5 = 5 or 3+2, 6 = 3+3. data-teams on .team-grid
+   is the number of teams (up to 8; more are laid out like 8). The widths are the room for k cards with 1rem gaps. */
+@layer components {
+  .team-grid {
+    container-type: inline-size;
+  }
+  .team-grid > div {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+    grid-template-columns: repeat(var(--team-cols, 1), minmax(0, 1fr));
+  }
+  @container (min-width: 576px) {
+    .team-grid[data-teams="2"] > div { --team-cols: 2; }
+    .team-grid[data-teams="3"] > div { --team-cols: 2; }
+    .team-grid[data-teams="4"] > div { --team-cols: 2; }
+    .team-grid[data-teams="5"] > div { --team-cols: 2; }
+    .team-grid[data-teams="6"] > div { --team-cols: 2; }
+    .team-grid[data-teams="7"] > div { --team-cols: 2; }
+    .team-grid:is([data-teams="8"], [data-teams="many"]) > div { --team-cols: 2; }
+  }
+  @container (min-width: 872px) {
+    .team-grid[data-teams="2"] > div { --team-cols: 2; }
+    .team-grid[data-teams="3"] > div { --team-cols: 3; }
+    .team-grid[data-teams="4"] > div { --team-cols: 2; }
+    .team-grid[data-teams="5"] > div { --team-cols: 3; }
+    .team-grid[data-teams="6"] > div { --team-cols: 3; }
+    .team-grid[data-teams="7"] > div { --team-cols: 3; }
+    .team-grid:is([data-teams="8"], [data-teams="many"]) > div { --team-cols: 3; }
+  }
+  @container (min-width: 1168px) {
+    .team-grid[data-teams="2"] > div { --team-cols: 2; }
+    .team-grid[data-teams="3"] > div { --team-cols: 3; }
+    .team-grid[data-teams="4"] > div { --team-cols: 4; }
+    .team-grid[data-teams="5"] > div { --team-cols: 3; }
+    .team-grid[data-teams="6"] > div { --team-cols: 3; }
+    .team-grid[data-teams="7"] > div { --team-cols: 4; }
+    .team-grid:is([data-teams="8"], [data-teams="many"]) > div { --team-cols: 4; }
+  }
+  @container (min-width: 1464px) {
+    .team-grid[data-teams="2"] > div { --team-cols: 2; }
+    .team-grid[data-teams="3"] > div { --team-cols: 3; }
+    .team-grid[data-teams="4"] > div { --team-cols: 4; }
+    .team-grid[data-teams="5"] > div { --team-cols: 5; }
+    .team-grid[data-teams="6"] > div { --team-cols: 3; }
+    .team-grid[data-teams="7"] > div { --team-cols: 4; }
+    .team-grid:is([data-teams="8"], [data-teams="many"]) > div { --team-cols: 4; }
+  }
+  @container (min-width: 1760px) {
+    .team-grid[data-teams="2"] > div { --team-cols: 2; }
+    .team-grid[data-teams="3"] > div { --team-cols: 3; }
+    .team-grid[data-teams="4"] > div { --team-cols: 4; }
+    .team-grid[data-teams="5"] > div { --team-cols: 5; }
+    .team-grid[data-teams="6"] > div { --team-cols: 6; }
+    .team-grid[data-teams="7"] > div { --team-cols: 4; }
+    .team-grid:is([data-teams="8"], [data-teams="many"]) > div { --team-cols: 4; }
+  }
+}

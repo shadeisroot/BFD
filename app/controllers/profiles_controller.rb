@@ -1,4 +1,4 @@
-# "Min profil": every logged-in user can edit their own name, contact info and password.
+# "Min profil": every logged-in user can edit their own name, contact info, profile photo and password.
 # It always uses Current.user, so there is no id in the URL and you can never edit someone else here.
 # Role, team, radio and crew numbers are left out on purpose; only admins change those (in UsersController).
 class ProfilesController < ApplicationController
@@ -23,7 +23,7 @@ class ProfilesController < ApplicationController
     end
 
     def profile_params
-      permitted = params.expect(user: [ :name, :phone, :address, :date_of_birth, :password, :password_confirmation, :password_challenge ])
+      permitted = params.expect(user: [ :name, :phone, :address, :date_of_birth, :avatar, :remove_avatar, :password, :password_confirmation, :password_challenge ])
 
       if permitted[:password].blank?
         # Password fields left empty: keep the current password.

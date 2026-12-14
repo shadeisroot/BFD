@@ -29,6 +29,8 @@
       </div>
     <% end %>
 
+    <%= render "users/avatar_field", form: form, user: @user %>
+
     <section class="<%= section %>">
       <h2 class="<%= heading %>">Personlige oplysninger</h2>
       <div class="grid gap-5 sm:grid-cols-2">

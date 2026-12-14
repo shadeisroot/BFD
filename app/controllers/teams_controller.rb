@@ -6,8 +6,9 @@ class TeamsController < ApplicationController
   before_action :set_team, only: %i[ edit update destroy ]
 
   def index
-    @teams = Team.ordered.includes(:users)
-    @without_team = User.where(team_id: nil).where.not(role: :admin).order(:name)
+    @teams = Team.ordered.includes(users: { avatar_attachment: :blob })
+    @without_team = User.where(team_id: nil).where.not(role: :admin).with_attached_avatar.order(:name)
+    @year_callouts = Incident.where(occurred_at: Time.current.all_year).count # for "89 % af årets 152"
 
     # This year's numbers per team: call-outs where someone from the team was on, and the team's hours together.
     # Gives e.g. { 1 => [131, 682] } = team id => [call-outs, hours]

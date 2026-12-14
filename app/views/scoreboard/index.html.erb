@@ -63,7 +63,7 @@
       <% @ranked.first(3).each_with_index do |s, i| %>
         <div class="<%= card %> flex items-center gap-4 p-4 md:flex-col md:gap-1.5 md:text-center <%= [ "md:order-2", "md:order-1", "md:order-3" ][i] %> <%= "md:py-7" if i.zero? %> <%= "ring-2 ring-red-200" if s[:user] == Current.user %>">
           <span class="grid h-8 w-8 flex-none place-items-center rounded-full text-sm font-extrabold tabular-nums <%= medal.fetch(s[:place], "bg-slate-100 text-slate-500") %>"><%= s[:place] %></span>
-          <span class="hidden md:grid h-13 w-13 place-items-center rounded-full text-base font-bold <%= team_color(s[:user].team, :avatar) %>"><%= scoreboard_initials(s[:user]) %></span>
+          <%= avatar_tag(s[:user], "hidden md:grid h-13 w-13 text-base font-bold") %>
           <span class="min-w-0 flex-1 md:flex-none">
             <%= link_to s[:user].name, s[:user], class: "block truncate text-[15px] font-bold text-slate-900 hover:text-red-600" %>
             <span class="text-slate-500"><%= team_label(s[:user].team) %></span>
@@ -95,7 +95,7 @@
             <div class="<%= cols %> rounded-lg px-3 py-2 <%= me ? "bg-red-50" : "border-t border-slate-100 first:border-t-0" %>">
               <span class="text-center text-base font-extrabold text-slate-400 tabular-nums"><%= s[:place] %></span>
               <span class="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-2.5 min-w-0">
-                <span class="grid h-8 w-8 place-items-center rounded-full text-[11px] font-bold <%= team_color(s[:user].team, :avatar) %>"><%= scoreboard_initials(s[:user]) %></span>
+                <%= avatar_tag(s[:user], "h-8 w-8 text-[11px] font-bold") %>
                 <span class="flex min-w-0 flex-col gap-1.5">
                   <span class="flex items-center gap-1.5 min-w-0">
                     <%= link_to s[:user].name, s[:user], class: "truncate font-semibold text-slate-900 hover:text-red-600" %>

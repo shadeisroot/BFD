@@ -160,8 +160,7 @@
                     "
                   >
                     <span class="w-[4.5rem] flex-none text-[11px] font-extrabold leading-tight <%= tone %>"><%= label.match?(/\A\d+\z/) ? "Plads #{label}" : label %></span>
-                    <span class="grid h-6 w-6 flex-none place-items-center rounded-full text-[9px] font-bold <%= team_color(participation.user.team, :avatar) %>"><%= participation.user.initials %></span>
-
+                    <%= avatar_tag(participation.user, "h-6 w-6 flex-none text-[9px] font-bold") %>
                     <b class="truncate text-[13px] font-semibold text-slate-900"><%= participation.user.name %></b>
                   </div>
                 <% end %>

@@ -1,0 +1,46 @@
+<%# The Profilbillede card, inside a user form (Min profil, and an admin's Rediger on Mandskab). Locals: form, user.
+    Pick a photo, drag and zoom it in the circle, and only what's inside the circle is sent, as a 400 × 400 JPG
+    (avatar_crop_controller.js). "Fjern billede" sends remove_avatar=1. Nothing changes until the form is saved. %>
+<% own = user == Current.user %>
+<% button = "inline-flex min-h-10 items-center rounded-full px-4 py-2 font-semibold cursor-pointer" %>
+<section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5"
+         data-controller="avatar-crop" data-avatar-crop-max-size-value="<%= User::AVATAR_MAX_SIZE %>" aria-labelledby="profilbillede">
+  <div>
+    <h2 id="profilbillede" class="text-base font-bold text-slate-900">Profilbillede</h2>
+    <p class="mt-1 text-slate-500">Vises i stedet for <%= own ? "dine" : "#{user.first_name}s" %> initialer rundt på intranettet.</p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-6">
+    <%# The circle. While a new photo is being placed, it can be dragged (mouse or finger) and zoomed with the wheel. %>
+    <div class="relative h-[200px] w-[200px] flex-none touch-none overflow-hidden rounded-full bg-slate-100 data-[editing]:cursor-grab data-[editing]:ring-4 data-[editing]:ring-red-200 data-[editing]:ring-offset-2 active:data-[editing]:cursor-grabbing"
+         data-avatar-crop-target="circle"
+         data-action="pointerdown->avatar-crop#grab pointermove->avatar-crop#drag pointerup->avatar-crop#drop pointercancel->avatar-crop#drop wheel->avatar-crop#wheel">
+      <span class="absolute inset-0 grid place-items-center text-5xl font-bold <%= team_color(user.team, :avatar) %>" data-avatar-crop-target="initials" <%= "hidden" if user.avatar? %>><%= user.initials %></span>
+      <% if user.avatar? %>
+        <%= image_tag user.avatar, alt: "", class: "absolute inset-0 h-full w-full object-cover", data: { avatar_crop_target: "saved" } %>
+      <% end %>
+      <img alt="" hidden class="pointer-events-none absolute left-0 top-0 max-w-none origin-top-left select-none" data-avatar-crop-target="image">
+    </div>
+
+    <div class="flex min-w-[220px] flex-1 flex-col gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="<%= button %> bg-red-600 text-white hover:bg-red-700" data-action="avatar-crop#choose">Vælg billede</button>
+        <button type="button" class="<%= button %> px-2 text-red-700 hover:text-red-800" data-avatar-crop-target="removeButton" data-action="avatar-crop#remove" <%= "hidden" unless user.avatar? %>>Fjern billede</button>
+      </div>
+      <%= form.file_field :avatar, accept: User::AVATAR_TYPES.join(","), class: "hidden",
+            data: { avatar_crop_target: "input", action: "change->avatar-crop#pick" } %>
+      <%= form.hidden_field :remove_avatar, value: "0", data: { avatar_crop_target: "removeField" } %>
+
+      <p class="text-[13px] text-slate-500" data-avatar-crop-target="hint">JPG, PNG eller WEBP, højst 10 MB.<%= " Uden billede vises #{own ? "dine" : "personens"} initialer." unless user.avatar? %></p>
+      <div class="flex flex-col gap-2" data-avatar-crop-target="editor" hidden>
+        <p class="font-semibold text-slate-700">Træk i billedet, og zoom, så ansigtet er i cirklen.</p>
+        <label class="flex items-center gap-2.5 text-[13px] font-semibold text-slate-500">
+          Zoom
+          <input type="range" min="1" max="6" step="0.01" value="1" class="flex-1 accent-red-600" data-avatar-crop-target="zoom" data-action="input->avatar-crop#zoom">
+        </label>
+        <p class="text-[13px] text-slate-500">Det inde i cirklen bliver gemt, når du trykker Gem ændringer.</p>
+      </div>
+      <p class="rounded-lg bg-red-50 px-3 py-2 font-medium text-red-700 ring-1 ring-inset ring-red-600/15" data-avatar-crop-target="error" role="alert" hidden></p>
+    </div>
+  </div>
+</section>

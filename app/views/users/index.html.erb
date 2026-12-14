@@ -22,6 +22,8 @@
           class: "flex flex-wrap items-center gap-2",
           data: { controller: "search-form", turbo_frame: "users", turbo_action: "advance" }
         } do |f| %>
+    <%# The Hold picked below, so typing in the search keeps it. Comes first: a Hold button sends its own hold after it. %>
+    <%= hidden_field_tag :hold, @hold, id: nil if @hold %>
     <%# Only admins and team leaders search on address (members don't see addresses). %>
     <% if Current.user.can_see_addresses? %>
       <% search_on = :name_or_email_or_phone_or_address_or_radio_number_or_team_name_or_crew_number_i_cont %>
@@ -36,16 +38,33 @@
           class: "w-full max-w-md rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>
 
     <%= f.submit "Søg", name: nil,
-          class: "rounded-full bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900 cursor-pointer" %>
+          class: "rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 cursor-pointer" %>
 
     <%= link_to "Ryd", users_path, data: { turbo_frame: "_top" },
           class: "text-sm text-slate-500 hover:text-slate-800" %>
+
+    <%# One button per Hold, with how many are on it, in the team's color. They are part of the search form, so the
+        search text stays; they reload the whole page (_top), so the pressed button shows. %>
+    <% chip = "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold cursor-pointer" %>
+    <% pressed = "ring-2 ring-inset ring-current" %>
+    <div class="flex basis-full flex-wrap gap-1.5" role="group" aria-label="Vis hold">
+      <% buttons = [ [ "", "Alle", @team_counts.values.sum, "bg-slate-100 text-slate-700" ] ] +
+                   @teams.map { |team| [ team.id.to_s, team.name, @team_counts[team.id], team_color(team, :avatar) ] } %>
+      <% buttons << [ "uden", "Uden hold", @team_counts[nil], team_color(nil, :avatar) ] if @team_counts[nil] %>
+      <% buttons.each do |value, name, count, color| %>
+        <% on = @hold.to_s == value %>
+        <button type="submit" name="hold" value="<%= value %>" data-turbo-frame="_top" aria-pressed="<%= on %>"
+                class="<%= [ chip, color, (pressed if on) ].compact.join(" ") %>">
+          <%= name %> <span class="font-medium tabular-nums opacity-70"><%= count %></span>
+        </button>
+      <% end %>
+    </div>
   <% end %>
 
   <%= turbo_frame_tag "users", class: "flex flex-col gap-5 transition-opacity aria-busy:opacity-60" do %>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="text-sm text-slate-500">
-        <%= @users.size %> <%= @users.size == 1 ? "bruger" : "brugere" %><%= " har ikke logget ind" if @waiting_only %>
+        <%= @users.size %> <%= @users.size == 1 ? "bruger" : "brugere" %><%= " på #{@hold == "uden" ? "Uden hold" : @teams.find { |t| t.id.to_s == @hold }&.name}" if @hold %><%= " har ikke logget ind" if @waiting_only %>
       </p>
       <%# Admin: Alle / Har ikke logget ind. The search stays as it is. %>
       <% if @waiting_count.to_i.positive? || @waiting_only %>
@@ -80,13 +99,15 @@
 
       <div class="flex flex-col gap-2 -mt-2 md:mt-0">
         <% @users.each do |user| %>
-          <% initials = user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %>
           <%# The whole tile opens the person: the name link stretches over it (::after). Phone, Rediger and Slet sit above it. %>
           <div id="<%= dom_id user %>" class="relative grid <%= columns %> gap-x-4 gap-y-2 items-center rounded-xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300 text-sm">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="grid h-9 w-9 flex-none place-items-center rounded-full text-xs font-semibold <%= team_color(user.team, :avatar) %>"><%= initials %></span>
+              <%= avatar_tag(user, "h-9 w-9 flex-none text-xs font-semibold") %>
               <div class="min-w-0">
                 <%= link_to user.name, user, data: { turbo_frame: "_top" }, class: "font-semibold text-slate-900 hover:text-red-700 after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-red-500" %>
+                <% if user.team_leader? %>
+                  <span class="ml-1 inline-flex rounded-full bg-red-50 px-2 py-px align-[1px] text-[11.5px] font-semibold text-red-700 ring-1 ring-inset ring-red-600/15">Holdleder</span>
+                <% end %>
                 <div class="text-slate-500 wrap-break-words"><%= user.email %></div>
                 <%# Admin: a one-time code is waiting for this person (only admin hands them out). %>
                 <% if Current.user.admin? && user.must_change_password? %>

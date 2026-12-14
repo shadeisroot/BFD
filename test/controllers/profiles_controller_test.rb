@@ -50,4 +50,40 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     get edit_profile_url
     assert_redirected_to new_session_url
   end
+
+  test "the profile page has the Profilbillede card" do
+    get edit_profile_url
+    assert_select "section[data-controller=avatar-crop]" do
+      assert_select "h2", "Profilbillede"
+      assert_select "input[type=file][name='user[avatar]'][accept=?]", "image/jpeg,image/png,image/webp"
+      assert_select "input[type=hidden][name='user[remove_avatar]'][value='0']"
+      assert_select "span", @user.initials
+    end
+    assert_select "form[enctype='multipart/form-data']"
+  end
+
+  test "you can add a profile photo, and it shows instead of your initials" do
+    patch profile_url, params: { user: { avatar: fixture_file_upload("slide.png", "image/png") } }
+    assert_redirected_to edit_profile_url
+    assert @user.reload.avatar?
+
+    get users_url
+    assert_select "#user_#{@user.id} img.rounded-full[alt='']"
+    assert_select "aside img.rounded-full, nav img.rounded-full", minimum: 1 # the menu
+  end
+
+  test "Fjern billede deletes the photo" do
+    @user.avatar.attach(fixture_file_upload("slide.png", "image/png"))
+    patch profile_url, params: { user: { remove_avatar: "1" } }
+    assert_redirected_to edit_profile_url
+    assert_not @user.reload.avatar.attached?
+  end
+
+  test "a file that isn't a photo is refused, and nothing else is saved" do
+    patch profile_url, params: { user: { name: "Nyt Navn", avatar: fixture_file_upload("notes.txt", "text/plain") } }
+    assert_response :unprocessable_content
+    assert_select "#error_explanation li", "Profilbilledet skal være et JPG-, PNG- eller WEBP-billede"
+    assert_not @user.reload.avatar.attached?
+    assert_not_equal "Nyt Navn", @user.name
+  end
 end

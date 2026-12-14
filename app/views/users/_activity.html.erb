@@ -1,0 +1,92 @@
+<%# The right side of a person's page: their numbers this year, their 5 latest call-outs, and their team.
+    Locals: user. Uses @year_score, @place, @board, @total_callouts, @latest and @mates from UsersController#show. %>
+<% card = "flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" %>
+<% more_link = "text-[13px] font-semibold text-red-700 hover:text-red-800" %>
+<% stat = "rounded-xl bg-slate-50 px-3.5 py-3" %>
+<% stat_label = "block text-[12.5px] font-semibold text-slate-500" %>
+<% stat_value = "mt-1 block text-2xl font-extrabold leading-tight tabular-nums text-slate-900" %>
+<% stat_sub = "mt-1 block text-xs text-slate-500" %>
+
+<div class="flex flex-col gap-5 text-sm">
+  <% if @year_score %>
+    <section class="<%= card %>" aria-labelledby="i-aar">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 id="i-aar" class="text-base font-bold text-slate-900">I <%= Date.current.year %></h2>
+        <%= link_to "Scoretavle ›", scoreboard_path, class: more_link %>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="<%= stat %>">
+          <span class="<%= stat_label %>">Udrykninger</span>
+          <span class="<%= stat_value %>"><%= @year_score[:incidents] %></span>
+          <span class="<%= stat_sub %>"><%= @total_callouts %> i alt</span>
+        </div>
+        <div class="<%= stat %>">
+          <span class="<%= stat_label %>">Timer</span>
+          <span class="<%= stat_value %>"><%= @year_score[:hours] %></span>
+          <span class="<%= stat_sub %>">fra udrykninger</span>
+        </div>
+        <div class="<%= stat %>">
+          <span class="<%= stat_label %>">Scoretavlen</span>
+          <span class="<%= stat_value %>"><%= @place ? "#{@place[:place]}." : "—" %><% if @place %><span class="ml-1 text-[13px] font-semibold text-slate-500">plads</span><% end %></span>
+          <span class="<%= stat_sub %>"><%= @place ? "af #{@board.ranked.size}" : "ingen udrykninger i år" %></span>
+        </div>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="<%= card %>" aria-labelledby="seneste">
+    <div class="flex items-baseline justify-between gap-3">
+      <h2 id="seneste" class="text-base font-bold text-slate-900">Seneste udrykninger</h2>
+      <% if @total_callouts > @latest.size %>
+        <%# Udrykninger's search also finds call-outs by the names of the people on them. %>
+        <%= link_to "Se alle ›", incidents_path(q: { incident_number_text_or_address_or_incident_description_or_users_name_i_cont: user.name }), class: more_link %>
+      <% end %>
+    </div>
+    <% if @latest.empty? %>
+      <p class="py-1 text-slate-400"><%= user.first_name %> har ikke været med på nogen udrykninger endnu.</p>
+    <% else %>
+      <div class="flex flex-col divide-y divide-slate-100">
+        <% @latest.each do |part| %>
+          <% incident = part.incident %>
+          <%= link_to incident_path(incident), class: "grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3.5 py-3 first:pt-1 last:pb-1 hover:bg-slate-50/60" do %>
+            <span class="flex flex-col items-center border-r border-slate-100 pr-3 leading-none">
+              <% if incident.occurred_at %>
+                <span class="text-xl font-extrabold tabular-nums text-slate-900"><%= incident.occurred_at.day %></span>
+                <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+              <% else %>
+                <span class="text-slate-400">—</span>
+              <% end %>
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate font-semibold text-slate-900">
+                <span class="text-[11px] font-semibold text-slate-400">VB nr</span>
+                <span class="tabular-nums"><%= incident.vejle_incident_number.presence || "—" %></span>
+                · <%= incident.incident_description.presence || "Ingen beskrivelse" %>
+              </span>
+              <span class="block truncate text-[12.5px] text-slate-500"><%= incident.address.presence || "Intet sted" %> · <%= part.vehicle&.name || "Intet køretøj" %></span>
+            </span>
+            <% leader = part.leader? %>
+            <span class="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold <%= leader ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-600" %>"><%= part.role_label %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <% if user.team %>
+    <section class="<%= card %> border-t-[5px] <%= team_color(user.team, :border) %>" aria-labelledby="hold">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 id="hold" class="text-base font-bold <%= team_color(user.team, :text) %>"><%= user.team.name %></h2>
+        <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(@mates.size, "person", "personer") %></span>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <% @mates.each do |mate| %>
+          <%= link_to user_path(mate), class: "inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-1 pr-2.5 font-semibold text-slate-800 ring-1 ring-inset ring-slate-200 hover:bg-slate-100" do %>
+            <%= avatar_tag(mate, "h-6 w-6 text-[9px] font-bold", color: team_color(user.team, :avatar)) %><%= mate.first_name %>
+            <% if mate.team_leader? %><span class="text-xs font-bold text-red-700">· holdleder</span><% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

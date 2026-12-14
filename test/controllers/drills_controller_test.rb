@@ -12,11 +12,57 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
     assert_select "article##{dom_id(@drill)}"
   end
 
-  test "index shows past drills on the afholdte tab" do
-    get drills_url(vis: "afholdte")
-    assert_response :success
-    assert_select "article##{dom_id(drills(:two))}"
-    assert_select "article##{dom_id(@drill)}", count: 0
+  test "coming and held drills are on one page, with the held ones under month headings" do
+    get drills_url
+    assert_select "section[aria-labelledby=kommende] article##{dom_id(@drill)}"
+    assert_select "section[aria-labelledby=afholdte] article##{dom_id(drills(:two))}"
+    month = drills(:two).held_at
+    assert_select "section[aria-labelledby=afholdte] h3", "#{DrillsHelper::DANISH_MONTH_NAMES[month.month - 1]} #{month.year}"
+  end
+
+  test "a coming drill says how long until it, a held one how long it lasted, and the description shows" do
+    drills(:two).update!(description: "Vi øver at lægge slange ud fra søen.\nTag waders med.")
+    get drills_url
+    assert_select "article##{dom_id(@drill)} span", "om 5 dage"
+    assert_select "article##{dom_id(drills(:two))} span", "2½ timer"
+    assert_select "article##{dom_id(drills(:two))} p", "Vi øver at lægge slange ud fra søen."
+  end
+
+  test "the year line counts this year's held drills, and a type button shows only that type" do
+    travel_to Time.zone.local(2030, 6, 1, 12) do
+      Drill.create!(title: "Røgdyk A", drill_type: "smoke_diving", held_at: Time.zone.local(2030, 3, 1, 18), end_time: "20:30")
+      Drill.create!(title: "Vand B", drill_type: "water", held_at: Time.zone.local(2030, 4, 1, 18), end_time: "19:00")
+      Drill.create!(title: "Røgdyk sidste år", drill_type: "smoke_diving", held_at: Time.zone.local(2029, 3, 1, 18), end_time: "20:00")
+      sign_in_as(users(:one))
+
+      get drills_url
+      assert_select "p", /I 2030:\s*2\s*øvelser\s*·\s*3½ timer/
+      assert_select "nav[aria-label='Vis type'] a[href=?]", drills_path(type: "smoke_diving"), /Røgdyk\s*1/
+
+      get drills_url(type: "smoke_diving")
+      assert_select "nav[aria-label='Vis type'] a[aria-current=page]", /Røgdyk/
+      assert_select "article", text: /Vand B/, count: 0
+      assert_select "article", /Røgdyk A/
+      assert_select "article", /Røgdyk sidste år/
+    end
+  end
+
+  test "held drills come 20 at a time, and the coming ones only on the first page" do
+    25.times { |i| Drill.create!(title: "Gammel øvelse #{i}", drill_type: "team", held_at: (30 + i).days.ago) }
+    get drills_url
+    assert_select "section[aria-labelledby=afholdte] article", 20
+    assert_select "h2", /Afholdte\s*·\s*26\s*·\s*viser 1–20/
+    assert_select "nav.pagy"
+
+    get drills_url(page: 2)
+    assert_select "section[aria-labelledby=afholdte] article", 6
+    assert_select "section[aria-labelledby=kommende]", 0
+  end
+
+  test "with nothing planned, Kommende says so" do
+    @drill.update!(held_at: 1.day.ago, end_time: nil)
+    get drills_url
+    assert_select "section[aria-labelledby=kommende] p", /Der er ingen øvelser planlagt endnu/
   end
 
   test "should get new" do

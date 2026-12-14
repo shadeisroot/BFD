@@ -4,15 +4,23 @@ class DrillsController < ApplicationController
   before_action :set_drill, only: %i[ show edit update destroy ]
 
   # GET /drills or /drills.json
+  # One page: the coming drills first, then the held ones with month headings, 20 at a time (?page=2).
+  # ?type=smoke_diving shows only that type, in both parts. At the top: this year's held drills, in all and per type.
   def index
-    # Which tab is open: ?vis=afholdte shows past drills, anything else shows upcoming.
-    @tab = params[:vis] == "afholdte" ? "afholdte" : "kommende"
-    @upcoming_count = Drill.upcoming.count
-    @past_count = Drill.past.count
+    @type = params[:type] if Drill::TYPES.key?(params[:type])
+    drills = @type ? Drill.where(drill_type: @type) : Drill.all
 
-    drills = @tab == "afholdte" ? Drill.past : Drill.upcoming
     # includes loads the leaders in one query instead of one per drill.
-    @drills = drills.includes(:leader)
+    @upcoming = drills.upcoming.includes(:leader).to_a
+    past = drills.past
+    # How many held drills each month has, for the month headings: counted over all pages, e.g. { [2026, 11] => 3 }.
+    @month_counts = past.pluck(:held_at).map(&:in_time_zone).group_by { |t| [ t.year, t.month ] }.transform_values(&:size)
+    @pagy, @past = pagy(:offset, past.includes(:leader), limit: 20)
+
+    this_year = Drill.past.where(held_at: Time.current.all_year).to_a
+    @year_count = this_year.size
+    @year_hours = this_year.sum(&:hours)
+    @type_counts = this_year.group_by(&:drill_type).transform_values(&:size)
   end
 
   # GET /drills/1 or /drills/1.json

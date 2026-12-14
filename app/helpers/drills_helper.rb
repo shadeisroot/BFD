@@ -17,6 +17,15 @@ module DrillsHelper
   end
 
   # "nov" for November. Rails prints English month names, so we keep our own list.
+  # "2½ timer", "1 time", "45 min": a drill's length, rounded down to the half hour.
+  def drill_hours_text(hours)
+    return "#{(hours * 60).round} min" if hours.positive? && hours < 1
+
+    whole = hours.floor
+    half = hours - whole >= 0.5
+    "#{whole}#{"½" if half} #{whole == 1 && !half ? "time" : "timer"}"
+  end
+
   # "i dag", "i morgen" or "om 3 dage" for a drill that hasn't happened yet.
   def drill_countdown(drill)
     days = (drill.held_at.to_date - Date.current).to_i

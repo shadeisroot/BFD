@@ -1,9 +1,10 @@
-<%# One drill in the list: when, what and where. next_up marks the next drill in red.
+<%# One drill in the list: when, what, where and who leads it, the first line of the description, and on the right
+    "om 3 dage" (coming) or how long it lasts (held). next_up marks the next drill in red.
     The whole tile opens the drill: the title link stretches over it (::after). %>
 <% icon = "h-3.5 w-3.5 flex-none text-slate-400" %>
 
 <article id="<%= dom_id drill %>"
-         class="relative grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-2xl bg-white px-4 py-3.5 shadow-sm ring-1 <%= next_up ? "ring-red-200 shadow-[inset_3px_0_0_var(--color-red-600)] hover:ring-red-300" : "ring-slate-900/5 hover:ring-slate-300" %>">
+         class="relative grid grid-cols-[3.5rem_minmax(0,1fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 rounded-2xl bg-white px-4 py-3.5 shadow-sm ring-1 <%= next_up ? "ring-red-200 shadow-[inset_3px_0_0_var(--color-red-600)] hover:ring-red-300" : "ring-slate-900/5 hover:ring-slate-300" %>">
 
   <span class="self-start rounded-xl py-1.5 text-center leading-tight <%= next_up ? "bg-red-600 text-white" : "bg-slate-100" %>">
     <b class="block text-xl tabular-nums <%= next_up ? "text-white" : "text-slate-900" %>"><%= drill.held_at.strftime("%d") %></b>
@@ -29,8 +30,21 @@
         </span>
       <% end %>
       <% if drill.leader %>
-        <span class="whitespace-nowrap">Leder: <%= drill.leader.name %></span>
+        <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <svg class="<%= icon %>" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.47 15.15a.75.75 0 0 1-.43-.86 7 7 0 0 1 13.92 0 .75.75 0 0 1-.43.86A16.5 16.5 0 0 1 10 17a16.5 16.5 0 0 1-6.53-1.85Z"/></svg>
+          <%= drill.leader.name %>
+        </span>
       <% end %>
     </div>
+    <% if drill.description.present? %>
+      <%# The first line of the description, so you see what the drill is about without opening it. %>
+      <p class="truncate text-slate-600" title="<%= drill.description %>"><%= drill.description.lines.first %></p>
+    <% end %>
   </div>
+
+  <% if drill.upcoming? %>
+    <span class="col-start-2 justify-self-start whitespace-nowrap rounded-full bg-red-50 px-2.5 py-0.5 text-[12.5px] font-semibold text-red-700 sm:col-start-3 sm:row-start-1 sm:justify-self-end"><%= drill_countdown(drill) %></span>
+  <% elsif drill.hours.positive? %>
+    <span class="col-start-2 justify-self-start whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-0.5 text-[12.5px] font-medium tabular-nums text-blue-700 sm:col-start-3 sm:row-start-1 sm:justify-self-end"><%= drill_hours_text(drill.hours) %></span>
+  <% end %>
 </article>

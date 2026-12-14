@@ -1,6 +1,6 @@
 <% content_for :title, @user.name %>
 
-<div class="w-full max-w-3xl flex flex-col gap-5">
+<div class="w-full flex flex-col gap-5">
   <%= link_to users_path, class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 text-sm font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
     Tilbage til mandskab
@@ -15,5 +15,9 @@
     <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
   <% end %>
 
-  <%= render @user %>
+  <%# The details on the left; this year's numbers, the latest call-outs and the team on the right (under on a phone). %>
+  <div class="grid items-start gap-5 xl:grid-cols-2 2xl:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
+    <%= render @user %>
+    <%= render "activity", user: @user %>
+  </div>
 </div>

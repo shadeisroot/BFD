@@ -19,7 +19,7 @@
     <% end %>
   </div>
 
-  <div class="grid gap-3 sm:grid-cols-3">
+  <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)]">
     <div class="flex items-baseline justify-between gap-3 sm:block rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5">
       <div class="text-slate-500">Radionr</div>
       <div class="text-xl font-bold tabular-nums text-slate-900"><%= user.radio_number.presence || "—" %></div>
@@ -27,7 +27,7 @@
     <div class="flex items-baseline justify-between gap-3 sm:block rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5">
       <div class="text-slate-500">Hold</div>
       <% if user.team %>
-        <span class="mt-0.5 inline-flex rounded-full px-3 py-0.5 text-base font-bold ring-1 ring-inset <%= team_color(user.team) %>"><%= user.team.name %><%= " · holdleder" if user.team_leader? %></span>
+        <span class="mt-1 inline-flex whitespace-nowrap rounded-full px-3 py-0.5 text-sm font-bold ring-1 ring-inset <%= team_color(user.team) %>"><%= user.team.name %><%= " · holdleder" if user.team_leader? %></span>
       <% else %>
         <div class="text-xl font-bold text-slate-900">—</div>
       <% end %>

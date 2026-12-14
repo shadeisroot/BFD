@@ -233,4 +233,62 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     patch user_url(bob), params: { user: { remove_avatar: "1" } }
     assert_not bob.reload.avatar.attached?
   end
+
+  test "Hold buttons show how many are on each team, and one shows only that team" do
+    hold1 = Team.create!(name: "Hold 1", color: "red")
+    carl = User.create!(name: "Carl Leder", email: "carl@example.dk", password: "secret123", team: hold1, role: :team_leader)
+    get users_url
+    assert_select "[role=group][aria-label='Vis hold']" do
+      assert_select "button[name=hold][value=''][aria-pressed=true]", /Alle\s*2/
+      assert_select "button[name=hold][value='#{hold1.id}']", /Hold 1\s*1/
+      assert_select "button[name=hold][value=uden]", /Uden hold\s*1/
+    end
+    assert_select "#user_#{carl.id} span", "Holdleder"
+    assert_select "#user_#{users(:two).id} span", text: "Holdleder", count: 0
+
+    get users_url(hold: hold1.id)
+    assert_select "button[name=hold][value='#{hold1.id}'][aria-pressed=true]"
+    assert_select "#user_#{carl.id}"
+    assert_select "#user_#{users(:two).id}", 0
+    assert_select "p", /1 bruger på Hold 1/
+    # Typing a search keeps the Hold.
+    assert_select "form input[type=hidden][name=hold][value='#{hold1.id}']"
+
+    get users_url(hold: "uden")
+    assert_select "#user_#{users(:two).id}"
+    assert_select "#user_#{carl.id}", 0
+  end
+
+  test "the Søg button is red" do
+    get users_url
+    assert_select "input[type=submit][value='Søg'].bg-red-600"
+  end
+
+  test "a person's page shows this year's numbers, their latest call-outs and their team" do
+    hold1 = Team.create!(name: "Hold 1", color: "red")
+    bob = users(:two)
+    bob.update!(team: hold1)
+    mate = User.create!(name: "Dorthe Holm", email: "dorthe@example.dk", password: "secret123", team: hold1, role: :team_leader)
+    call = Incident.create!(occurred_at: 1.hour.ago, incident_description: "Brand i carport", compensation: 3)
+    call.incident_participations.create!(user: bob, role: "leader")
+
+    get user_url(bob)
+    assert_select "section[aria-labelledby=i-aar]" do
+      assert_select "h2", "I #{Date.current.year}"
+      assert_select "a[href=?]", scoreboard_path
+    end
+    assert_select "section[aria-labelledby=seneste] a[href=?]", incident_path(call), /Brand i carport.*Holdleder/m
+    assert_select "section[aria-labelledby=hold]" do
+      assert_select "h2", "Hold 1"
+      assert_select "a[href=?]", user_path(mate), /Dorthe\s*· holdleder/
+    end
+  end
+
+  test "someone without call-outs or a team gets a short line instead" do
+    newbie = User.create!(name: "Ny Person", email: "ny@example.dk", password: "secret123")
+    get user_url(newbie)
+    assert_select "section[aria-labelledby=seneste] p", "Ny har ikke været med på nogen udrykninger endnu."
+    assert_select "section[aria-labelledby=hold]", 0
+    assert_select "section[aria-labelledby=i-aar] span", /ingen udrykninger i år/
+  end
 end

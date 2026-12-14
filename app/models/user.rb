@@ -17,6 +17,17 @@ class User < ApplicationRecord
   end
 
   has_secure_password
+
+  # A profile photo, shown instead of the initials. The page cuts it to a 400 × 400 square in the browser
+  # (avatar_crop_controller.js), so the server stores it as it comes. Deleting the user deletes the photo too.
+  has_one_attached :avatar
+  AVATAR_TYPES = %w[image/jpeg image/png image/webp].freeze
+  AVATAR_MAX_SIZE = 10.megabytes
+  validate :avatar_is_a_small_image
+
+  # "Fjern billede" on the form sends remove_avatar=1; the photo is deleted when the form is saved.
+  attribute :remove_avatar, :boolean, default: false
+  after_save :purge_avatar, if: -> { remove_avatar && !attachment_changes.key?("avatar") }
   # The team (Hold) the person is on. Empty = "Uden hold".
   belongs_to :team, optional: true
   has_many :sessions, dependent: :destroy
@@ -60,6 +71,12 @@ class User < ApplicationRecord
     years = on.year - start_date.year
     years -= 1 if on.strftime("%m%d") < start_date.strftime("%m%d") # not yet this year's start day (works for 29 Feb too)
     [ years, 0 ].max
+  end
+
+  # True when there is a saved photo to show. A photo that was just picked but not saved yet (the form had an error)
+  # doesn't count, because it has no address to show it from.
+  def avatar?
+    avatar.attached? && avatar.blob.persisted?
   end
 
   # "MS" for Mette Kjær Sørensen: the first letters of the first and last name.
@@ -155,6 +172,22 @@ class User < ApplicationRecord
   end
 
   private
+    # Only checked when a new photo comes in. The error goes on :base, so the message reads in Danish ("Profilbilledet…").
+    def avatar_is_a_small_image
+      return unless attachment_changes.key?("avatar")
+
+      if avatar.blob.content_type.in?(AVATAR_TYPES)
+        errors.add(:base, "Profilbilledet må højst fylde 10 MB") if avatar.blob.byte_size > AVATAR_MAX_SIZE
+      else
+        errors.add(:base, "Profilbilledet skal være et JPG-, PNG- eller WEBP-billede")
+      end
+    end
+
+    def purge_avatar
+      avatar.purge_later
+      self.remove_avatar = false
+    end
+
     def born_before_today
       errors.add(:date_of_birth, "skal være før i dag") if date_of_birth && date_of_birth >= Date.current
     end

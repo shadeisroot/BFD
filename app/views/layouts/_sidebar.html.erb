@@ -39,7 +39,7 @@
   <%# Bottom of the sidebar: your own profile and log out. md:mt-auto pushes them to the bottom on desktop. %>
   <div class="md:mt-auto flex md:flex-col flex-wrap gap-1.5">
     <%= link_to edit_profile_path, class: [nav_link, controller_name == "profiles" ? nav_active : nav_idle] do %>
-      <span class="grid h-6 w-6 -mx-0.5 flex-none place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600"><%= Current.user.initials %></span>
+      <%= avatar_tag(Current.user, "h-6 w-6 -mx-0.5 flex-none text-[10px] font-bold", color: "bg-slate-100 text-slate-600") %>
       Min profil
     <% end %>
     <%= button_to session_path, method: :delete, class: [nav_link, nav_idle, "w-full text-left cursor-pointer"] do %>

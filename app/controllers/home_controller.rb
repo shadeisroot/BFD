@@ -28,6 +28,6 @@ class HomeController < ApplicationController
     @marked_days = MarkedDays.new
     @drills = Drill.upcoming.limit(3)
     @team = me.team
-    @team_members = @team ? @team.users.order(:name).to_a : []
+    @team_members = @team ? @team.users.with_attached_avatar.order(:name).to_a : []
   end
 end

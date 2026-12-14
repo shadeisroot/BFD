@@ -34,7 +34,7 @@ class Scoreboard
                                     .pluck(:user_id, Arel.sql("COUNT(*)"), IncidentParticipation.hours_sum)
       totals = counts.to_h { |user_id, n, hours| [ user_id, { incidents: n, hours: hours.to_i } ] }
 
-      User.where.not(role: :admin).includes(:team).order(:name).map do |user|
+      User.where.not(role: :admin).includes(:team, avatar_attachment: :blob).order(:name).map do |user|
         { user: user, **totals.fetch(user.id, { incidents: 0, hours: 0 }) }
       end
     end

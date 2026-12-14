@@ -1,11 +1,10 @@
-<% initials = user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase %>
 <% card = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5" %>
 <% row = "grid gap-1 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4 py-3" %>
 <% empty = tag.span("Ikke udfyldt", class: "font-medium text-slate-400") %>
 
 <div id="<%= dom_id user %>" class="flex flex-col gap-5 text-sm">
   <div class="<%= card %> flex flex-wrap items-center gap-4">
-    <span class="grid h-16 w-16 flex-none place-items-center rounded-full text-xl font-bold <%= team_color(user.team, :avatar) %>"><%= initials %></span>
+    <%= avatar_tag(user, "h-16 w-16 flex-none text-xl font-bold") %>
     <div class="min-w-[12rem] flex-1">
       <h1 class="text-2xl font-bold text-slate-900"><%= user.name %></h1>
       <p class="text-slate-500 break-words"><%= user.email %></p>

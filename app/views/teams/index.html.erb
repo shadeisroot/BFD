@@ -1,6 +1,5 @@
 <% content_for :title, "Hold" %>
 
-<% initials = ->(user) { user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase } %>
 <% on_teams = @teams.sum { |team| team.users.size } %>
 
 <div class="w-full max-w-6xl flex flex-col gap-5 text-sm">
@@ -46,7 +45,7 @@
               <div class="flex flex-wrap gap-x-4 gap-y-1.5">
                 <% leaders.each do |leader| %>
                   <%= link_to leader, class: "group inline-flex items-center gap-2" do %>
-                    <span class="grid h-[30px] w-[30px] flex-none place-items-center rounded-full text-[10.5px] font-bold <%= team_color(team, :avatar) %>"><%= initials.(leader) %></span>
+                    <%= avatar_tag(leader, "h-[30px] w-[30px] flex-none text-[10.5px] font-bold", color: team_color(team, :avatar)) %>
                     <b class="font-bold text-slate-900 group-hover:underline"><%= leader.name %></b>
                   <% end %>
                 <% end %>
@@ -61,7 +60,7 @@
             <div class="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
               <% others.each do |user| %>
                 <%= link_to user, class: "group grid grid-cols-[1.9rem_minmax(0,1fr)] items-center gap-2 py-1" do %>
-                  <span class="grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold <%= team_color(team, :avatar) %>"><%= initials.(user) %></span>
+                  <%= avatar_tag(user, "h-7 w-7 text-[10px] font-bold", color: team_color(team, :avatar)) %>
                   <b class="truncate font-semibold text-slate-900 group-hover:underline"><%= user.name %></b>
                 <% end %>
               <% end %>

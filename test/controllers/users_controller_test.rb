@@ -220,4 +220,17 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "#user_#{users(:two).id}.relative a[href=?][class*='after:inset-0']", user_path(users(:two)), "Bob"
     assert_select "#user_#{users(:two).id} a[href='tel:+4522334455'].relative.z-10"
   end
+
+  test "an admin can change or remove someone else's photo" do
+    bob = users(:two)
+    patch user_url(bob), params: { user: { avatar: fixture_file_upload("slide.png", "image/png") } }
+    assert bob.reload.avatar?
+
+    get edit_user_url(bob)
+    assert_select "section[data-controller=avatar-crop] p", /Vises i stedet for #{bob.first_name}s initialer/
+    assert_select "section[data-controller=avatar-crop] img[data-avatar-crop-target=saved]"
+
+    patch user_url(bob), params: { user: { remove_avatar: "1" } }
+    assert_not bob.reload.avatar.attached?
+  end
 end

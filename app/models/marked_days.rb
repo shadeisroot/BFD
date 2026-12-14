@@ -37,7 +37,7 @@ class MarkedDays
   private
     # The admin account is not a real person, so it has no mærkedage.
     def people
-      @people ||= User.where.not(role: :admin).includes(:team).to_a
+      @people ||= User.where.not(role: :admin).includes(:team, avatar_attachment: :blob).to_a
     end
 
     def all_birthdays

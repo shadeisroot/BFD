@@ -7,7 +7,7 @@ class UsersController < ApplicationController
   def index
     @q = User.ransack(params[:q], auth_object: Current.user) # members can't search on address, see User.ransackable_attributes
     # The admin account is not a person in the crew (like on Hold, Scoretavle and Løndata), so it isn't listed.
-    @users = @q.result.where.not(role: :admin).includes(:team)
+    @users = @q.result.where.not(role: :admin).includes(:team, avatar_attachment: :blob)
     @users = @users.order(:name) if @q.sorts.empty?
 
     # Admin: who has a one-time code waiting (new users who haven't logged in, and resets), so nobody is forgotten.
@@ -85,7 +85,7 @@ class UsersController < ApplicationController
     # Only allow a list of trusted parameters through.
     def user_params
       # No password: new users get a one-time code, and a forgotten password is reset (PasswordResetsController).
-      permitted = params.expect(user: [ :name, :address, :phone, :email, :date_of_birth, :start_date, :radio_number, :team_id, :crew_number, :role ])
+      permitted = params.expect(user: [ :name, :address, :phone, :email, :date_of_birth, :start_date, :radio_number, :team_id, :crew_number, :role, :avatar, :remove_avatar ])
       # Nobody can change their own role, even by sending it without the form.
       permitted.delete(:role) if @user.present? && @user == Current.user
       permitted

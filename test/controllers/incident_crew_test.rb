@@ -150,6 +150,12 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
     get incident_url(callout)
     assert_select "##{ActionView::RecordIdentifier.dom_id(autosproejte, :incident)}", /Autosprøjte\s+Vejle 1-1.*Chauffør.*Bob.*Holdleder.*Carl Holm/m
     assert_select "##{ActionView::RecordIdentifier.dom_id(vandtender, :incident)}", /Chauffør.*Dina Lund/m
+    # How full each vehicle was: the seats nobody sat in are shown as Tom plads.
+    assert_select "##{ActionView::RecordIdentifier.dom_id(autosproejte, :incident)}" do
+      assert_select "span", "2 af 6 pladser"
+      assert_select "span", text: "Tom plads", count: 4
+    end
+    assert_select "##{ActionView::RecordIdentifier.dom_id(vandtender, :incident)} span", text: "Tom plads", count: 1
     assert_select "span", /1 holdleder · 2 indsat · 2 chauffør · 0 ej indsat/
     assert_select "b", "9 timer i alt", "drivers get the same hours"
   end

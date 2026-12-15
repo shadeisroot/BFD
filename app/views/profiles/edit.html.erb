@@ -7,7 +7,7 @@
 <% heading = "text-base font-bold text-slate-900" %>
 <% fixed = "rounded-lg bg-slate-50 px-3.5 py-2.5 font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 tabular-nums" %>
 
-<div class="w-full max-w-3xl flex flex-col gap-5 text-sm">
+<div class="w-full flex flex-col gap-5 text-sm">
   <% if notice.present? %>
     <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
   <% end %>
@@ -29,65 +29,75 @@
       </div>
     <% end %>
 
-    <%= render "users/avatar_field", form: form, user: @user %>
+    <%# Two columns on wide screens: what you fill in on the left, the photo and what only admin changes on the right.
+        On a phone the right column comes first, so the photo stays at the top. %>
+    <div class="grid items-start gap-5 xl:grid-cols-2">
+      <div class="flex min-w-0 flex-col gap-5 xl:order-2">
+        <%= render "users/avatar_field", form: form, user: @user %>
 
-    <section class="<%= section %>">
-      <h2 class="<%= heading %>">Personlige oplysninger</h2>
-      <div class="grid gap-5 sm:grid-cols-2">
-        <div class="flex flex-col gap-1.5 sm:col-span-2">
-          <%= form.label :name, "Navn", class: label %>
-          <%= form.text_field :name, autocomplete: "name", class: input.(:name) %>
+        <%# Shown but not editable: an admin manages these on Mandskab. %>
+      <section class="<%= section %>">
+        <div>
+          <h2 class="<%= heading %>">Enhed og adgang</h2>
+          <p class="mt-1 text-slate-500">Skal noget her rettes, så kontakt en administrator.</p>
         </div>
-        <div class="flex flex-col gap-1.5">
-          <%= form.label :phone, "Mobil", class: label %>
-          <%= form.telephone_field :phone, autocomplete: "tel", placeholder: "+45 12 34 56 78", class: input.(:phone) %>
+        <div class="grid gap-5 sm:grid-cols-3">
+          <div class="flex flex-col gap-1.5 sm:col-span-3"><span class="<%= label %>">Email (bruges til login)</span><span class="<%= fixed %>"><%= @user.email %></span></div>
+          <div class="flex flex-col gap-1.5"><span class="<%= label %>">Radionr</span><span class="<%= fixed %>"><%= @user.radio_number.presence || "—" %></span></div>
+          <div class="flex flex-col gap-1.5"><span class="<%= label %>">Hold</span><span class="<%= fixed %>"><span class="inline-flex rounded-full px-2.5 py-0.5 text-[12.5px] ring-1 ring-inset <%= team_color(@user.team) %>"><%= team_label(@user.team) %></span></span></div>
+          <div class="flex flex-col gap-1.5"><span class="<%= label %>">Mandskabsnr</span><span class="<%= fixed %>"><%= @user.crew_number.presence || "—" %></span></div>
+          <div class="flex flex-col gap-1.5"><span class="<%= label %>">Rolle</span><span class="<%= fixed %>"><%= @user.role_name %></span></div>
         </div>
-        <div class="flex flex-col gap-1.5">
-          <%= form.label :date_of_birth, "Fødselsdag", class: label %>
-          <%= form.date_field :date_of_birth, class: input.(:date_of_birth) %>
-        </div>
-        <div class="flex flex-col gap-1.5 sm:col-span-2">
-          <%= form.label :address, "Adresse", class: label %>
-          <%= form.text_field :address, autocomplete: "street-address", class: input.(:address) %>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <%# Shown but not editable: an admin manages these on Mandskab. %>
-    <section class="<%= section %>">
-      <div>
-        <h2 class="<%= heading %>">Enhed og adgang</h2>
-        <p class="mt-1 text-slate-500">Skal noget her rettes, så kontakt en administrator.</p>
       </div>
-      <div class="grid gap-5 sm:grid-cols-3">
-        <div class="flex flex-col gap-1.5 sm:col-span-3"><span class="<%= label %>">Email (bruges til login)</span><span class="<%= fixed %>"><%= @user.email %></span></div>
-        <div class="flex flex-col gap-1.5"><span class="<%= label %>">Radionr</span><span class="<%= fixed %>"><%= @user.radio_number.presence || "—" %></span></div>
-        <div class="flex flex-col gap-1.5"><span class="<%= label %>">Hold</span><span class="<%= fixed %>"><%= @user.team&.name || "—" %></span></div>
-        <div class="flex flex-col gap-1.5"><span class="<%= label %>">Mandskabsnr</span><span class="<%= fixed %>"><%= @user.crew_number.presence || "—" %></span></div>
-        <div class="flex flex-col gap-1.5"><span class="<%= label %>">Rolle</span><span class="<%= fixed %>"><%= @user.role_name %></span></div>
-      </div>
-    </section>
 
-    <section class="<%= section %>">
-      <div>
-        <h2 class="<%= heading %>">Skift adgangskode</h2>
-        <p class="mt-1 text-slate-500">Lad felterne stå tomme for at beholde din nuværende adgangskode.</p>
+      <div class="flex min-w-0 flex-col gap-5">
+      <section class="<%= section %>">
+        <h2 class="<%= heading %>">Personlige oplysninger</h2>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <%= form.label :name, "Navn", class: label %>
+            <%= form.text_field :name, autocomplete: "name", class: input.(:name) %>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <%= form.label :phone, "Mobil", class: label %>
+            <%= form.telephone_field :phone, autocomplete: "tel", placeholder: "+45 12 34 56 78", class: input.(:phone) %>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <%= form.label :date_of_birth, "Fødselsdag", class: label %>
+            <%= form.date_field :date_of_birth, class: input.(:date_of_birth) %>
+          </div>
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <%= form.label :address, "Adresse", class: label %>
+            <%= form.text_field :address, autocomplete: "street-address", class: input.(:address) %>
+          </div>
+        </div>
+      </section>
+
+      <section class="<%= section %>">
+        <div>
+          <h2 class="<%= heading %>">Skift adgangskode</h2>
+          <p class="mt-1 text-slate-500">Lad felterne stå tomme for at beholde din nuværende adgangskode.</p>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <%= form.label :password_challenge, "Nuværende adgangskode", class: label %>
+            <%= form.password_field :password_challenge, autocomplete: "current-password", class: input.(:password_challenge) %>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <%= form.label :password, "Ny adgangskode", class: label %>
+            <%= form.password_field :password, autocomplete: "new-password", class: input.(:password) %>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <%= form.label :password_confirmation, "Gentag ny adgangskode", class: label %>
+            <%= form.password_field :password_confirmation, autocomplete: "new-password", class: input.(:password_confirmation) %>
+          </div>
+        </div>
+      </section>
+
       </div>
-      <div class="grid gap-5 sm:grid-cols-2">
-        <div class="flex flex-col gap-1.5 sm:col-span-2 sm:max-w-[calc(50%-0.625rem)]">
-          <%= form.label :password_challenge, "Nuværende adgangskode", class: label %>
-          <%= form.password_field :password_challenge, autocomplete: "current-password", class: input.(:password_challenge) %>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <%= form.label :password, "Ny adgangskode", class: label %>
-          <%= form.password_field :password, autocomplete: "new-password", class: input.(:password) %>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <%= form.label :password_confirmation, "Gentag ny adgangskode", class: label %>
-          <%= form.password_field :password_confirmation, autocomplete: "new-password", class: input.(:password_confirmation) %>
-        </div>
-      </div>
-    </section>
+    </div>
 
     <div class="flex flex-wrap items-center gap-2">
       <%= form.submit "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>

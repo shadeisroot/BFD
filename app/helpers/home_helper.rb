@@ -11,11 +11,11 @@ module HomeHelper
 
   DAY_NAMES = %w[søndag mandag tirsdag onsdag torsdag fredag lørdag].freeze
 
-  # "God morgen" before 10, "God dag" until 17, then "God aften".
+  # "Godmorgen" before 10, "Goddag" until 17, then "Godaften" (one word, as Danish writes a greeting).
   def greeting(time = Time.current)
-    if time.hour < 10 then "God morgen"
-    elsif time.hour < 17 then "God dag"
-    else "God aften"
+    if time.hour < 10 then "Godmorgen"
+    elsif time.hour < 17 then "Goddag"
+    else "Godaften"
     end
   end
 

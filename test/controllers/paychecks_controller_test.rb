@@ -2,6 +2,7 @@ require "test_helper"
 
 # Løndata. users(:one) Alice is admin, users(:two) Bob a member.
 class PaychecksControllerTest < ActionDispatch::IntegrationTest
+  include TeamsHelper
   setup do
     @carl = User.create!(name: "Carl Holm", email: "carl@example.com", password: "secret123", role: :team_leader)
     @bob = users(:two)
@@ -57,6 +58,12 @@ class PaychecksControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", "Alle i mandskabet"
     assert_select "tr#paycheck_user_#{@carl.id}", /Carl Holm.*1.*1.*0.*0.*0.*3/m
     assert_select "tr#paycheck_user_#{users(:one).id}", { count: 0 }, "the admin account isn't a person"
+    # Next to the table: the totals, the CSV file and each team's hours.
+    assert_select "aside" do
+      assert_select "span", /Timer i alt/
+      assert_select "a[href=?]", paycheck_path(format: :csv, aar: Date.current.year, maaned: Date.current.month), /Hent som CSV/
+      assert_select "section[aria-labelledby=timer-pr-hold]", /#{team_label(@carl.team)}\s+\d+/
+    end
 
     get paycheck_url(person: @carl.id)
     assert_select "h2", "Carls udrykninger"

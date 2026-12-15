@@ -2,27 +2,29 @@
 <% roles = Paycheck::ROLES %>
 <% totals = { count: @everyone.sum(&:count), hours: @everyone.sum(&:hours) } %>
 <% role_totals = roles.index_with { |role| @everyone.sum { |p| p.by_role[role][:count] } } %>
+<%# Hours per team, in the same order as on Hold, Uden hold last: [[team or nil, hours], ...] %>
+<% team_hours = @everyone.group_by { |p| p.user.team }.map { |team, paychecks| [ team, paychecks.sum(&:hours) ] }
+                         .sort_by { |team, _| team ? [ 0, team.name.length, team.name ] : [ 1 ] } %>
+<% most_team_hours = [ team_hours.map(&:last).max.to_i, 1 ].max %>
+<% card = "flex min-w-0 flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5 sm:p-6" %>
 
-<section class="rounded-2xl bg-white p-5 sm:p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4 min-w-0">
-  <div class="flex flex-wrap items-center justify-between gap-3">
+<%# The table on the left; the totals, the CSV file and the hours per team next to it on wide screens (under it on narrow). %>
+<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+<section class="<%= card %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
     <h2 class="text-base font-bold text-slate-900">Alle i mandskabet</h2>
-    <%# The same table as a file for payroll, for the period shown. Opens in Excel. %>
-    <%= link_to paycheck_path(paycheck_link_params(format: :csv)), data: { turbo: false },
-          class: "inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 ring-1 ring-slate-900/10 hover:bg-slate-50" do %>
-      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.61L6.3 8.24a.75.75 0 1 0-1.1 1.02l4.25 4.5a.75.75 0 0 0 1.1 0l4.25-4.5a.75.75 0 0 0-1.1-1.02l-2.95 3.12V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>
-      Hent som CSV
-    <% end %>
+    <span class="text-[13px] text-slate-500">Tryk på en person for at se deres udrykninger</span>
   </div>
   <div class="-mx-1 overflow-x-auto px-1">
     <table class="w-full min-w-[680px] border-collapse text-sm">
       <thead>
         <tr class="text-left text-[12.5px] font-semibold text-slate-500">
-          <th class="px-2.5 pb-2 font-semibold">Navn</th>
-          <th class="px-2.5 pb-2 text-right font-semibold">Udrykninger</th>
+          <th class="px-2 pb-2 font-semibold">Navn</th>
+          <th class="px-2 pb-2 text-right font-semibold">Udrykninger</th>
           <% roles.each do |role| %>
-            <th class="px-2.5 pb-2 text-right font-semibold"><%= role %></th>
+            <th class="px-2 pb-2 text-right font-semibold"><%= role %></th>
           <% end %>
-          <th class="px-2.5 pb-2 text-right font-semibold">Timer</th>
+          <th class="px-2 pb-2 text-right font-semibold">Timer</th>
         </tr>
       </thead>
       <tbody>
@@ -30,29 +32,72 @@
           <% user = paycheck.user %>
           <% by_role = paycheck.by_role %>
           <tr id="<%= dom_id(user, :paycheck) %>" class="border-t border-slate-200 hover:bg-slate-50">
-            <td class="whitespace-nowrap px-2.5 py-2.5">
+            <td class="whitespace-nowrap px-2 py-2.5">
               <%= link_to user.name, paycheck_path(paycheck_link_params(person: user.id)), class: "font-semibold text-slate-800 hover:text-red-700" %>
               <span class="ml-2 text-xs font-semibold <%= team_color(user.team, :text) %>"><%= team_label(user.team) %></span>
             </td>
-            <td class="px-2.5 py-2.5 text-right tabular-nums <%= paycheck.count.zero? ? "text-slate-300" : "text-slate-700" %>"><%= paycheck.count %></td>
+            <td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.count.zero? ? "text-slate-300" : "text-slate-700" %>"><%= paycheck.count %></td>
             <% roles.each do |role| %>
               <% n = by_role[role][:count] %>
-              <td class="px-2.5 py-2.5 text-right tabular-nums <%= n.zero? ? "text-slate-300" : "text-slate-700" %>"><%= n %></td>
+              <td class="px-2 py-2.5 text-right tabular-nums <%= n.zero? ? "text-slate-300" : "text-slate-700" %>"><%= n %></td>
             <% end %>
-            <td class="px-2.5 py-2.5 text-right tabular-nums <%= paycheck.hours.zero? ? "text-slate-300" : "font-semibold text-slate-800" %>"><%= paycheck.hours %></td>
+            <td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.hours.zero? ? "text-slate-300" : "font-semibold text-slate-800" %>"><%= paycheck.hours %></td>
           </tr>
         <% end %>
       </tbody>
       <tfoot>
         <tr class="border-t-2 border-slate-200 font-semibold text-slate-800">
-          <td class="px-2.5 py-2.5">I alt · <%= count_label(@everyone.size, "person", "personer") %></td>
-          <td class="px-2.5 py-2.5 text-right tabular-nums"><%= totals[:count] %></td>
+          <td class="px-2 py-2.5">I alt · <%= count_label(@everyone.size, "person", "personer") %></td>
+          <td class="px-2 py-2.5 text-right tabular-nums"><%= totals[:count] %></td>
           <% roles.each do |role| %>
-            <td class="px-2.5 py-2.5 text-right tabular-nums"><%= role_totals[role] %></td>
+            <td class="px-2 py-2.5 text-right tabular-nums"><%= role_totals[role] %></td>
           <% end %>
-          <td class="px-2.5 py-2.5 text-right tabular-nums"><%= totals[:hours] %></td>
+          <td class="px-2 py-2.5 text-right tabular-nums"><%= totals[:hours] %></td>
         </tr>
       </tfoot>
     </table>
   </div>
 </section>
+
+<aside class="flex min-w-0 flex-col gap-5 xl:sticky xl:top-4">
+  <section class="<%= card %>">
+    <div class="flex flex-col gap-1">
+      <span class="text-sm font-medium text-slate-500">Timer i alt · <%= period_label(@mode, @year, @month) %></span>
+      <span class="text-[44px] font-bold leading-none tracking-tight tabular-nums text-slate-900"><%= totals[:hours] %><small class="ml-1.5 text-[17px] font-semibold tracking-normal text-slate-500"><%= totals[:hours] == 1 ? "time" : "timer" %></small></span>
+      <span class="text-[13px] tabular-nums text-slate-500"><%= totals[:count] %> <%= totals[:count] == 1 ? "gang" : "gange" %> på udrykning · <%= count_label(@everyone.size, "person", "personer") %></span>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <% roles.each do |role| %>
+        <div class="flex min-w-0 flex-col items-start gap-1.5 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
+          <%= role_badge(role) %>
+          <span class="text-[22px] font-semibold leading-tight tabular-nums text-slate-800"><%= role_totals[role] %></span>
+        </div>
+      <% end %>
+    </div>
+    <%# The same table as a file for payroll, for the period shown. Opens in Excel. %>
+    <%= link_to paycheck_path(paycheck_link_params(format: :csv)), data: { turbo: false },
+          class: "inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 ring-1 ring-slate-900/10 hover:bg-slate-50" do %>
+      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.61L6.3 8.24a.75.75 0 1 0-1.1 1.02l4.25 4.5a.75.75 0 0 0 1.1 0l4.25-4.5a.75.75 0 0 0-1.1-1.02l-2.95 3.12V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>
+      Hent som CSV
+    <% end %>
+    <span class="-mt-2 text-center text-[13px] text-slate-500">Samme tabel som fil til lønnen. Åbner i Excel.</span>
+  </section>
+
+  <%# Each team's hours together, as a bar in the team's color. %>
+  <section class="<%= card %>" aria-labelledby="timer-pr-hold">
+    <div class="flex items-baseline justify-between gap-3">
+      <h2 id="timer-pr-hold" class="text-base font-bold text-slate-900">Timer pr. hold</h2>
+      <span class="text-[13px] text-slate-500"><%= period_label(@mode, @year, @month) %></span>
+    </div>
+    <div class="flex flex-col gap-2.5">
+      <% team_hours.each do |team, hours| %>
+        <div class="grid grid-cols-[5.5rem_minmax(0,1fr)_3rem] items-center gap-2.5 text-sm">
+          <span class="truncate font-bold <%= team_color(team, :text) %>"><%= team_label(team) %></span>
+          <span class="h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><span class="block h-full rounded-full <%= team_color(team, :dot) %>" style="width: <%= (hours * 100.0 / most_team_hours).round %>%"></span></span>
+          <span class="text-right font-semibold tabular-nums text-slate-800"><%= hours %></span>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</aside>
+</div>

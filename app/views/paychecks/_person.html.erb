@@ -32,6 +32,8 @@
   </div>
 </section>
 
+<%# The call-outs on the left and the chart of the year next to them on wide screens (under them on narrow). %>
+<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
 <%# The call-outs behind the hours: only the ones the person was on. A year shows one row per month instead. %>
 <section class="<%= card %>">
   <div class="flex flex-wrap items-baseline justify-between gap-3">
@@ -45,27 +47,29 @@
     <% if paycheck.participations.empty? %>
       <p class="py-2 text-slate-400">Ingen udrykninger i <%= period_label(@mode, @year, @month) %>.</p>
     <% else %>
-      <div class="flex flex-col gap-2">
+      <%# The rows switch to one line per call-out by the room in this card (@container), not the screen width:
+          the card is narrower when the chart is next to it. %>
+      <div class="@container flex flex-col gap-2">
         <% paycheck.participations.each do |participation| %>
           <% incident = participation.incident %>
           <%# Like a row on the call-out list, with the person's role and hours on the right. %>
-          <%= link_to incident, id: dom_id(participation), class: "grid grid-cols-[3.25rem_minmax(0,1fr)_1.25rem] lg:grid-cols-[3.5rem_5.75rem_minmax(0,1fr)_6.5rem_5.25rem_1.25rem] gap-x-[18px] gap-y-1.5 items-center rounded-[14px] bg-white px-4 py-3 lg:px-5 lg:py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300" do %>
-            <div class="row-span-3 lg:row-span-1 flex flex-col items-center self-center border-r border-slate-100 pr-3 leading-none">
+          <%= link_to incident, id: dom_id(participation), class: "grid grid-cols-[3.25rem_minmax(0,1fr)_1.25rem] @2xl:grid-cols-[3.5rem_5.75rem_minmax(0,1fr)_6.5rem_5.25rem_1.25rem] gap-x-[18px] gap-y-1.5 items-center rounded-[14px] bg-white px-4 py-3 @2xl:px-5 @2xl:py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300" do %>
+            <div class="row-span-3 @2xl:row-span-1 flex flex-col items-center self-center border-r border-slate-100 pr-3 leading-none">
               <span class="text-xl font-semibold tabular-nums text-slate-800"><%= incident.occurred_at.day %></span>
               <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month_name(incident.occurred_at) %></span>
             </div>
 
-            <span class="col-start-3 row-start-1 row-span-3 self-center lg:col-start-6 lg:row-span-1"><%= chevron %></span>
+            <span class="col-start-3 row-start-1 row-span-3 self-center @2xl:col-start-6 @2xl:row-span-1"><%= chevron %></span>
 
-            <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 leading-tight lg:col-start-2 lg:row-start-1 lg:block">
-              <span class="whitespace-nowrap lg:block lg:truncate" title="Vejle udrykningsnr <%= incident.vejle_incident_number %>">
+            <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 leading-tight @2xl:col-start-2 @2xl:row-start-1 @2xl:block">
+              <span class="whitespace-nowrap @2xl:block @2xl:truncate" title="Vejle udrykningsnr <%= incident.vejle_incident_number %>">
                 <span class="mr-0.5 text-[11px] font-medium text-slate-400">VB nr</span>
                 <span class="font-semibold tabular-nums text-slate-800"><%= incident.vejle_incident_number.presence || "—" %></span>
               </span>
               <span class="text-[12.5px] tabular-nums text-slate-500">Udr. <%= incident.incident_number %></span>
             </div>
 
-            <div class="col-start-2 flex min-w-0 flex-col gap-1 lg:col-start-3 lg:row-start-1">
+            <div class="col-start-2 flex min-w-0 flex-col gap-1 @2xl:col-start-3 @2xl:row-start-1">
               <span class="line-clamp-2 leading-snug <%= incident.incident_description.present? ? "font-semibold text-slate-800" : "font-medium text-slate-400" %>"
                     title="<%= incident.incident_description %>"><%= incident.incident_description.presence || "Ingen beskrivelse" %></span>
               <span class="flex flex-wrap items-center gap-1.5 text-[13px]">
@@ -75,9 +79,9 @@
             </div>
 
             <%# The role and the hours: next to each other under the description on narrow screens, two columns on wide ones. %>
-            <div class="col-start-2 flex items-center gap-2 lg:contents">
-              <span class="lg:col-start-4 lg:row-start-1"><%= role_badge(participation.role_label) %></span>
-              <span class="lg:col-start-5 lg:row-start-1 <%= hours_pill %>"><%= hours_label(participation.hours) %></span>
+            <div class="col-start-2 flex items-center gap-2 @2xl:contents">
+              <span class="@2xl:col-start-4 @2xl:row-start-1"><%= role_badge(participation.role_label) %></span>
+              <span class="@2xl:col-start-5 @2xl:row-start-1 <%= hours_pill %>"><%= hours_label(participation.hours) %></span>
             </div>
           <% end %>
         <% end %>
@@ -112,3 +116,4 @@
   </div>
   <%= render "chart", months: @months %>
 </section>
+</div>

@@ -1,0 +1,77 @@
+<%# One of the two charts in "Udrykninger over året", drawn as SVG.
+    view "month": a red bar per month (the month we are in is lighter), with the year before as a grey line on each.
+    view "total": the running total as a red line, with the year before as a dashed grey line.
+    Each month has an invisible area that shows its numbers on hover (statistics_controller.js).
+    Locals: stats (Statistics), view, tip_action. %>
+<% month_view = view == "month" %>
+<% now = month_view ? stats.months : stats.running_total %>
+<% before = month_view ? stats.previous_months : stats.previous_running_total %>
+<% year, last = stats.year, stats.last_month - 1 %>
+
+<%# Size of the drawing, and the space left for the numbers on the left and the months at the bottom. %>
+<% width, height, left, right, top, bottom = 760, 270, 34, 12, 14, 28 %>
+<% inner_w, inner_h = width - left - right, height - top - bottom %>
+<% max, step = chart_scale([ *now.compact, *before ].max.to_i) %>
+<% y = ->(v) { (top + inner_h - v * inner_h.to_f / max).round(1) } %>
+<% band = inner_w / 12.0 %>
+<% mid = ->(i) { (left + band * i + band / 2).round(1) } %>
+
+<div data-statistics-target="view" data-view="<%= view %>" <%= "hidden" unless month_view %>>
+  <div class="mb-2 flex flex-wrap gap-4 text-[12.5px] text-slate-600">
+    <% if month_view %>
+      <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-[3px] bg-red-600"></i><%= year %></span>
+      <% if before %><span class="flex items-center gap-1.5"><i class="h-[3px] w-2.5 rounded-full bg-slate-500"></i><%= year - 1 %></span><% end %>
+      <% unless stats.finished? %><span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-[3px] bg-red-300"></i><%= PeriodsHelper::MONTH_NAMES[last] %> indtil nu</span><% end %>
+    <% else %>
+      <span class="flex items-center gap-1.5"><i class="h-[3px] w-2.5 rounded-full bg-red-600"></i><%= year %></span>
+      <% if before %><span class="flex items-center gap-1.5"><i class="h-[3px] w-2.5 rounded-full bg-slate-400"></i><%= year - 1 %></span><% end %>
+    <% end %>
+  </div>
+
+  <svg viewBox="0 0 <%= width %> <%= height %>" class="block w-full" role="img"
+       aria-label="<%= month_view ? "Udrykninger pr. måned" : "Udrykninger samlet hen over året" %> <%= year %>">
+    <%# Grid lines and their numbers %>
+    <% (0..max).step(step) do |v| %>
+      <line x1="<%= left %>" x2="<%= width - right %>" y1="<%= y.(v) %>" y2="<%= y.(v) %>" class="<%= v.zero? ? "stroke-slate-300" : "stroke-slate-100" %>" />
+      <text x="<%= left - 8 %>" y="<%= y.(v) + 4 %>" text-anchor="end" font-size="11" class="fill-slate-400"><%= v %></text>
+    <% end %>
+    <% PeriodsHelper::MONTH_NAMES.each_with_index do |name, i| %>
+      <text x="<%= mid.(i) %>" y="<%= height - 8 %>" text-anchor="middle" font-size="11" class="<%= i > last ? "fill-slate-300" : "fill-slate-500" %>"><%= name.first(3) %></text>
+    <% end %>
+
+    <% if month_view %>
+      <% bar = [ 26, band * 0.56 ].min.round(1) %>
+      <% now.each_with_index do |v, i| %>
+        <% x = (mid.(i) - bar / 2).round(1) %>
+        <% if v.positive? %>
+          <%# A bar with rounded top corners, standing on the baseline. %>
+          <% r = [ 4, (y.(0) - y.(v)) / 2 ].min.round(1) %>
+          <path d="M<%= x %>,<%= y.(0) %> V<%= y.(v) + r %> q0,-<%= r %> <%= r %>,-<%= r %> h<%= (bar - 2 * r).round(1) %> q<%= r %>,0 <%= r %>,<%= r %> V<%= y.(0) %> Z"
+                class="<%= !stats.finished? && i == last ? "fill-red-300" : "fill-red-600" %>" />
+        <% end %>
+        <% if before %>
+          <line x1="<%= x - 3 %>" x2="<%= (x + bar + 3).round(1) %>" y1="<%= y.(before[i]) %>" y2="<%= y.(before[i]) %>" class="stroke-slate-500" stroke-width="2.5" stroke-linecap="round" />
+        <% end %>
+      <% end %>
+    <% else %>
+      <% path = ->(values) { values.each_with_index.filter_map { |v, i| "#{i.zero? || values[i - 1].nil? ? "M" : "L"}#{mid.(i)},#{y.(v)}" unless v.nil? }.join(" ") } %>
+      <% if before %>
+        <path d="<%= path.(before) %>" fill="none" class="stroke-slate-400" stroke-width="2" stroke-dasharray="5 4" />
+        <text x="<%= width - right - 2 %>" y="<%= y.(before.last) - 8 %>" text-anchor="end" font-size="11.5" font-weight="700" class="fill-slate-500"><%= year - 1 %>: <%= before.last %></text>
+      <% end %>
+      <path d="<%= path.(now) %>" fill="none" class="stroke-red-600" stroke-width="2.5" stroke-linejoin="round" />
+      <%# Where the year has got to, with its number. Below the point when last year's line is above it. %>
+      <% end_value = now[last] %>
+      <circle cx="<%= mid.(last) %>" cy="<%= y.(end_value) %>" r="5" class="fill-red-600 stroke-white" stroke-width="2" />
+      <text x="<%= mid.(last) - 10 %>" y="<%= y.(end_value) + (before && before[last] > end_value ? 20 : -12) %>" text-anchor="end" font-size="11.5" font-weight="700" class="fill-slate-900"><%= year %>: <%= end_value %></text>
+    <% end %>
+
+    <%# One invisible area per month for the hover box. %>
+    <% PeriodsHelper::MONTH_NAMES.each_with_index do |name, i| %>
+      <% lines = [ name, "#{year}: #{i > last ? "—" : now[i]}#{" (indtil nu)" if !stats.finished? && i == last}" ] %>
+      <% lines << "#{year - 1}: #{before[i]}" if before %>
+      <rect x="<%= (left + band * i).round(1) %>" y="<%= top %>" width="<%= band.round(1) %>" height="<%= inner_h %>" fill="transparent"
+            class="hover:fill-slate-900/[.03]" data-tip="<%= lines.join("\n") %>" data-action="<%= tip_action %>" />
+    <% end %>
+  </svg>
+</div>

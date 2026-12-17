@@ -1,0 +1,32 @@
+<%# Team leaders and admin: every Andre timer entry in the period, with who added it. Tap one to change or delete it. %>
+<section class="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5 sm:p-6" aria-labelledby="andre-timer">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 id="andre-timer" class="text-base font-bold text-slate-900">Andre timer i <%= period_label(@mode, @year, @month) %></h2>
+    <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(@entries.size, "registrering", "registreringer") %> · <%= hours_label(@entries.sum(&:total_hours)) %></span>
+  </div>
+
+  <% if @entries.empty? %>
+    <p class="text-sm text-slate-400">Ingen endnu. Møder, kurser og andet tilføjes med Tilføj timer.</p>
+  <% else %>
+    <div class="flex flex-col">
+      <% @entries.each do |entry| %>
+        <% people = entry.participants %>
+        <% same = people.map(&:hours).uniq.one? %>
+        <%= link_to edit_time_entry_path(entry), id: dom_id(entry),
+              class: "group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-slate-100 py-2.5 first:border-t-0 text-sm" do %>
+          <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <%= kind_badge(entry.kind) %>
+            <span class="min-w-0 truncate font-semibold text-slate-800 group-hover:text-red-700" title="<%= entry.description %>"><%= entry.description %></span>
+          </span>
+          <span class="row-span-2 text-right">
+            <b class="block font-semibold tabular-nums text-slate-900"><%= hours_label(entry.total_hours) %></b>
+            <small class="block text-xs tabular-nums text-slate-500"><%= same ? "#{people.size} × #{hours_number(people.first.hours)} t" : count_label(people.size, "person", "personer") %></small>
+          </span>
+          <span class="truncate text-[12.5px] text-slate-500">
+            <%= entry.occurred_on.day %>. <%= short_month_name(entry.occurred_on) %> · <%= count_label(people.size, "person", "personer") %> · af <%= entry.created_by == Current.user ? "dig" : (entry.created_by&.name || "en tidligere bruger") %>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

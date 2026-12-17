@@ -1,0 +1,21 @@
+<% content_for :title, "Ret timer" %>
+<% month = paycheck_path(aar: @time_entry.occurred_on_was.year, maaned: @time_entry.occurred_on_was.month) %>
+
+<div class="w-full max-w-3xl flex flex-col gap-5">
+  <%= link_to month, class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 text-sm font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
+    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
+    Tilbage til Løndata
+  <% end %>
+
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Ret timer</h1>
+      <p class="text-sm text-slate-500">Registreret af <%= @time_entry.created_by&.name || "en tidligere bruger" %> den <%= entry_date(@time_entry.created_at.to_date) %>.</p>
+    </div>
+    <%= button_to "Slet timerne", @time_entry, method: :delete,
+          class: "rounded-full bg-white px-4 py-2 text-sm font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer",
+          data: { turbo_confirm: "Slet \"#{@time_entry.description_was}\" og timerne for alle på den?" } %>
+  </div>
+
+  <%= render "form", time_entry: @time_entry %>
+</div>

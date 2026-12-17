@@ -16,14 +16,21 @@
         <% if @person && @person != Current.user %>
           Det samme som <%= @person.name %> selv ser.
         <% elsif @person %>
-          Dine timer fra udrykninger. Holdleder, chauffør og indsat får udrykningens aflønning, ej indsat altid <%= IncidentParticipation::NOT_DEPLOYED_HOURS %> timer.
+          Dine timer fra udrykninger og andre timer. Holdleder, chauffør og indsat får udrykningens aflønning, ej indsat altid <%= IncidentParticipation::NOT_DEPLOYED_HOURS %> timer.
         <% else %>
-          Alle i mandskabet. Tryk på en person for at se deres udrykninger.
+          Alle i mandskabet. Tryk på en person for at se deres udrykninger og andre timer.
         <% end %>
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
+      <%# Andre timer: meetings, courses … (team leaders and admin) %>
+      <% if Current.user.can_manage_incidents_and_drills? %>
+        <%= link_to new_time_entry_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700" do %>
+          <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
+          Tilføj timer
+        <% end %>
+      <% end %>
       <nav class="<%= seg %>" aria-label="Periode">
         <%= link_to "Måned", paycheck_path(paycheck_link_params(periode: nil, maaned: (@mode == "maaned" ? @month : default_paycheck_month(@year)))),
               class: [ seg_btn, @mode == "maaned" ? seg_on : seg_off ], aria: { current: (@mode == "maaned" ? "page" : nil) } %>

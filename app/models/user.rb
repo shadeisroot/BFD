@@ -33,6 +33,8 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :incident_participations, dependent: :destroy
   has_many :incidents, through: :incident_participations
+  # Andre timer (meetings, courses …) this person got.
+  has_many :time_entry_participants, dependent: :delete_all
   # Drills this user leads. If the user is deleted, the drills stay and just lose their leader.
   has_many :led_drills, class_name: "Drill", foreign_key: :leader_id, inverse_of: :leader, dependent: :nullify
   normalizes :email, with: ->(e) { e.strip.downcase }

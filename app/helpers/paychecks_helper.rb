@@ -20,8 +20,32 @@ module PaychecksHelper
     tag.span(role, class: [ "inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ring-1 ring-inset", ROLE_BADGES.fetch(role) ])
   end
 
+  # "3 timer", "1 time", "1,5 timer".
   def hours_label(hours)
-    count_label(hours, "time", "timer")
+    "#{hours_number(hours)} #{hours == 1 ? "time" : "timer"}"
+  end
+
+  # The colored label for an Andre timer type. A type not in the list is grey.
+  KIND_BADGES = {
+    "Møde" => "bg-indigo-50 text-indigo-700 ring-indigo-600/15",
+    "Kursus" => "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
+    "Vedligehold" => "bg-amber-50 text-amber-700 ring-amber-600/20",
+    "Brandvagt" => "bg-rose-50 text-rose-700 ring-rose-600/15"
+  }.freeze
+
+  def kind_badge(kind)
+    tag.span(kind, class: [ "inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ring-1 ring-inset",
+                            KIND_BADGES.fetch(kind, "bg-slate-100 text-slate-600 ring-slate-500/15") ])
+  end
+
+  # "4. november 2026"
+  def entry_date(date)
+    "#{date.day}. #{PeriodsHelper::MONTH_NAMES[date.month - 1]} #{date.year}"
+  end
+
+  # 3 or 1,5: whole hours without decimals, and a Danish comma for half hours.
+  def hours_number(hours)
+    TimeEntryParticipant.tidy(hours).to_s.tr(".", ",")
   end
 
   # A link to Løndata that keeps the period and the person admin is looking at, and changes what you pass in.
@@ -42,9 +66,9 @@ module PaychecksHelper
 
   # "+4 timer mod oktober" / "−2 timer mod 2025", green when up and red when down.
   def compared_to_before(hours, before_hours)
-    diff = hours - before_hours
+    diff = TimeEntryParticipant.tidy(hours.to_d - before_hours.to_d)
     before = @mode == "aar" ? (@year - 1).to_s : PeriodsHelper::MONTH_NAMES[(@month - 2) % 12]
     tone = diff.positive? ? "text-emerald-700" : (diff.negative? ? "text-red-700" : "text-slate-500")
-    safe_join([ tag.span("#{"+" if diff.positive?}#{diff.to_s.sub("-", "−")} timer", class: tone), " mod #{before}" ])
+    safe_join([ tag.span("#{"+" if diff.positive?}#{"−" if diff.negative?}#{hours_number(diff.abs)} timer", class: tone), " mod #{before}" ])
   end
 end

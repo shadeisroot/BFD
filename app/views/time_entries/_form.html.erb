@@ -1,0 +1,133 @@
+<%# Andre timer: what it was, who was there, and each one's hours. JavaScript: time_entry_controller.js.
+    What is sent: time_entry[people][USER_ID] = hours for everyone picked (the other rows are disabled). %>
+<% entry = time_entry %>
+<% people = User.where.not(role: :admin).includes(:team).order(:name).to_a %>
+<% by_team = people.group_by(&:team) %>
+<% teams = Team.ordered.select { |team| by_team.key?(team) } + (by_team.key?(nil) ? [ nil ] : []) %>
+<% picked = entry.present_participants.to_h { |p| [ p.user_id, p.hours_number ] } %>
+<%# Timer pr. person: what was typed, else the hours most of them got, else 2. %>
+<% default_hours = params[:default_hours].presence || picked.values.tally.max_by(&:last)&.first || 2 %>
+<% initials = ->(user) { user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase } %>
+<% input = ->(attr) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+                         entry.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+<% label = "font-semibold text-slate-900" %>
+<% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5" %>
+<% heading = "flex items-center gap-2.5 text-base font-bold text-slate-900" %>
+<% step = "grid h-6 w-6 flex-none place-items-center rounded-full bg-slate-900 text-xs font-extrabold text-white" %>
+
+<%= form_with(model: entry, class: "flex flex-col gap-5 text-sm", data: { controller: "time-entry" }) do |f| %>
+  <% if entry.errors.any? %>
+    <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
+      <h2 class="font-semibold">Timerne kunne ikke gemmes:</h2>
+      <ul class="mt-1 list-disc pl-5">
+        <% entry.error_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <section class="<%= section %>">
+    <h2 class="<%= heading %>"><span class="<%= step %>">1</span>Hvad</h2>
+
+    <fieldset class="flex flex-col gap-2">
+      <legend class="<%= label %> mb-2">Type</legend>
+      <div class="flex flex-wrap gap-1.5">
+        <% TimeEntry::KINDS.each do |kind| %>
+          <label class="cursor-pointer">
+            <%= f.radio_button :kind, kind, class: "peer sr-only" %>
+            <span class="inline-flex rounded-full bg-white px-3.5 py-2 font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 peer-checked:bg-red-600 peer-checked:text-white peer-checked:ring-red-600 peer-focus-visible:ring-4 peer-focus-visible:ring-red-500/20"><%= kind %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <%= f.label :occurred_on, "Dato", class: label %>
+        <%= f.date_field :occurred_on, class: input.(:occurred_on) %>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <%= label_tag :default_hours, "Timer pr. person", class: label %>
+        <%= number_field_tag :default_hours, default_hours, min: 0.5, max: 24, step: 0.5, class: input.(:none),
+              data: { time_entry_target: "defaultHours", action: "input->time-entry#changeDefault" } %>
+        <span class="text-slate-500">Alle valgte får dette. Ret én person nedenfor, hvis de var der kortere eller længere.</span>
+      </div>
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <%= f.label :description, "Beskrivelse", class: label %>
+        <%= f.text_field :description, maxlength: 120, placeholder: "Fx Holdmøde eller Røgdykkerkursus, Vejle", class: input.(:description) %>
+      </div>
+    </div>
+  </section>
+
+  <%# The blank one makes sure people is always sent, also when nobody is picked. %>
+  <%= hidden_field_tag "time_entry[people][0]", "", id: nil %>
+
+  <section class="<%= section %>">
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
+      <h2 class="<%= heading %>"><span class="<%= step %>">2</span>Hvem var med?</h2>
+      <span class="text-[13px] tabular-nums text-slate-500" data-time-entry-target="pickedCount"></span>
+    </div>
+
+    <div class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
+      <% teams.each do |team| %>
+        <div class="flex min-w-0 flex-col gap-1.5 rounded-xl border-t-4 bg-slate-100 p-2.5 <%= team_color(team, :border) %>" data-time-entry-target="team">
+          <span class="flex items-baseline justify-between px-0.5 pb-0.5 text-[13px] font-extrabold <%= team_color(team, :text) %>">
+            <%= team_label(team) %>
+            <button type="button" data-action="time-entry#pickTeam" class="text-[11.5px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">Vælg alle</button>
+          </span>
+          <% by_team[team].each do |user| %>
+            <button type="button" data-time-entry-target="pill" data-user-id="<%= user.id %>" data-action="time-entry#toggle"
+                    aria-pressed="<%= picked.key?(user.id) %>"
+                    class="group flex min-w-0 items-center gap-2 rounded-[10px] bg-white py-1.5 pl-1.5 pr-2 text-left font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 cursor-pointer aria-pressed:bg-red-600 aria-pressed:text-white aria-pressed:ring-red-600">
+              <span class="grid h-[26px] w-[26px] flex-none place-items-center rounded-full text-[9.5px] font-bold <%= team_color(team, :avatar) %> group-aria-pressed:bg-white/25 group-aria-pressed:text-white"><%= initials.(user) %></span>
+              <span class="min-w-0 flex-1 truncate" title="<%= user.name %>"><%= user.name %></span>
+              <span class="hidden font-extrabold group-aria-pressed:inline" aria-hidden="true">✓</span>
+            </button>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="<%= section %>">
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
+      <h2 class="<%= heading %>"><span class="<%= step %>">3</span>Timer</h2>
+      <span class="text-[13px] text-slate-500">Ret timerne for én person, hvis de var der kortere eller længere</span>
+    </div>
+
+    <p class="text-slate-400" data-time-entry-target="empty">Vælg folk ovenfor.</p>
+    <div class="flex flex-col gap-1.5">
+      <% people.each do |user| %>
+        <% on = picked.key?(user.id) %>
+        <%# A row the person changed by hand keeps its hours when Timer pr. person changes. %>
+        <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 rounded-xl bg-slate-50 py-1.5 pl-2 pr-2.5"
+             data-time-entry-target="row" data-user-id="<%= user.id %>" <%= "hidden" unless on %>
+             <%= "data-edited" if on && picked[user.id].to_s != default_hours.to_s %>>
+          <span class="flex min-w-0 items-center gap-2.5">
+            <span class="grid h-[26px] w-[26px] flex-none place-items-center rounded-full text-[9.5px] font-bold <%= team_color(user.team, :avatar) %>"><%= initials.(user) %></span>
+            <span class="truncate font-semibold text-slate-800"><%= user.name %></span>
+            <span class="text-xs font-semibold <%= team_color(user.team, :text) %>"><%= team_label(user.team) %></span>
+          </span>
+          <span class="flex items-center gap-2">
+            <%= number_field_tag "time_entry[people][#{user.id}]", (on ? picked[user.id] : default_hours), min: 0.5, max: 24, step: 0.5,
+                  disabled: !on, id: "hours_#{user.id}", aria: { label: "Timer for #{user.name}" },
+                  data: { time_entry_target: "hours", action: "input->time-entry#editRow" },
+                  class: "block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right font-semibold tabular-nums text-slate-900 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10" %>
+            <span class="text-slate-500">t</span>
+          </span>
+        </div>
+      <% end %>
+    </div>
+    <div class="flex justify-between border-t-2 border-slate-200 pt-3 text-slate-500">
+      <span data-time-entry-target="peopleCount"></span>
+      <b class="font-semibold tabular-nums text-slate-900" data-time-entry-target="total"></b>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <%= f.submit entry.new_record? ? "Gem timer" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+    <%= link_to "Annuller", entry.new_record? ? paycheck_path : paycheck_path(aar: entry.occurred_on_was&.year, maaned: entry.occurred_on_was&.month),
+          class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
+  </div>
+<% end %>

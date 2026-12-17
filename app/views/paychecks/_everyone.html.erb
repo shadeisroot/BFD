@@ -1,6 +1,7 @@
 <%# Admin: everyone in the crew for the period, for payroll. Tap a name to see that person's call-outs. %>
 <% roles = Paycheck::ROLES %>
-<% totals = { count: @everyone.sum(&:count), hours: @everyone.sum(&:hours) } %>
+<% totals = { count: @everyone.sum(&:count), call_out_hours: @everyone.sum(&:call_out_hours),
+             other_hours: @everyone.sum(&:other_hours), hours: @everyone.sum(&:hours) } %>
 <% role_totals = roles.index_with { |role| @everyone.sum { |p| p.by_role[role][:count] } } %>
 <%# Hours per team, in the same order as on Hold, Uden hold last: [[team or nil, hours], ...] %>
 <% team_hours = @everyone.group_by { |p| p.user.team }.map { |team, paychecks| [ team, paychecks.sum(&:hours) ] }
@@ -13,10 +14,10 @@
 <section class="<%= card %>">
   <div class="flex flex-wrap items-baseline justify-between gap-3">
     <h2 class="text-base font-bold text-slate-900">Alle i mandskabet</h2>
-    <span class="text-[13px] text-slate-500">Tryk på en person for at se deres udrykninger</span>
+    <span class="text-[13px] text-slate-500">Tryk på en person for at se deres udrykninger og andre timer</span>
   </div>
   <div class="-mx-1 overflow-x-auto px-1">
-    <table class="w-full min-w-[680px] border-collapse text-sm">
+    <table class="w-full min-w-[720px] border-collapse text-sm">
       <thead>
         <tr class="text-left text-[12.5px] font-semibold text-slate-500">
           <th class="px-2 pb-2 font-semibold">Navn</th>
@@ -24,7 +25,9 @@
           <% roles.each do |role| %>
             <th class="px-2 pb-2 text-right font-semibold"><%= role %></th>
           <% end %>
-          <th class="px-2 pb-2 text-right font-semibold">Timer</th>
+          <th class="px-2 pb-2 text-right font-semibold" title="Timer fra udrykninger">Udr. timer</th>
+          <th class="px-2 pb-2 text-right font-semibold" title="Møder, kurser og andet">Andre timer</th>
+          <th class="px-2 pb-2 text-right font-semibold">Timer i alt</th>
         </tr>
       </thead>
       <tbody>
@@ -41,7 +44,9 @@
               <% n = by_role[role][:count] %>
               <td class="px-2 py-2.5 text-right tabular-nums <%= n.zero? ? "text-slate-300" : "text-slate-700" %>"><%= n %></td>
             <% end %>
-            <td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.hours.zero? ? "text-slate-300" : "font-semibold text-slate-800" %>"><%= paycheck.hours %></td>
+<td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.call_out_hours.zero? ? "text-slate-300" : "text-slate-700" %>"><%= hours_number(paycheck.call_out_hours) %></td>
+            <td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.other_hours.zero? ? "text-slate-300" : "text-slate-700" %>"><%= hours_number(paycheck.other_hours) %></td>
+            <td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.hours.zero? ? "text-slate-300" : "font-semibold text-slate-800" %>"><%= hours_number(paycheck.hours) %></td>
           </tr>
         <% end %>
       </tbody>
@@ -52,7 +57,9 @@
           <% roles.each do |role| %>
             <td class="px-2 py-2.5 text-right tabular-nums"><%= role_totals[role] %></td>
           <% end %>
-          <td class="px-2 py-2.5 text-right tabular-nums"><%= totals[:hours] %></td>
+          <td class="px-2 py-2.5 text-right tabular-nums"><%= hours_number(totals[:call_out_hours]) %></td>
+          <td class="px-2 py-2.5 text-right tabular-nums"><%= hours_number(totals[:other_hours]) %></td>
+          <td class="px-2 py-2.5 text-right tabular-nums"><%= hours_number(totals[:hours]) %></td>
         </tr>
       </tfoot>
     </table>
@@ -63,7 +70,8 @@
   <section class="<%= card %>">
     <div class="flex flex-col gap-1">
       <span class="text-sm font-medium text-slate-500">Timer i alt · <%= period_label(@mode, @year, @month) %></span>
-      <span class="text-[44px] font-bold leading-none tracking-tight tabular-nums text-slate-900"><%= totals[:hours] %><small class="ml-1.5 text-[17px] font-semibold tracking-normal text-slate-500"><%= totals[:hours] == 1 ? "time" : "timer" %></small></span>
+      <span class="text-[44px] font-bold leading-none tracking-tight tabular-nums text-slate-900"><%= hours_number(totals[:hours]) %><small class="ml-1.5 text-[17px] font-semibold tracking-normal text-slate-500"><%= totals[:hours] == 1 ? "time" : "timer" %></small></span>
+      <span class="text-[13px] tabular-nums text-slate-500"><%= hours_number(totals[:call_out_hours]) %> fra udrykninger · <%= hours_number(totals[:other_hours]) %> andre timer</span>
       <span class="text-[13px] tabular-nums text-slate-500"><%= totals[:count] %> <%= totals[:count] == 1 ? "gang" : "gange" %> på udrykning · <%= count_label(@everyone.size, "person", "personer") %></span>
     </div>
     <div class="grid grid-cols-2 gap-2">
@@ -94,10 +102,12 @@
         <div class="grid grid-cols-[5.5rem_minmax(0,1fr)_3rem] items-center gap-2.5 text-sm">
           <span class="truncate font-bold <%= team_color(team, :text) %>"><%= team_label(team) %></span>
           <span class="h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><span class="block h-full rounded-full <%= team_color(team, :dot) %>" style="width: <%= (hours * 100.0 / most_team_hours).round %>%"></span></span>
-          <span class="text-right font-semibold tabular-nums text-slate-800"><%= hours %></span>
+          <span class="text-right font-semibold tabular-nums text-slate-800"><%= hours_number(hours) %></span>
         </div>
       <% end %>
     </div>
   </section>
+
+  <%= render "entries" if @entries %>
 </aside>
 </div>

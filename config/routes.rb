@@ -3,6 +3,8 @@ Rails.application.routes.draw do
   get "scoretavle", to: "scoreboard#index", as: :scoreboard
   get "statistik", to: "statistics#index", as: :statistics
   get "loen", to: "paychecks#show", as: :paycheck
+  # Andre timer (meetings, courses …), team leaders and admin: /andre-timer/new, /andre-timer/1/edit. Listed on Løndata.
+  resources :time_entries, path: "andre-timer", only: %i[ new create edit update destroy ]
   # Your own profile: GET /min-profil/edit shows the form, PATCH /min-profil saves it.
   resource :profile, only: %i[ edit update ], path: "min-profil"
   resource :session

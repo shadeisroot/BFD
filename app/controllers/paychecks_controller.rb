@@ -1,4 +1,4 @@
-# Løndata: the hours you get paid for, from the call-outs you were on, for a month or a year.
+# Løndata: the hours you get paid for, from the call-outs you were on and Andre timer, for a month or a year.
 # Everyone sees their own. The admin account is not a person, so admin sees everyone in one table
 # and can open one person (?person=ID) to see what they see.
 class PaychecksController < ApplicationController
@@ -32,6 +32,11 @@ class PaychecksController < ApplicationController
       @months = Paycheck.months(@person, @year)
     else
       @everyone = Paycheck.everyone(range)
+    end
+
+    # Team leaders and admin see every Andre timer entry in the period, to change or delete (TimeEntriesController).
+    if Current.user.can_manage_incidents_and_drills?
+      @entries = TimeEntry.within(range).newest_first.includes(:created_by, participants: { user: :team })
     end
 
     # Where the ‹ › arrows go (see PeriodNavigation).

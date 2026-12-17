@@ -104,18 +104,47 @@ class PaychecksControllerTest < ActionDispatch::IntegrationTest
     assert body.start_with?("\uFEFF"), "the mark that tells Excel it is UTF-8"
     rows = CSV.parse(body.delete_prefix("\uFEFF"), col_sep: ";")
     assert_equal Paycheck::CSV_HEADERS, rows.first
-    assert_includes rows, [ "Carl Holm", nil, nil, "1", "1", "0", "0", "0", "3" ]
-    assert_includes rows, [ "Bob", "117", users(:two).team&.name, "1", "0", "0", "1", "0", "3" ]
+    assert_includes rows, [ "Carl Holm", nil, nil, "1", "1", "0", "0", "0", "3", "0", "3" ]
+    assert_includes rows, [ "Bob", "117", users(:two).team&.name, "1", "0", "0", "1", "0", "3", "0", "3" ]
     assert_not rows.any? { _1.first == users(:one).name }, "not the admin account"
 
     get paycheck_url(periode: "aar", aar: 2030, format: :csv)
     assert_match 'filename="loendata-2030.csv"', response.headers["Content-Disposition"]
-    assert_includes CSV.parse(response.body.dup.force_encoding("UTF-8").delete_prefix("\uFEFF"), col_sep: ";"), [ "Bob", "117", users(:two).team&.name, "2", "0", "0", "1", "1", "5" ]
+    assert_includes CSV.parse(response.body.dup.force_encoding("UTF-8").delete_prefix("\uFEFF"), col_sep: ";"), [ "Bob", "117", users(:two).team&.name, "2", "0", "0", "1", "1", "5", "0", "5" ]
   end
 
   test "only admin can download the CSV file" do
     sign_in_as(@carl)
     get paycheck_url(format: :csv)
     assert_redirected_to root_url
+  end
+
+  test "Andre timer count in Løndata, the table and the CSV file, as half hours too" do
+    TimeEntry.create!(kind: "Kursus", occurred_on: Date.new(2030, 3, 12), description: "Røgdykkerkursus, Vejle", created_by: @carl,
+                      people: { @bob.id => "1.5", @carl.id => "7" })
+
+    sign_in_as(@bob)
+    get paycheck_url(aar: 2030, maaned: 3)
+    assert_select "span", /4,5\s*timer/, "3 from the call-out and 1,5 from the course"
+    assert_select "h2", "Mine andre timer"
+    assert_select "div[id^=time_entry_participant]", /Kursus.*Røgdykkerkursus, Vejle.*Tilføjet af Carl Holm.*1,5 timer/m
+    assert_select "a[href=?]", new_time_entry_path, { count: 0 }, "a member can't add hours"
+
+    sign_in_as(users(:one))
+    get paycheck_url(aar: 2030, maaned: 3)
+    assert_select "tr#paycheck_user_#{@bob.id}", /Bob.*3\s+1,5\s+4,5/m
+    assert_select "section#andre-timer, section[aria-labelledby=andre-timer]", /Røgdykkerkursus, Vejle.*8,5 timer/m
+
+    get paycheck_url(aar: 2030, maaned: 3, format: :csv)
+    rows = CSV.parse(response.body.dup.force_encoding("UTF-8").delete_prefix("\uFEFF"), col_sep: ";")
+    assert_equal [ "3", "1,5", "4,5" ], rows.find { _1.first == "Bob" }.last(3)
+  end
+
+  test "a team leader gets Tilføj timer and the list of every entry in the period" do
+    TimeEntry.create!(kind: "Møde", occurred_on: Date.new(2030, 2, 4), description: "Holdmøde", created_by: users(:one), people: { @bob.id => "2" })
+    sign_in_as(@carl)
+    get paycheck_url
+    assert_select "a[href=?]", new_time_entry_path, /Tilføj timer/
+    assert_select "section[aria-labelledby=andre-timer]", /Andre timer i februar 2030.*Holdmøde.*af Alice/m
   end
 end

@@ -6,10 +6,13 @@ class PaychecksController < ApplicationController
 
   def show
     today = Date.current
-    # "maaned" (month, the default) or "aar" (year). Without a year and month in the URL we use today.
+    # "maaned" (month, the default) or "aar" (year).
+    # Without a year and month in the URL a month opens on last month, the one that is done and gets paid
+    # (in January that is December last year). A year opens on this year.
     @mode  = params[:periode] == "aar" ? "aar" : "maaned"
-    @year  = (params[:aar].presence || today.year).to_i
-    @month = (params[:maaned].presence || today.month).to_i.clamp(1, 12)
+    last_month = today.prev_month
+    @year  = (params[:aar].presence || (@mode == "aar" ? today.year : last_month.year)).to_i
+    @month = (params[:maaned].presence || last_month.month).to_i.clamp(1, 12)
     range = @mode == "aar" ? Time.zone.local(@year).all_year : Time.zone.local(@year, @month).all_month
 
     @person = Current.user.admin? ? User.where.not(role: :admin).find_by(id: params[:person]) : Current.user

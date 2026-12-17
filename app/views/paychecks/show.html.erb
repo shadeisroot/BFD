@@ -25,7 +25,7 @@
 
     <div class="flex flex-wrap items-center gap-2">
       <nav class="<%= seg %>" aria-label="Periode">
-        <%= link_to "Måned", paycheck_path(paycheck_link_params(periode: nil, maaned: (@mode == "maaned" ? @month : (@year == Date.current.year ? Date.current.month : 12)))),
+        <%= link_to "Måned", paycheck_path(paycheck_link_params(periode: nil, maaned: (@mode == "maaned" ? @month : default_paycheck_month(@year)))),
               class: [ seg_btn, @mode == "maaned" ? seg_on : seg_off ], aria: { current: (@mode == "maaned" ? "page" : nil) } %>
         <%= link_to "År", paycheck_path(paycheck_link_params(periode: "aar", maaned: nil)),
               class: [ seg_btn, @mode == "aar" ? seg_on : seg_off ], aria: { current: (@mode == "aar" ? "page" : nil) } %>

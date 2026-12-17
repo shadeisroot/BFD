@@ -66,7 +66,7 @@
   <%# Three numbers: your call-outs and hours this month, your place this year. %>
   <% stats = [
        [ :callouts, "Dine udrykninger i #{month_name}", @month_callouts, @month_callouts == 1 ? "udrykning" : "udrykninger", "Stationen har haft #{@station_month} i #{month_name}", "bg-red-50 text-red-600 ring-red-600/15", incidents_path ],
-       [ :hours, "Dine timer i #{month_name}", @month_hours, @month_hours == 1 ? "time" : "timer", "Fra udrykninger · se Løndata", "bg-amber-50 text-amber-600 ring-amber-600/15", paycheck_path ],
+       [ :hours, "Dine timer i #{month_name}", @month_hours, @month_hours == 1 ? "time" : "timer", "Fra udrykninger · se Løndata", "bg-amber-50 text-amber-600 ring-amber-600/15", paycheck_path(aar: Date.current.year, maaned: Date.current.month) ],
        [ :place, "Din placering i #{today.year}", @my_score ? "#{@my_score[:place]}." : "—", @my_score ? "plads" : "",
          @my_score ? "#{count_label(@board.incident_count, "udrykning", "udrykninger")} · #{@board.ranked.size} på scoretavlen" : (me.admin? ? "Administratorer er ikke på scoretavlen" : "Ingen udrykninger endnu i år"),
          "bg-sky-50 text-sky-600 ring-sky-600/15", scoreboard_path ]

@@ -1,5 +1,13 @@
 # For Løndata.
 module PaychecksHelper
+  # The month "Måned" opens on from a year: last month when it is in that year (the one that gets paid),
+  # January in January, and December for an earlier year.
+  def default_paycheck_month(year, today = Date.current)
+    return 12 if year < today.year
+
+    today.prev_month.year == year ? today.prev_month.month : today.month
+  end
+
   # The role badges, the same colors as on the call-out list.
   ROLE_BADGES = {
     "Holdleder" => "bg-red-50 text-red-700 ring-red-600/15",

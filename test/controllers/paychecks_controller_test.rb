@@ -22,9 +22,27 @@ class PaychecksControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_url
   end
 
-  test "a member sees their own hours for this month, with Mine udrykninger" do
+  test "Løndata opens on last month, the one that gets paid" do
     sign_in_as(@bob)
     get paycheck_url
+    assert_select "span", "Februar 2030"
+    assert_select "span", /2 timer/, "2 hours as Ej indsat in February"
+
+    # In January that is December last year.
+    travel_to Time.zone.local(2031, 1, 10, 12) do
+      sign_in_as(@bob) # months later, so the old login has run out
+      get paycheck_url
+      assert_select "span", "December 2030"
+    end
+
+    # A year still opens on this year.
+    get paycheck_url(periode: "aar")
+    assert_select "span", "2030"
+  end
+
+  test "a member sees their own hours for a month, with Mine udrykninger" do
+    sign_in_as(@bob)
+    get paycheck_url(aar: 2030, maaned: 3)
     assert_response :success
     assert_select "span", /Dine timer/
     assert_select "h2", "Mine udrykninger"
@@ -54,14 +72,14 @@ class PaychecksControllerTest < ActionDispatch::IntegrationTest
 
   test "admin sees everyone in a table and can open one person" do
     sign_in_as(users(:one))
-    get paycheck_url
+    get paycheck_url(aar: 2030, maaned: 3)
     assert_select "h2", "Alle i mandskabet"
     assert_select "tr#paycheck_user_#{@carl.id}", /Carl Holm.*1.*1.*0.*0.*0.*3/m
     assert_select "tr#paycheck_user_#{users(:one).id}", { count: 0 }, "the admin account isn't a person"
     # Next to the table: the totals, the CSV file and each team's hours.
     assert_select "aside" do
       assert_select "span", /Timer i alt/
-      assert_select "a[href=?]", paycheck_path(format: :csv, aar: Date.current.year, maaned: Date.current.month), /Hent som CSV/
+      assert_select "a[href=?]", paycheck_path(format: :csv, aar: 2030, maaned: 3), /Hent som CSV/
       assert_select "section[aria-labelledby=timer-pr-hold]", /#{team_label(@carl.team)}\s+\d+/
     end
 
@@ -75,7 +93,7 @@ class PaychecksControllerTest < ActionDispatch::IntegrationTest
     @bob.update!(crew_number: "117")
     sign_in_as(users(:one))
     get paycheck_url
-    assert_select "a[href=?]", paycheck_path(aar: 2030, maaned: 3, format: :csv), /Hent som CSV/
+    assert_select "a[href=?]", paycheck_path(aar: 2030, maaned: 2, format: :csv), /Hent som CSV/, "last month by default"
 
     get paycheck_url(aar: 2030, maaned: 3, format: :csv)
     assert_response :success

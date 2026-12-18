@@ -23,11 +23,21 @@ class DrillsController < ApplicationController
     @type_counts = this_year.group_by(&:drill_type).transform_values(&:size)
   end
 
-  # GET /drills/1 or /drills/1.json
+  # GET /drills/1 or /drills/1.json, and /drills/1.ics: the calendar file behind Apple Kalender and Anden kalender.
   def show
     # A held drill shows the other drills of the same type instead of the calendar card.
     unless @drill.upcoming?
       @same_type = Drill.where(drill_type: @drill.drill_type).where.not(id: @drill.id).order(held_at: :desc).includes(:leader).limit(3)
+    end
+
+    respond_to do |format|
+      format.html
+      format.json
+      format.ics do
+        # inline, so an iPhone shows the event right away instead of saving a file.
+        send_data DrillCalendar.new(@drill, url: drill_url(@drill)).to_ics,
+                  filename: "oevelse-#{@drill.held_at.to_date.iso8601}.ics", type: "text/calendar; charset=utf-8", disposition: "inline"
+      end
     end
   end
 

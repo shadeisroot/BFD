@@ -25,4 +25,15 @@ class VehicleTest < ActiveSupport::TestCase
 
     assert Vehicle.create!(name: "Ubrugt").destroy
   end
+
+  test "a normal number plate is saved with its spaces, a custom one as it was typed" do
+    { "ab12345" => "AB 12 345", "AB-12-345" => "AB 12 345", "A B1 2345" => "AB 12 345",
+      "brand 1" => "BRAND 1", "bfc112" => "BFC112", "Børkop" => "BØRKOP", "B1" => "B1", "BRAND12" => "BRAND12" }.each do |typed, saved|
+      vehicle = Vehicle.new(name: "Pladebil", plate: typed)
+      assert vehicle.valid?, typed
+      assert_equal saved, vehicle.plate
+    end
+    [ "A", "AB 12 3456", "BRANDBIL", "AB 12 3!5" ].each { |typed| assert_not Vehicle.new(name: "Pladebil", plate: typed).valid?, typed }
+    assert Vehicle.new(name: "Pladebil", plate: "").valid?, "the plate can be left empty"
+  end
 end

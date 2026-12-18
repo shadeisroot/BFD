@@ -28,7 +28,10 @@
       </div>
       <div class="flex flex-col gap-1.5">
         <%= f.label :plate, "Nummerplade", class: label %>
-        <%= f.text_field :plate, maxlength: 20, autocomplete: "off", placeholder: "AB 12 345", class: input.(:plate) %>
+        <%# A normal plate gets its spaces while typing (plate_controller.js), and again when it is saved (Vehicle). %>
+        <%= f.text_field :plate, autocomplete: "off", autocapitalize: "characters", spellcheck: false, placeholder: "AB 12 345",
+              class: [ input.(:plate), "uppercase placeholder:normal-case" ], data: { controller: "plate", action: "input->plate#format" } %>
+        <span class="<%= hint %>">F.eks. AB 12 345. En ønskenummerplade kan være 2 til 7 bogstaver og tal.</span>
       </div>
       <div class="flex flex-col gap-1.5">
         <%= f.label :callsign, "Kaldenavn på radio", class: label %>

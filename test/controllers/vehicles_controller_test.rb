@@ -68,4 +68,17 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
       assert_select "##{ActionView::RecordIdentifier.dom_id(Vehicle.find_by!(name: "Vandtender"))} span", "Ny"
     end
   end
+
+  test "a bad number plate is not saved, a custom one is" do
+    patch vehicle_url(@vehicle), params: { vehicle: { plate: "AB 12 3456" } }
+    assert_response :unprocessable_entity
+    assert_select "#error_explanation li", "Nummerplade skal være 2 til 7 bogstaver og tal, f.eks. AB 12 345"
+    assert_equal "AB 12 345", @vehicle.reload.plate
+
+    patch vehicle_url(@vehicle), params: { vehicle: { plate: "cd67890" } }
+    assert_equal "CD 67 890", @vehicle.reload.plate
+
+    patch vehicle_url(@vehicle), params: { vehicle: { plate: "brand 1" } }
+    assert_equal "BRAND 1", @vehicle.reload.plate
+  end
 end

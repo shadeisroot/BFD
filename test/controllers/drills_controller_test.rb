@@ -150,10 +150,13 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
       assert_select "section#kalender" do
         assert_select "h2", "Tilføj til kalender"
         assert_select "a[target=_blank]", 3
-        assert_select "a[href^='https://calendar.google.com/calendar/render']", /Google Kalender.*åbner i browseren/m
+        assert_select "a[href=?]:not([target])", drill_path(drill, format: :ics), /Apple Kalender.*iPhone og Mac/m
+        assert_select "a.bg-red-600", 0
+        assert_select "a[href^='https://calendar.google.com/calendar/render']", /Google Kalender.*Android og web/m
         assert_select "a[href^='https://outlook.live.com/']", /Outlook – personlig.*outlook\.com/m
         assert_select "a[href^='https://outlook.office.com/']", /Outlook – arbejde.*Microsoft 365/m
-        assert_select "svg", 3
+        assert_select "svg", 4
+        assert_select "p", /Flyttes øvelsen senere/
       end
       assert_select "section#flere", 0
     end
@@ -182,5 +185,33 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:two))
     get drill_url(drill)
     assert_select "section#flere p", "Der er ingen andre øvelser af samme type endnu."
+  end
+
+  test "a phone gets its own calendar first" do
+    drill = Drill.create!(title: "Røgdykning", drill_type: "smoke_diving", held_at: 3.days.from_now)
+    iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+    android = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
+
+    get drill_url(drill), headers: { "User-Agent" => iphone }
+    assert_select "#kalender a.bg-red-600[href=?]", drill_path(drill, format: :ics), /Apple Kalender/
+    assert_select "#kalender a", 4
+
+    get drill_url(drill), headers: { "User-Agent" => android }
+    assert_select "#kalender a.bg-red-600[href^='https://calendar.google.com/']", /Google Kalender/
+    assert_select "#kalender a[href=?]", drill_path(drill, format: :ics), /Anden kalender.*kalenderfil/m
+  end
+
+  test "everyone logged in can get a drill as a calendar file" do
+    drill = Drill.create!(title: "Røgdykning", drill_type: "smoke_diving", held_at: Time.zone.local(2030, 3, 13, 18, 30), end_time: "21:00")
+    sign_in_as(users(:two))
+    get drill_url(drill, format: :ics)
+    assert_response :success
+    assert_equal "text/calendar", response.media_type
+    assert_match(/\Ainline; filename="oevelse-2030-03-13\.ics"/, response.headers["Content-Disposition"])
+    assert_includes response.body, "URL:#{drill_url(drill)}\r\n"
+
+    sign_out
+    get drill_url(drill, format: :ics)
+    assert_redirected_to new_session_url
   end
 end

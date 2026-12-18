@@ -39,6 +39,11 @@ class Drill < ApplicationRecord
     ends_at ? (ends_at - held_at) / 1.hour : 0
   end
 
+  # When the drill ends in people's calendars: an hour after it starts when there is no (sensible) end time.
+  def calendar_ends_at
+    ends_at && ends_at > held_at ? ends_at : held_at + 1.hour
+  end
+
   # The Danish name of the type, e.g. "Røgdyk".
   def type_name
     TYPES[drill_type]

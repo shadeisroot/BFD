@@ -55,16 +55,19 @@
       <section class="<%= card %> flex flex-col gap-3 p-5" id="kalender">
         <h2 class="text-[15px] font-bold text-slate-900">Tilføj til kalender</h2>
         <p class="text-[13px] text-slate-500">Læg øvelsen i din egen kalender med tid og sted.</p>
+        <%# On a phone its own calendar comes first, in red. %>
+        <% device = calendar_device %>
+        <% first, *others = CalendarLinksHelper::CALENDAR_ORDER.fetch(device) %>
         <div class="flex flex-col gap-2">
-          <% drill_calendar_links(@drill).each do |label, url| %>
-            <%= link_to url, target: "_blank", rel: "noopener",
-                  class: "flex min-h-11 items-center gap-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5 font-semibold text-slate-800 ring-1 ring-inset ring-slate-200 hover:bg-slate-100 hover:ring-slate-300" do %>
-              <%= calendar_link_icon(label) %>
-              <span class="flex-1"><%= label %></span>
-              <span class="text-xs font-medium text-slate-500"><%= calendar_link_note(label) %></span>
-            <% end %>
+          <%= drill_calendar_button(@drill, first, main: device != :computer) %>
+          <% unless device == :computer %>
+            <span class="mt-1 text-[13px] font-semibold text-slate-500">Bruger du en anden?</span>
+          <% end %>
+          <% others.each do |calendar| %>
+            <%= drill_calendar_button(@drill, calendar) %>
           <% end %>
         </div>
+        <p class="text-[13px] text-slate-500">Flyttes øvelsen senere, skal du tilføje den igen.</p>
       </section>
     <% else %>
       <section class="<%= card %> flex flex-col gap-3 p-5" id="flere">

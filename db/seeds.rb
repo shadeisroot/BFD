@@ -220,6 +220,84 @@ if Rails.env.development?
     end
   end
 
+  # Made-up call-outs from December 2026, several with afløsning (someone relieved along the way).
+  #
+  # vehicles:     who sat in each vehicle, from the front: the driver, the passenger seat, then the seats behind
+  # not_deployed: Ej indsat
+  # swaps:        [ clock, who went home, their hours, who took over (or nil), their hours ]
+  # seats_after:  only when someone changed seats after a swap; otherwise the replacement gets the seat of the one who left
+  december_callouts = [
+    # The whole team is relieved by another team.
+    { at: [ 4, 21, 15 ], description: "Brand i lagerbygning, kraftig røgudvikling", address: "Børkop", hours: 9, vejle_number: "8812",
+      leader: "Mette Kjær Sørensen",
+      vehicles: { autosproejte => [ "Jonas Holm Pedersen", "Mette Kjær Sørensen", "Kasper Lund", "Thomas Brandt Kristensen", "Emil Rasmussen" ] },
+      swaps: [
+        [ "02:00", "Mette Kjær Sørensen", 5, "Rasmus Olsen", 4 ],
+        [ "02:00", "Jonas Holm Pedersen", 5, "Mikkel Bertelsen", 4 ],
+        [ "02:00", "Kasper Lund", 5, "Camilla Friis Jensen", 4 ],
+        [ "02:00", "Thomas Brandt Kristensen", 5, "Julie Mortensen", 4 ],
+        [ "02:00", "Emil Rasmussen", 5, "Louise Dam", 4 ]
+      ] },
+    { at: [ 7, 10, 5 ], description: "Automatisk brandalarm, skole. Fejlalarm.", address: "Brejning", hours: 1, vejle_number: "8829",
+      leader: "Søren Madsen",
+      vehicles: { autosproejte => [ "Fatima Hassan", "Søren Madsen", "Sara Holm" ] } },
+    # Two of four leave for a birthday. The driver is one of them, so Henrik, who stays, drives from then on.
+    { at: [ 10, 16, 40 ], description: "Brand i lade, efterslukning til midnat", address: "Gauerslund", hours: 7, vejle_number: "8841",
+      leader: "Line Bach",
+      vehicles: { autosproejte => [ "Anne-Sofie Nielsen", "Line Bach", "Peter Skov Andersen", "Henrik Poulsen" ] },
+      swaps: [
+        [ "19:00", "Anne-Sofie Nielsen", 3, "Fatima Hassan", 5 ],
+        [ "19:00", "Peter Skov Andersen", 3, "Sara Holm", 5 ]
+      ],
+      seats_after: { "19:00" => { autosproejte => [ "Henrik Poulsen", "Line Bach", "Sara Holm", "Fatima Hassan" ] } } },
+    { at: [ 13, 7, 50 ], description: "Trafikuheld med to personbiler, glat vej", address: "E45 ved Børkop", hours: 3, vejle_number: "8856",
+      leader: "Rasmus Olsen", not_deployed: [ "Louise Dam" ],
+      vehicles: { autosproejte => [ "Mikkel Bertelsen", "Rasmus Olsen", "Camilla Friis Jensen" ], vandtender => [ "Julie Mortensen", "Jonas Holm Pedersen" ] } },
+    # Sara goes home to sleep and comes back, Thomas goes home without a replacement, and Nikolaj (Ej indsat) goes home early.
+    { at: [ 16, 3, 20 ], description: "Brand i halmstak ved landbrug", address: "Egeskov", hours: 10, vejle_number: "8870",
+      leader: "Søren Madsen", not_deployed: [ "Nikolaj Vestergaard" ],
+      vehicles: { autosproejte => [ "Fatima Hassan", "Søren Madsen", "Sara Holm", "Thomas Brandt Kristensen" ] },
+      swaps: [
+        [ "05:00", "Nikolaj Vestergaard", 2, nil, nil ],
+        [ "06:30", "Sara Holm", 3, "Emil Rasmussen", 4 ],
+        [ "10:00", "Emil Rasmussen", 4, "Sara Holm", 3 ],
+        [ "10:00", "Thomas Brandt Kristensen", 7, nil, nil ]
+      ] },
+    # Only the holdleder is relieved.
+    { at: [ 18, 14, 25 ], description: "Gasudslip i villa, afspærring af vej", address: "Mørkholt", hours: 6, vejle_number: nil,
+      leader: "Rasmus Olsen",
+      vehicles: { autosproejte => [ "Camilla Friis Jensen", "Rasmus Olsen", "Louise Dam" ], vandtender => [ "Mikkel Bertelsen", "Julie Mortensen" ] },
+      swaps: [ [ "17:30", "Rasmus Olsen", 3, "Line Bach", 3 ] ] },
+    { at: [ 20, 18, 10 ], description: "Brand i adventskrans, slukket ved ankomst", address: "Børkop", hours: 2, vejle_number: "8893",
+      leader: "Mette Kjær Sørensen",
+      vehicles: { autosproejte => [ "Kasper Lund", "Mette Kjær Sørensen", "Emil Rasmussen" ] } }
+  ]
+
+  person = User.where.not(role: :admin).order(id: :desc).pluck(:name, :id).to_h # with the same name twice, the first one made
+  # { vehicle => [ driver, passenger … ] } as [ user_id, vehicle_id, seat ] for each person.
+  seating = ->(vehicles) { vehicles.flat_map { |vehicle, people| people.each_with_index.map { |who, seat| [ person.fetch(who), vehicle.id, seat ] } } }
+
+  december_callouts.each do |callout|
+    day, hour, minute = callout[:at]
+    # The number comes from the model: the next free one that year.
+    Incident.find_or_create_by!(occurred_at: Time.zone.local(2026, 12, day, hour, minute), incident_description: callout[:description]) do |incident|
+      places = seating.(callout[:vehicles])
+      roles = places.to_h { |user_id, _, _| [ user_id, "deployed" ] }
+      callout.fetch(:not_deployed, []).each { |who| roles[person.fetch(who)] = "not_deployed" }
+
+      incident.assign_attributes(address: callout[:address], compensation: callout[:hours], vejle_incident_number: callout[:vejle_number])
+      incident.assign_crew(
+        roles, person.fetch(callout[:leader]),
+        vehicles: places.to_h { |user_id, vehicle_id, _| [ user_id, vehicle_id ] },
+        seats: places.to_h { |user_id, _, seat| [ user_id, seat ] },
+        swaps: callout.fetch(:swaps, []).map do |clock, out, out_hours, into, in_hours|
+          { clock: clock, out_user_id: person.fetch(out), out_hours: out_hours, in_user_id: into && person.fetch(into), in_hours: in_hours }
+        end,
+        seats_after: callout.fetch(:seats_after, {}).transform_values { |vehicles| seating.(vehicles).to_h { |user_id, vehicle_id, seat| [ user_id, "#{vehicle_id}:#{seat}" ] } }
+      )
+    end
+  end
+
   # Dummy drills: title, type, start, hours long, place, leader. Every team attends every drill.
   [
     [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen" ],

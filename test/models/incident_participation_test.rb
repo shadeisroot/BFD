@@ -20,6 +20,13 @@ class IncidentParticipationTest < ActiveSupport::TestCase
     assert_equal 2, on_callout("not_deployed").hours
   end
 
+  test "hours from a swap win over the usual rule, also in SQL" do
+    on_callout("deployed").tap { _1.paid_hours = 1 }.save!
+    @incident.incident_participations.create!(user: users(:one), role: :not_deployed)
+    assert_equal [ 1, 2 ], @incident.incident_participations.map(&:hours).sort
+    assert_equal 3, IncidentParticipation.where(incident: @incident).joins(:incident).pick(IncidentParticipation.hours_sum).to_i
+  end
+
   test "Danish role names, and Chauffør for whoever drove" do
     assert_equal %w[Holdleder Indsat Ej\ indsat], %w[leader deployed not_deployed].map { on_callout(_1).role_name }
     assert_equal "Chauffør", on_callout("deployed").tap { _1.drove = true }.role_label

@@ -1,0 +1,19 @@
+<%# Afløsning on a call-out: who took over from whom, by time. Locals: swaps, clocks (in order). %>
+<% person = ->(user) { tag.span(avatar_tag(user, "h-7 w-7 flex-none text-[10px] font-bold") + link_to(user.name, user, class: "hover:underline"), class: "inline-flex items-center gap-2") } %>
+<% by_clock = swaps.group_by(&:clock) %>
+
+<section id="afloesning" class="flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5">
+  <h2 class="text-base font-bold text-slate-900">Afløsning</h2>
+  <% clocks.each do |clock| %>
+    <div class="flex flex-col gap-2">
+      <h3 class="font-bold tabular-nums text-slate-900">Kl. <%= clock %></h3>
+      <% by_clock[clock].each do |swap| %>
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl bg-slate-50 px-3 py-2.5 font-semibold text-slate-900">
+          <%= person.(swap.out_user) %>
+          <span class="font-medium text-slate-500"><%= swap.in_user ? "afløst af" : "tog hjem uden afløser" %></span>
+          <%= person.(swap.in_user) if swap.in_user %>
+        </p>
+      <% end %>
+    </div>
+  <% end %>
+</section>

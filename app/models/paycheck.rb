@@ -23,12 +23,12 @@ class Paycheck
     @others = others
   end
 
-  # The person's call-outs in the period, newest first, with the call-out loaded.
+  # The person's call-outs in the period, newest first, with the call-out and its swaps loaded.
   def participations
     @participations ||= IncidentParticipation.where(user: user)
                                              .joins(:incident)
                                              .where(incidents: { occurred_at: range })
-                                             .includes(:incident)
+                                             .includes(incident: { swaps: [ :out_user, :in_user ] })
                                              .order("incidents.occurred_at DESC, incidents.id DESC")
                                              .to_a
   end

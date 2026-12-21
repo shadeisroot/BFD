@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_124430) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_153000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -64,6 +64,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_124430) do
     t.bigint "vehicle_id"
     t.boolean "drove", default: false, null: false
     t.integer "seat"
+    t.boolean "from_start", default: true, null: false
+    t.integer "paid_hours"
+    t.boolean "later_leader", default: false, null: false
+    t.boolean "later_drove", default: false, null: false
     t.index ["incident_id", "user_id"], name: "index_incident_participations_on_incident_id_and_user_id", unique: true
     t.index ["incident_id", "vehicle_id", "seat"], name: "index_incident_participations_one_person_per_seat", unique: true, where: "((vehicle_id IS NOT NULL) AND (seat IS NOT NULL))"
     t.index ["incident_id", "vehicle_id"], name: "index_incident_participations_one_driver_per_vehicle", unique: true, where: "(drove AND (vehicle_id IS NOT NULL))"
@@ -71,6 +75,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_124430) do
     t.index ["incident_id"], name: "index_incident_participations_one_leader", unique: true, where: "(role = 3)"
     t.index ["user_id"], name: "index_incident_participations_on_user_id"
     t.index ["vehicle_id"], name: "index_incident_participations_on_vehicle_id"
+    t.check_constraint "paid_hours IS NULL OR paid_hours >= 0", name: "paid_hours_non_negative"
+  end
+
+  create_table "incident_swaps", force: :cascade do |t|
+    t.bigint "incident_id", null: false
+    t.string "clock", limit: 5, null: false
+    t.bigint "out_user_id", null: false
+    t.bigint "in_user_id"
+    t.integer "out_hours", null: false
+    t.integer "in_hours"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["in_user_id"], name: "index_incident_swaps_on_in_user_id"
+    t.index ["incident_id"], name: "index_incident_swaps_on_incident_id"
+    t.index ["out_user_id"], name: "index_incident_swaps_on_out_user_id"
+    t.check_constraint "out_hours >= 0 AND (in_hours IS NULL OR in_hours >= 0)", name: "swap_hours_non_negative"
   end
 
   create_table "incidents", force: :cascade do |t|
@@ -83,6 +103,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_124430) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "category_id"
+    t.jsonb "seats_after", default: {}, null: false
     t.index "incident_number, ((EXTRACT(year FROM ((occurred_at AT TIME ZONE 'UTC'::text) AT TIME ZONE 'Europe/Copenhagen'::text)))::integer)", name: "index_incidents_on_number_and_year", unique: true
     t.index ["category_id"], name: "index_incidents_on_category_id"
     t.check_constraint "compensation >= 0", name: "compensation_non_negative"
@@ -177,6 +198,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_124430) do
   add_foreign_key "incident_participations", "incidents"
   add_foreign_key "incident_participations", "users"
   add_foreign_key "incident_participations", "vehicles"
+  add_foreign_key "incident_swaps", "incidents", on_delete: :cascade
+  add_foreign_key "incident_swaps", "users", column: "in_user_id", on_delete: :nullify
+  add_foreign_key "incident_swaps", "users", column: "out_user_id", on_delete: :cascade
   add_foreign_key "sessions", "users"
   add_foreign_key "time_entries", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "time_entry_participants", "time_entries", on_delete: :cascade

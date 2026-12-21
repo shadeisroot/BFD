@@ -1,4 +1,7 @@
 class IncidentsController < ApplicationController
+  # What on the form is about the crew, and goes to Incident#assign_crew instead of straight onto the call-out.
+  CREW_PARAMS = %i[ crew leader_id vehicles seats swaps seats_after ].freeze
+
   # Everyone can see incidents. Only team leaders and admins can create, edit and delete them.
   before_action :require_leader_or_admin, except: %i[ index show ]
 
@@ -31,7 +34,9 @@ class IncidentsController < ApplicationController
   end
 
   def show
-    @incident = Incident.includes(incident_participations: [ :vehicle, { user: [ :team, { avatar_attachment: :blob } ] } ]).find(params[:id])
+    person = [ :team, { avatar_attachment: :blob } ]
+    @incident = Incident.includes(incident_participations: [ :vehicle, { user: person } ], swaps: { out_user: person, in_user: person })
+                        .find(params[:id])
   end
 
   def new
@@ -44,8 +49,8 @@ class IncidentsController < ApplicationController
 
   def create
     # The number is never taken from the form: the model gives the next number in the year (see Incident#assign_number).
-    @incident = Incident.new(incident_params.except(:incident_number, :crew, :leader_id, :vehicles, :seats))
-    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params)
+    @incident = Incident.new(incident_params.except(:incident_number, *CREW_PARAMS))
+    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params, **swap_params)
 
     if save_with_next_number(@incident)
       flash[:notice] = "Udrykning #{@incident.incident_number} er oprettet."
@@ -62,9 +67,9 @@ class IncidentsController < ApplicationController
   def update
     @incident = Incident.find(params[:id])
 
-    @incident.assign_attributes(incident_params.except(:crew, :leader_id, :vehicles, :seats))
+    @incident.assign_attributes(incident_params.except(*CREW_PARAMS))
     # Only when the crew was on the form (it always is), so other updates leave the crew alone.
-    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params) if incident_params.key?(:crew)
+    @incident.assign_crew(incident_params[:crew], leader_id_for(@incident), **vehicle_params, **swap_params) if incident_params.key?(:crew)
 
     if @incident.save
       flash[:notice] = "Udrykning #{@incident.incident_number} er gemt."
@@ -99,6 +104,11 @@ class IncidentsController < ApplicationController
     { vehicles: incident_params[:vehicles], seats: incident_params[:seats] }
   end
 
+  # Who was relieved (step 4), for Incident#assign_crew.
+  def swap_params
+    { swaps: incident_params[:swaps].to_h.values, seats_after: incident_params[:seats_after].to_h }
+  end
+
   # If two people create a call-out at the same moment, they can both be given the same number.
   # The database then refuses the second one, so it simply gets the next number and is saved again.
   def save_with_next_number(incident, attempts: 3)
@@ -123,7 +133,9 @@ class IncidentsController < ApplicationController
       :leader_id,
       crew: {},       # { "user_id" => "deployed" | "not_deployed" }
       vehicles: {},   # { "user_id" => "vehicle_id" }, who sat in which vehicle (step 3)
-      seats: {}       # { "user_id" => "seat" }, where in it: 0 is the driver's seat, 1 the passenger seat, 2 and up behind
+      seats: {},      # { "user_id" => "seat" }, where in it: 0 is the driver's seat, 1 the passenger seat, 2 and up behind
+      swaps: [ %i[ clock out_user_id in_user_id out_hours in_hours ] ], # who was relieved (step 4)
+      seats_after: {} # { "02:30" => { "user_id" => "vehicle_id:seat" } }, who sat where after each swap
     ])
   end
 end

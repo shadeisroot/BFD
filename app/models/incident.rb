@@ -1,4 +1,6 @@
 class Incident < ApplicationRecord
+  include Relief
+
   VALID_CATEGORY_IDS = IncidentCategoriesHelper::INCIDENT_CATEGORY_OPTIONS.map { |_, id| id.to_i }.freeze
 
   def self.ransackable_attributes(auth_object = nil)
@@ -55,28 +57,27 @@ class Incident < ApplicationRecord
   # The crew from the form: { user_id => "deployed" | "not_deployed" } and who was team leader.
   # vehicles: { user_id => vehicle_id } for who sat in which vehicle, and seats: { user_id => seat } for where in it
   # (0 is the driver's seat, 1 the front passenger seat, 2 and up behind). Leave vehicles out (nil) to keep them as they are.
+  # swaps and seats_after: who was relieved along the way, and who sat where after that (see Incident::Relief).
   # People not in the list are taken off the call-out. Nothing is saved until the call-out is saved.
-  def assign_crew(roles, leader_id, vehicles: nil, seats: nil)
+  def assign_crew(roles, leader_id, vehicles: nil, seats: nil, swaps: [], seats_after: {})
     roles = roles.to_h.to_h { |id, role| [ id.to_i, role.to_s ] }
                  .select { |_, role| IncidentParticipation::PICKABLE_ROLES.include?(role) }
     roles[leader_id.to_i] = "leader" if leader_id.present?
-
     # The admin account is not a real person, so it is never on a call-out.
-    allowed = User.where(id: roles.keys).where.not(role: :admin).pluck(:id)
+    roles = roles.slice(*User.where(id: roles.keys).where.not(role: :admin).pluck(:id))
+
+    build_swaps(swaps)
+    wanted = current_swaps.filter_map(&:in_user_id).index_with { { role: "deployed", from_start: false, vehicle_id: nil, seat: nil, drove: false } }
+    wanted.merge!(roles.transform_values { |role| { role: role, from_start: true } })
 
     incident_participations.each do |participation|
-      if allowed.include?(participation.user_id)
-        participation.role = roles[participation.user_id]
-      else
-        participation.mark_for_destruction
-      end
+      attributes = wanted.delete(participation.user_id)
+      attributes ? participation.assign_attributes(attributes) : participation.mark_for_destruction
     end
-
-    (allowed - incident_participations.map(&:user_id)).each do |user_id|
-      incident_participations.build(user_id: user_id, role: roles[user_id])
-    end
+    wanted.each { |user_id, attributes| incident_participations.build(user_id: user_id, **attributes) }
 
     assign_vehicles(vehicles, seats) unless vehicles.nil?
+    apply_swaps(seats_after)
     @crew_assigned = true
   end
 
@@ -85,6 +86,12 @@ class Incident < ApplicationRecord
     incident_participations.reject(&:marked_for_destruction?)
   end
 
+  # The ones who were there when the call-out began, without those who only came as replacements.
+  def start_crew
+    crew.select(&:from_start?)
+  end
+
+  # The holdleder from the start. Someone may have taken over later (IncidentParticipation#later_leader).
   def leader
     crew.find(&:leader?)
   end
@@ -92,19 +99,12 @@ class Incident < ApplicationRecord
   # Holdleder first, then Indsat, Chauffør and Ej indsat, by name within each.
   def crew_in_order
     order = %w[leader deployed not_deployed]
-    crew.sort_by { |p| [ order.index(p.role), p.drove? ? 0 : 1, p.user.name ] }
+    crew.sort_by { |p| [ order.index(p.shown_role), p.ever_drove? ? 0 : 1, p.user.name ] }
   end
 
-  # The vehicles that went out, each with the people in it from the front, and what their seat is called.
-  # E.g. [[autosprøjte, [["Chauffør", jonas], ["Holdleder", mette], ["1", kasper]]], …]
-  def vehicles_with_crew
-    crew.select(&:vehicle).group_by(&:vehicle)
-        .sort_by { |vehicle, _| vehicle.name }
-        .map do |vehicle, people|
-          people = people.sort_by { |p| [ p.seat || Float::INFINITY, p.user.name ] }
-          leader_in_front = people.any? { |p| p.seat == 1 && p.leader? }
-          [ vehicle, people.map { |p| [ IncidentParticipation.seat_label(p.seat, leader: p.leader?, leader_in_front: leader_in_front), p ] } ]
-        end
+  # The vehicles that went out.
+  def vehicles
+    crew.filter_map(&:vehicle).uniq.sort_by(&:name)
   end
 
   def total_hours
@@ -124,7 +124,7 @@ class Incident < ApplicationRecord
       vehicles = vehicles.to_h.to_h { |user_id, vehicle_id| [ user_id.to_i, vehicle_id.presence&.to_i ] }
       seats = seats.to_h.to_h { |user_id, seat| [ user_id.to_i, seat.presence&.to_i ] }
 
-      crew.each do |participation|
+      start_crew.each do |participation|
         vehicle_id = participation.not_deployed? ? nil : vehicles[participation.user_id]
         participation.vehicle_id = vehicle_id
         participation.seat = vehicle_id && seats[participation.user_id]

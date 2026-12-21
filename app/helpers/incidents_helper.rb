@@ -10,22 +10,36 @@ module IncidentsHelper
     PeriodsHelper::MONTH_NAMES[time.month - 1].first(3)
   end
 
+  # Everyone who can be on a call-out, for steps 3 and 4 on the form:
+  # { id => { name:, initials:, avatar: (team color classes), team:, leads: (can be holdleder) } }
+  def crew_people
+    @crew_people ||= User.where.not(role: :admin).includes(:team).order(:name).to_h do |user|
+      [ user.id, { name: user.name, initials: user.initials, avatar: team_color(user.team, :avatar), team: user.team&.name, leads: user.team_leader? } ]
+    end
+  end
+
   # What step 3 on the call-out form ("Hvem var i hvilket køretøj?") needs, as JSON for vehicle_seats_controller.js:
-  # - people:   everyone who can be on a call-out, { id => { name:, initials:, avatar: (team color classes) } }
   # - vehicles: the vehicles you can pick: those in service, plus one in the workshop that's already on this call-out
   # - seats:    who sits where now, { user_id => { vehicle: id, seat: 0 (driver) / 1 (passenger) / 2 … } }
   def vehicle_step_data(incident)
-    people = User.where.not(role: :admin).includes(:team).order(:name).to_h do |user|
-      [ user.id, { name: user.name, initials: user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase,
-                   avatar: team_color(user.team, :avatar) } ]
-    end
     used_here = incident.crew.filter_map(&:vehicle_id)
     vehicles = Vehicle.ordered.select { |vehicle| vehicle.in_service? || vehicle.id.in?(used_here) }.map do |vehicle|
       { id: vehicle.id, name: vehicle.name, callsign: vehicle.callsign, seats: vehicle.seats, workshop: vehicle.workshop? }
     end
     seats = incident.crew.select(&:vehicle_id).to_h { |p| [ p.user_id, { vehicle: p.vehicle_id, seat: p.seat } ] }
 
-    { people: people, vehicles: vehicles, seats: seats }
+    { vehicles: vehicles, seats: seats }
+  end
+
+  # When someone was there on a call-out with swaps: "Hele udrykningen", "Til kl. 02:30", "Til kl. 00:30 og fra kl. 04:30".
+  def stints_label(stints)
+    stints.map do |stint|
+      if stint.from && stint.to then "kl. #{stint.from}–#{stint.to}"
+      elsif stint.from then "fra kl. #{stint.from}"
+      elsif stint.to   then "til kl. #{stint.to}"
+      else "hele udrykningen"
+      end
+    end.join(" og ").upcase_first
   end
 
   # How many crew badges a row on the call-out list shows before "+2".

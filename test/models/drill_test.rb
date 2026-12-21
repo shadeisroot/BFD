@@ -41,10 +41,24 @@ class DrillTest < ActiveSupport::TestCase
     assert_nil drill.reload.leader_id
   end
 
-  test "hours is how long the drill lasts, 0 without an end time" do
+  test "length_hours is how long the drill lasts, 0 without an end time" do
     drill = Drill.new(held_at: Time.zone.local(2030, 3, 1, 18, 30), ends_at: Time.zone.local(2030, 3, 1, 21, 0))
-    assert_equal 2.5, drill.hours
+    assert_equal 2.5, drill.length_hours
     drill.ends_at = nil
-    assert_equal 0, drill.hours
+    assert_equal 0, drill.length_hours
+  end
+
+  test "hours are the length rounded up unless typed, 1 without an end time, and whole hours from 1 to 24" do
+    drill = Drill.new(title: "Øvelse", drill_type: "water", held_at: Time.zone.local(2030, 3, 1, 19), end_time: "21:30")
+    assert drill.valid?
+    assert_equal 3, drill.hours
+
+    drill.hours = 5
+    drill.valid?
+    assert_equal 5, drill.hours, "typed hours stay"
+
+    assert_equal 1, Drill.new(title: "Øvelse", drill_type: "water", held_at: Time.zone.local(2030, 3, 1, 19)).tap(&:valid?).hours
+    drill.hours = 25
+    assert_includes drill.tap(&:valid?).errors[:hours], "skal være mellem 1 og 24"
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_230000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "drill_attendances", force: :cascade do |t|
+    t.bigint "drill_id", null: false
+    t.bigint "user_id", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "held_at"
+    t.string "location"
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["drill_id", "user_id"], name: "index_drill_attendances_on_drill_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_drill_attendances_on_user_id"
+  end
+
   create_table "drills", force: :cascade do |t|
     t.string "title", limit: 100, null: false
     t.string "description", limit: 280
@@ -52,6 +65,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_230000) do
     t.datetime "ends_at"
     t.string "location", limit: 200
     t.bigint "leader_id"
+    t.integer "hours", null: false
     t.index ["leader_id"], name: "index_drills_on_leader_id"
   end
 
@@ -196,6 +210,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_230000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "drill_attendances", "drills", on_delete: :cascade
+  add_foreign_key "drill_attendances", "users", on_delete: :cascade
   add_foreign_key "drills", "users", column: "leader_id"
   add_foreign_key "incident_participations", "incidents"
   add_foreign_key "incident_participations", "teams", on_delete: :nullify

@@ -1,0 +1,45 @@
+<% content_for :title, "Din dato" %>
+<% input = ->(attr) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
+                       @attendance.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
+<% label = "font-semibold text-slate-900" %>
+<% optional = tag.span("valgfri", class: "font-medium text-slate-400") %>
+
+<div class="w-full max-w-xl flex flex-col gap-5 text-sm">
+  <%= link_to @drill, class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
+    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
+    <%= @drill.title %>
+  <% end %>
+
+  <div>
+    <p class="text-slate-500"><%= @drill.title %> · <%= drill_day(@drill.held_at) %></p>
+    <h1 class="text-2xl font-bold text-slate-900">Hvornår tager du øvelsen?</h1>
+  </div>
+
+  <%= form_with model: @attendance, url: drill_my_date_path(@drill), method: :patch,
+        class: "flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5" do |f| %>
+    <% if @attendance.errors.any? %>
+      <ul class="list-disc rounded-xl bg-red-50 px-4 py-3 pl-8 text-red-700 ring-1 ring-inset ring-red-600/15" id="error_explanation">
+        <% @attendance.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+      </ul>
+    <% end %>
+    <p class="text-slate-500">Du får dine <%= hours_label(@drill.hours) %> den dag, du skriver her. Ingen skal godkende det, og du kan skifte igen, indtil dagen er gået.</p>
+
+    <div class="flex flex-col gap-1.5">
+      <%= f.label :held_at, "Dato og tid", class: label %>
+      <%= f.datetime_field :held_at, min: Date.current.beginning_of_day.strftime("%Y-%m-%dT%H:%M"), required: true, class: input.(:held_at) %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= f.label :location, class: label do %>Sted <%= optional %><% end %>
+      <%= f.text_field :location, maxlength: 200, placeholder: "Fx Vejle Brandstation", class: input.(:location) %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= f.label :note, class: label do %>Note til holdlederen <%= optional %><% end %>
+      <%= f.text_field :note, maxlength: 200, placeholder: "Fx tager den med Hold 3", class: input.(:note) %>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <%= f.submit "Gem dato", class: "cursor-pointer rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700" %>
+      <%= link_to "Annuller", @drill, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-50" %>
+    </div>
+  <% end %>
+</div>

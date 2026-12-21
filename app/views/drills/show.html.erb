@@ -41,55 +41,62 @@
     <% end %>
   </section>
 
-  <%# The details on the left. On the right: for a coming drill the calendar links, for a held one the other drills
-      of the same type. On phones the card goes under the details. %>
+  <%# The details on the left, and for team leaders who takes it when. On the right: your own date, then for a coming
+      drill the calendar links, for a held one the other drills of the same type. On phones they go under the details. %>
   <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-    <dl class="<%= card %> px-6 py-3 divide-y divide-slate-100">
-      <div class="<%= row %>"><dt class="text-slate-500">Tid</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= drill_time_span(@drill) %></dd></div>
-      <div class="<%= row %>"><dt class="text-slate-500">Sted</dt><dd class="font-semibold text-slate-900"><%= @drill.location.presence || empty %></dd></div>
-      <div class="<%= row %>"><dt class="text-slate-500">Leder</dt><dd class="font-semibold text-slate-900"><%= @drill.leader ? link_to(@drill.leader.name, @drill.leader, class: "hover:text-red-600") : empty %></dd></div>
-      <div class="<%= row %>"><dt class="text-slate-500">Beskrivelse</dt><dd class="font-semibold text-slate-900 whitespace-pre-line"><%= @drill.description.presence || empty %></dd></div>
-    </dl>
+    <div class="flex min-w-0 flex-col gap-5">
+      <dl class="<%= card %> px-6 py-3 divide-y divide-slate-100">
+        <div class="<%= row %>"><dt class="text-slate-500">Tid</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= drill_time_span(@drill) %></dd></div>
+        <div class="<%= row %>"><dt class="text-slate-500">Sted</dt><dd class="font-semibold text-slate-900"><%= @drill.location.presence || empty %></dd></div>
+        <div class="<%= row %>"><dt class="text-slate-500">Leder</dt><dd class="font-semibold text-slate-900"><%= @drill.leader ? link_to(@drill.leader.name, @drill.leader, class: "hover:text-red-600") : empty %></dd></div>
+        <div class="<%= row %>"><dt class="text-slate-500">Timer</dt><dd class="font-semibold text-slate-900"><%= hours_label(@drill.hours) %> til alle, der tager øvelsen</dd></div>
+        <div class="<%= row %>"><dt class="text-slate-500">Beskrivelse</dt><dd class="font-semibold text-slate-900 whitespace-pre-line"><%= @drill.description.presence || empty %></dd></div>
+      </dl>
+      <%= render "takings", drill: @drill, takings: @takings if @takings %>
+    </div>
 
-    <% if upcoming %>
-      <section class="<%= card %> flex flex-col gap-3 p-5" id="kalender">
-        <h2 class="text-[15px] font-bold text-slate-900">Tilføj til kalender</h2>
-        <p class="text-[13px] text-slate-500">Læg øvelsen i din egen kalender med tid og sted.</p>
-        <%# On a phone its own calendar comes first, in red. %>
-        <% device = calendar_device %>
-        <% first, *others = CalendarLinksHelper::CALENDAR_ORDER.fetch(device) %>
-        <div class="flex flex-col gap-2">
-          <%= drill_calendar_button(@drill, first, main: device != :computer) %>
-          <% unless device == :computer %>
-            <span class="mt-1 text-[13px] font-semibold text-slate-500">Bruger du en anden?</span>
-          <% end %>
-          <% others.each do |calendar| %>
-            <%= drill_calendar_button(@drill, calendar) %>
-          <% end %>
-        </div>
-        <p class="text-[13px] text-slate-500">Flyttes øvelsen senere, skal du tilføje den igen.</p>
-      </section>
-    <% else %>
-      <section class="<%= card %> flex flex-col gap-3 p-5" id="flere">
-        <h2 class="text-[15px] font-bold text-slate-900">Flere <%= @drill.type_name.to_s.downcase %></h2>
-        <% if @same_type.any? %>
-          <% @same_type.each do |other| %>
-            <%= link_to other, class: "grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-3 rounded-xl bg-slate-50 p-2.5 hover:bg-slate-100" do %>
-              <span class="text-center leading-tight">
-                <b class="block text-[17px] font-semibold tabular-nums text-slate-800"><%= other.held_at.day %></b>
-                <span class="text-[10.5px] font-bold uppercase text-slate-500"><%= danish_month(other.held_at) %></span>
-              </span>
-              <span class="min-w-0">
-                <span class="block truncate font-semibold text-slate-800"><%= other.title %></span>
-                <span class="block truncate text-[12.5px] text-slate-500 tabular-nums"><%= other.held_at.strftime("%d-%m-%Y") %><%= " · leder #{other.leader.name}" if other.leader %></span>
-              </span>
+    <div class="flex min-w-0 flex-col gap-5">
+      <%= render "my_date", drill: @drill, taking: @taking if @taking %>
+      <% if upcoming %>
+        <section class="<%= card %> flex flex-col gap-3 p-5" id="kalender">
+          <h2 class="text-[15px] font-bold text-slate-900">Tilføj til kalender</h2>
+          <p class="text-[13px] text-slate-500">Læg øvelsen i din egen kalender med tid og sted.</p>
+          <%# On a phone its own calendar comes first, in red. %>
+          <% device = calendar_device %>
+          <% first, *others = CalendarLinksHelper::CALENDAR_ORDER.fetch(device) %>
+          <div class="flex flex-col gap-2">
+            <%= drill_calendar_button(@drill, first, main: device != :computer) %>
+            <% unless device == :computer %>
+              <span class="mt-1 text-[13px] font-semibold text-slate-500">Bruger du en anden?</span>
             <% end %>
+            <% others.each do |calendar| %>
+              <%= drill_calendar_button(@drill, calendar) %>
+            <% end %>
+          </div>
+          <p class="text-[13px] text-slate-500">Flyttes øvelsen senere, skal du tilføje den igen.</p>
+        </section>
+      <% else %>
+        <section class="<%= card %> flex flex-col gap-3 p-5" id="flere">
+          <h2 class="text-[15px] font-bold text-slate-900">Flere <%= @drill.type_name.to_s.downcase %></h2>
+          <% if @same_type.any? %>
+            <% @same_type.each do |other| %>
+              <%= link_to other, class: "grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-3 rounded-xl bg-slate-50 p-2.5 hover:bg-slate-100" do %>
+                <span class="text-center leading-tight">
+                  <b class="block text-[17px] font-semibold tabular-nums text-slate-800"><%= other.held_at.day %></b>
+                  <span class="text-[10.5px] font-bold uppercase text-slate-500"><%= danish_month(other.held_at) %></span>
+                </span>
+                <span class="min-w-0">
+                  <span class="block truncate font-semibold text-slate-800"><%= other.title %></span>
+                  <span class="block truncate text-[12.5px] text-slate-500 tabular-nums"><%= other.held_at.strftime("%d-%m-%Y") %><%= " · leder #{other.leader.name}" if other.leader %></span>
+                </span>
+              <% end %>
+            <% end %>
+            <p class="text-[13px] text-slate-500">Andre øvelser af samme type, nyeste først.</p>
+          <% else %>
+            <p class="text-[13px] text-slate-500">Der er ingen andre øvelser af samme type endnu.</p>
           <% end %>
-          <p class="text-[13px] text-slate-500">Andre øvelser af samme type, nyeste først.</p>
-        <% else %>
-          <p class="text-[13px] text-slate-500">Der er ingen andre øvelser af samme type endnu.</p>
-        <% end %>
-      </section>
-    <% end %>
+        </section>
+      <% end %>
+    </div>
   </div>
 </div>

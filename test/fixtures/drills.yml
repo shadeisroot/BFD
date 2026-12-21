@@ -7,6 +7,7 @@ one:
   held_at: <%= 5.days.from_now.change(hour: 18, min: 30).to_fs(:db) %>
   ends_at: <%= 5.days.from_now.change(hour: 21, min: 0).to_fs(:db) %>
   location: Stationen
+  hours: 3
   leader: one
 
 two:
@@ -15,3 +16,4 @@ two:
   held_at: <%= 10.days.ago.change(hour: 18, min: 30).to_fs(:db) %>
   ends_at: <%= 10.days.ago.change(hour: 21, min: 0).to_fs(:db) %>
   location: Silkeborg Langsø
+  hours: 3

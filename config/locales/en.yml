@@ -33,3 +33,9 @@ en:
     attributes:
       vehicle:
         plate: "Nummerplade"
+      drill:
+        hours: "Timer"
+      drill_attendance:
+        held_at: "Dato og tid"
+        location: "Sted"
+        note: "Note"

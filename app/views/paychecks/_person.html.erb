@@ -18,7 +18,7 @@
     <div class="flex flex-col gap-1">
       <span class="text-sm font-medium text-slate-500"><%= @person == Current.user ? "Dine timer" : "#{@person.name} · timer" %></span>
       <span class="text-[44px] font-bold leading-none tracking-tight tabular-nums text-slate-900"><%= paycheck.hours %><small class="ml-1.5 text-[17px] font-semibold tracking-normal text-slate-500"><%= paycheck.hours == 1 ? "time" : "timer" %></small></span>
-      <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(paycheck.count, "udrykning", "udrykninger") %><%= " · #{paycheck.other_hours} andre timer" if paycheck.other_hours.positive? %> · <%= compared_to_before(paycheck.hours, @before_hours) %></span>
+      <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(paycheck.count, "udrykning", "udrykninger") %><%= " · #{paycheck.drill_hours} fra øvelser" if paycheck.drill_hours.positive? %><%= " · #{paycheck.other_hours} andre timer" if paycheck.other_hours.positive? %> · <%= compared_to_before(paycheck.hours, @before_hours) %></span>
     </div>
     <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
       <% by_role.each do |role, numbers| %>
@@ -110,6 +110,43 @@
     <span class="tabular-nums text-slate-500"><%= by_role.map { |role, n| "#{n[:count]} #{role.downcase}" }.join(" · ") %></span>
     <b class="font-semibold tabular-nums text-slate-800"><%= hours_label(paycheck.call_out_hours) %> fra udrykninger</b>
   </div>
+</section>
+
+<%# The drills the person takes in the period: on the drill's day or their own date. The hours come when the day has
+    come; a coming one and "Kom ikke" are shown without hours. %>
+<section class="<%= card %>" aria-labelledby="mine-oevelser">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 id="mine-oevelser" class="text-base font-bold text-slate-900"><%= whose(@person) %> øvelser</h2>
+    <span class="text-[13px] text-slate-500">Timerne kommer på den dag, øvelsen bliver taget</span>
+  </div>
+  <% if paycheck.drills.empty? %>
+    <p class="py-1 text-slate-400">Ingen øvelser i <%= period_label(@mode, @year, @month) %>.</p>
+  <% else %>
+    <div class="flex flex-col gap-2">
+      <% paycheck.drills.each do |taking| %>
+        <% drill = taking.drill %>
+        <%= link_to drill, id: dom_id(drill, :paycheck), class: "grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-[18px] gap-y-1 rounded-[14px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300" do %>
+          <div class="flex flex-col items-center border-r border-slate-100 pr-3 leading-none">
+            <span class="text-xl font-semibold tabular-nums <%= taking.paid? ? "text-slate-800" : "text-slate-400" %>"><%= taking.held_at.day %></span>
+            <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month_name(taking.held_at) %></span>
+          </div>
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <span class="truncate font-semibold <%= taking.paid? ? "text-slate-800" : "text-slate-500" %>"><%= drill.title %></span>
+            <% if taking.no_show? %>
+              <span class="text-[13px] font-semibold text-red-700">Kom ikke · ingen timer før en ny dato</span>
+            <% else %>
+              <% if taking.moved? %><span class="text-[13px] text-slate-500">Flyttet fra <%= day_and_month(drill.held_at) %></span><% end %>
+              <% unless taking.done? %><span class="text-[13px] text-slate-500">Kommer <%= drill_day(taking.held_at) %></span><% end %>
+            <% end %>
+          </div>
+          <span class="<%= hours_pill %> <%= "opacity-50" unless taking.paid? %>"><%= hours_label(drill.hours) %></span>
+        <% end %>
+      <% end %>
+    </div>
+    <div class="flex justify-end border-t border-slate-200 px-0.5 pt-3 text-sm">
+      <b class="font-semibold tabular-nums text-slate-800"><%= hours_label(paycheck.drill_hours) %> fra øvelser</b>
+    </div>
+  <% end %>
 </section>
 
 <%# Andre timer: meetings, courses … that a team leader or admin added for the person. %>

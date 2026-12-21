@@ -1,7 +1,6 @@
 <%# Admin: everyone in the crew for the period, for payroll. Tap a name to see that person's call-outs. %>
 <% roles = Paycheck::ROLES %>
-<% totals = { count: @everyone.sum(&:count), call_out_hours: @everyone.sum(&:call_out_hours),
-             other_hours: @everyone.sum(&:other_hours), hours: @everyone.sum(&:hours) } %>
+<% totals = %i[count call_out_hours drill_hours other_hours hours].index_with { |name| @everyone.sum(&name) } %>
 <% role_totals = roles.index_with { |role| @everyone.sum { |p| p.by_role[role][:count] } } %>
 <%# Hours per team, in the same order as on Hold, Uden hold last: [[team or nil, hours], ...] %>
 <% team_hours = @everyone.group_by { |p| p.user.team }.map { |team, paychecks| [ team, paychecks.sum(&:hours) ] }
@@ -17,7 +16,7 @@
     <span class="text-[13px] text-slate-500">Tryk på en person for at se deres udrykninger og andre timer</span>
   </div>
   <div class="-mx-1 overflow-x-auto px-1">
-    <table class="w-full min-w-[720px] border-collapse text-sm">
+    <table class="w-full min-w-[800px] border-collapse text-sm">
       <thead>
         <tr class="text-left text-[12.5px] font-semibold text-slate-500">
           <th class="px-2 pb-2 font-semibold">Navn</th>
@@ -26,6 +25,7 @@
             <th class="px-2 pb-2 text-right font-semibold"><%= role %></th>
           <% end %>
           <th class="px-2 pb-2 text-right font-semibold" title="Timer fra udrykninger">Udr. timer</th>
+          <th class="px-2 pb-2 text-right font-semibold" title="Timer fra øvelser">Øvelsestimer</th>
           <th class="px-2 pb-2 text-right font-semibold" title="Møder, kurser og andet">Andre timer</th>
           <th class="px-2 pb-2 text-right font-semibold">Timer i alt</th>
         </tr>
@@ -44,8 +44,10 @@
               <% n = by_role[role][:count] %>
               <td class="px-2 py-2.5 text-right tabular-nums <%= n.zero? ? "text-slate-300" : "text-slate-700" %>"><%= n %></td>
             <% end %>
-<td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.call_out_hours.zero? ? "text-slate-300" : "text-slate-700" %>"><%= paycheck.call_out_hours %></td>
-            <td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.other_hours.zero? ? "text-slate-300" : "text-slate-700" %>"><%= paycheck.other_hours %></td>
+            <% %i[call_out_hours drill_hours other_hours].each do |kind| %>
+              <% n = paycheck.public_send(kind) %>
+              <td class="px-2 py-2.5 text-right tabular-nums <%= n.zero? ? "text-slate-300" : "text-slate-700" %>"><%= n %></td>
+            <% end %>
             <td class="px-2 py-2.5 text-right tabular-nums <%= paycheck.hours.zero? ? "text-slate-300" : "font-semibold text-slate-800" %>"><%= paycheck.hours %></td>
           </tr>
         <% end %>
@@ -58,6 +60,7 @@
             <td class="px-2 py-2.5 text-right tabular-nums"><%= role_totals[role] %></td>
           <% end %>
           <td class="px-2 py-2.5 text-right tabular-nums"><%= totals[:call_out_hours] %></td>
+          <td class="px-2 py-2.5 text-right tabular-nums"><%= totals[:drill_hours] %></td>
           <td class="px-2 py-2.5 text-right tabular-nums"><%= totals[:other_hours] %></td>
           <td class="px-2 py-2.5 text-right tabular-nums"><%= totals[:hours] %></td>
         </tr>
@@ -71,7 +74,7 @@
     <div class="flex flex-col gap-1">
       <span class="text-sm font-medium text-slate-500">Timer i alt · <%= period_label(@mode, @year, @month) %></span>
       <span class="text-[44px] font-bold leading-none tracking-tight tabular-nums text-slate-900"><%= totals[:hours] %><small class="ml-1.5 text-[17px] font-semibold tracking-normal text-slate-500"><%= totals[:hours] == 1 ? "time" : "timer" %></small></span>
-      <span class="text-[13px] tabular-nums text-slate-500"><%= totals[:call_out_hours] %> fra udrykninger · <%= totals[:other_hours] %> andre timer</span>
+      <span class="text-[13px] tabular-nums text-slate-500"><%= totals[:call_out_hours] %> fra udrykninger · <%= totals[:drill_hours] %> fra øvelser · <%= totals[:other_hours] %> andre timer</span>
       <span class="text-[13px] tabular-nums text-slate-500"><%= totals[:count] %> <%= totals[:count] == 1 ? "gang" : "gange" %> på udrykning · <%= count_label(@everyone.size, "person", "personer") %></span>
     </div>
     <div class="grid grid-cols-2 gap-2">

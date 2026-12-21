@@ -1,0 +1,89 @@
+<%# Team leaders and admin: who takes the drill when. Nobody signs up; everyone in the crew takes it on its day unless
+    they wrote another date. After someone's day: "Kom ikke" takes their hours until they pick a new date. %>
+<% on_day, others = takings.reject(&:exempt?).partition { |t| !t.moved? && !t.no_show? } %>
+<% moved, no_shows = others.partition { |t| !t.no_show? } %>
+<% exempt = takings.select(&:exempt?) %>
+<% row = "flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2" %>
+<% heading = "flex flex-wrap items-baseline justify-between gap-2 font-semibold text-slate-900" %>
+<% small_button = "cursor-pointer whitespace-nowrap rounded-full bg-white px-3 py-1 text-[12.5px] font-bold ring-1 ring-inset" %>
+<% no_show_button = ->(taking) { button_to "Kom ikke", drill_status_path(drill), method: :patch, params: { user_id: taking.user.id, status: "no_show" },
+                                  class: "#{small_button} text-red-700 ring-red-200 hover:bg-red-50", form_class: "ml-auto" } %>
+<% person = ->(taking) { safe_join([ avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold"), tag.b(taking.user.name, class: "font-semibold text-slate-800") ]) } %>
+
+<section class="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" id="hvem">
+  <div class="<%= heading %>">
+    <h2 class="text-[15px] font-bold">Hvem tager den hvornår</h2>
+    <span class="text-[13px] font-medium text-slate-500"><%= on_day.size + moved.size + no_shows.size %> skal tage den · <%= exempt.size %> fritaget</span>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <div class="<%= heading %>">
+      <span><%= drill_day(drill.held_at).capitalize %></span>
+      <span class="text-[13px] font-medium text-slate-500"><%= count_label(on_day.size, "person", "personer") %><%= " · tryk Kom ikke ud for dem, der ikke kom" if !drill.upcoming? && on_day.any? %></span>
+    </div>
+    <% if drill.upcoming? %>
+      <div class="flex flex-wrap gap-1.5">
+        <% on_day.each do |taking| %>
+          <span class="inline-flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-3"><%= person.(taking) %></span>
+        <% end %>
+      </div>
+    <% else %>
+      <% on_day.each do |taking| %>
+        <div class="<%= row %>"><%= person.(taking) %><%= no_show_button.(taking) %></div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <div class="<%= heading %>"><span>Andre datoer</span><span class="text-[13px] font-medium text-slate-500"><%= count_label(moved.size, "person", "personer") %></span></div>
+    <% moved.sort_by(&:held_at).each do |taking| %>
+      <div class="<%= row %>">
+        <%= avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold") %>
+        <span class="min-w-0">
+          <b class="block font-semibold text-slate-800"><%= taking.user.name %></b>
+          <span class="block text-[12.5px] text-slate-500"><%= [ "#{drill_day(taking.held_at)} kl. #{taking.held_at.strftime("%H:%M")}", taking.location, (%("#{taking.attendance.note}") if taking.attendance.note) ].compact.join(" · ") %></span>
+        </span>
+        <% if taking.done? %>
+          <%= no_show_button.(taking) %>
+        <% else %>
+          <span class="ml-auto whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 text-[12.5px] font-medium tabular-nums text-blue-700"><%= hours_label(drill.hours) %></span>
+        <% end %>
+      </div>
+    <% end %>
+    <% if moved.empty? %><p class="text-slate-400">Ingen.</p><% end %>
+  </div>
+
+  <% if no_shows.any? %>
+    <div class="flex flex-col gap-2">
+      <div class="<%= heading %>"><span>Kom ikke · mangler ny dato</span><span class="text-[13px] font-medium text-slate-500">ingen timer endnu</span></div>
+      <% no_shows.each do |taking| %>
+        <div class="<%= row %>">
+          <%= avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold") %>
+          <span class="min-w-0">
+            <b class="block font-semibold text-slate-800"><%= taking.user.name %></b>
+            <span class="block text-[12.5px] text-slate-500">Kom ikke <%= drill_day(taking.held_at) %>. Har ikke valgt en ny dato endnu.</span>
+          </span>
+          <%= button_to "Fortryd", drill_status_path(drill), method: :patch, params: { user_id: taking.user.id, status: "undo" },
+                class: "#{small_button} text-slate-600 ring-slate-300 hover:bg-slate-100", form_class: "ml-auto" %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="flex flex-col gap-2">
+    <div class="<%= heading %>"><span>Fritaget</span><span class="text-[13px] font-medium text-slate-500">ingen timer</span></div>
+    <% exempt.each do |taking| %>
+      <div class="<%= row %>">
+        <%= person.(taking) %>
+        <%= button_to "Fjern", drill_status_path(drill), method: :patch, params: { user_id: taking.user.id, status: "undo" },
+              class: "cursor-pointer font-semibold text-slate-600 underline underline-offset-2 hover:text-slate-900", form_class: "ml-auto" %>
+      </div>
+    <% end %>
+    <%= form_with url: drill_status_path(drill), method: :patch, class: "flex flex-wrap gap-2" do |f| %>
+      <%= f.hidden_field :status, value: "exempt" %>
+      <%= f.select :user_id, (on_day + moved).sort_by { |t| t.user.name }.map { |t| [ t.user.name, t.user.id ] }, { prompt: "Vælg en person" },
+            required: true, class: "min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10", "aria-label": "Person der er fritaget" %>
+      <%= f.submit "Sæt som fritaget", class: "cursor-pointer rounded-full bg-white px-4 py-2 font-semibold text-slate-800 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
+    <% end %>
+  </div>
+</section>

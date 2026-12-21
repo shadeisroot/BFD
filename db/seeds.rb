@@ -298,7 +298,8 @@ if Rails.env.development?
     end
   end
 
-  # Dummy drills: title, type, start, hours long, place, leader. Every team attends every drill.
+  # Dummy drills: title, type, start, hours long, place, leader. Everyone takes every drill and gets its length,
+  # rounded up, as hours (Drill#hours), unless they have their own date below.
   [
     [ "Røgdykning i lejlighed", "smoke_diving", [ 2026, 11, 17, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen" ],
     [ "Førstehjælp og hjertestarter", "first_aid", [ 2026, 11, 24, 18, 0 ], 2.5, "Mødelokalet, stationen", "camilla.jensen" ],
@@ -306,7 +307,8 @@ if Rails.env.development?
     [ "Holdøvelse, Hold 1", "team", [ 2026, 12, 8, 19, 0 ], 2.5, "Stationen", nil ],
     [ "Pumpe og vandforsyning", "water", [ 2026, 11, 3, 18, 30 ], 2.5, "Brejning Lystbådehavn", "rasmus.olsen" ],
     [ "Røgdykning, bevidstløs person", "smoke_diving", [ 2026, 10, 20, 18, 30 ], 2.5, "Øvelsestårnet, stationen", "mette.sorensen" ],
-    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Gauerslund", "soren.madsen" ]
+    [ "Frigørelse, bil på siden", "extrication", [ 2026, 10, 6, 9, 0 ], 5, "Øvelsespladsen, Gauerslund", "soren.madsen" ],
+    [ "Røgdykkerøvelse i containeren", "smoke_diving", [ 2027, 1, 14, 19, 0 ], 2.5, "Brandstationen, Industrivej 41, Børkop", "mette.sorensen" ]
   ].each do |title, type, start, hours, place, leader|
     held_at = Time.zone.local(*start)
     Drill.find_or_create_by!(title: title, held_at: held_at) do |drill|
@@ -315,5 +317,22 @@ if Rails.env.development?
       drill.location = place
       drill.leader = User.find_by(email: seed_email.(leader)) if leader
     end
+  end
+
+  # Own dates on drills (DrillAttendance): title of the drill, person, status, own date, place, note.
+  # Sara didn't come to Holdøvelse and must pick a new date; on the January drill two take it another day and one is fritaget.
+  [
+    [ "Holdøvelse, Hold 1", "sara.holm", :no_show, nil, nil, nil ],
+    [ "Frigørelse ved trafikuheld", "thomas.kristensen", :moved, [ 2026, 12, 10, 18, 0 ], "Fredericia Brandstation", "Med Fredericias hold" ],
+    [ "Røgdykkerøvelse i containeren", "emil.rasmussen", :moved, [ 2027, 1, 28, 19, 0 ], "Brandstationen", nil ],
+    [ "Røgdykkerøvelse i containeren", "line.bach", :moved, [ 2027, 2, 4, 18, 30 ], "Fredericia Brandstation", "Med Fredericias hold" ],
+    [ "Røgdykkerøvelse i containeren", "kasper.lund", :exempt, nil, nil, nil ]
+  ].each do |title, person, status, held_at, place, note|
+    user = User.find_by(email: seed_email.(person))
+    next unless user
+
+    attendance = DrillAttendance.find_or_initialize_by(drill: Drill.find_by!(title: title), user: user)
+    attendance.assign_attributes(status: status, held_at: held_at && Time.zone.local(*held_at), location: place, note: note)
+    attendance.save!(validate: false) # a past own date is fine in the seeds
   end
 end

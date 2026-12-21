@@ -28,6 +28,13 @@ class Incident < ApplicationRecord
     %w[users]
   end
 
+  # The categories used most on call-outs the last 12 months, most used first: [[category_id, times], …].
+  # They are the quick buttons above Kategori / type on the form.
+  def self.most_used_categories(limit = 10)
+    where(occurred_at: 12.months.ago..).where.not(category_id: nil)
+      .group(:category_id).order(count_all: :desc, category_id: :asc).limit(limit).count.to_a
+  end
+
   # Where a new call-out starts out on the form (Sted). Most call-outs are in the station's own town.
   DEFAULT_PLACE = "Børkop".freeze
 

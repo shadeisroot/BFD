@@ -59,13 +59,27 @@
         <%= f.text_field :incident_description, maxlength: 200, class: input.(:incident_description) %>
       </div>
 
-      <div class="flex flex-col gap-1.5 sm:col-span-2">
-        <%= f.label :category_id, "Kategori / type", class: label %>
-
+      <%# The station's most used categories as small buttons: one tap picks it in the list (category_picker_controller).
+          On phones they stand on one line you swipe sideways. %>
+      <% most_used = Incident.most_used_categories %>
+      <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2" data-controller="category-picker">
+        <div class="flex items-baseline justify-between gap-3">
+          <%= f.label :category_id, "Kategori / type", class: label %>
+          <% if most_used.any? %><span class="text-[13px] text-slate-500">Mest brugte:</span><% end %>
+        </div>
+        <% if most_used.any? %>
+          <div class="-mx-6 flex gap-1 overflow-x-auto px-6 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Mest brugte kategorier">
+            <% most_used.each do |id, times| %>
+              <button type="button" title="Brugt <%= times %> gange de sidste 12 måneder"
+                      data-category-picker-target="button" data-id="<%= id %>" data-action="category-picker#pick"
+                      class="cursor-pointer whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-[12.5px] font-semibold leading-tight text-slate-700 hover:bg-slate-200 aria-pressed:bg-red-600 aria-pressed:text-white"><%= incident_category_label(id) %></button>
+            <% end %>
+          </div>
+        <% end %>
         <%= f.select :category_id,
                     incident_category_options,
                     { include_blank: "Vælg kategori" },
-                    class: input.(:category_id) %>
+                    class: input.(:category_id), data: { category_picker_target: "select", action: "category-picker#show" } %>
       </div>
 
       <div class="flex flex-col gap-1.5 sm:col-span-2">

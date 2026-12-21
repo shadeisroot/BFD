@@ -33,13 +33,9 @@ class ScoreboardController < ApplicationController
     @mine = board.place_of(Current.user)
     @above_me = @ranked.reverse.find { |s| s[:place] < @mine[:place] } if @mine
 
-    # Teams: the sum for everyone on each team, best first.
+    # Teams: their call-outs and hours, best first, by the team people were on at the time (see Scoreboard#teams).
     # Ties keep the teams' usual order (Team.ordered).
-    team_order = Team.ordered.ids
-    @teams = @scores.select { |s| s[:user].team }
-                    .group_by { |s| s[:user].team }
-                    .map { |team, rows| { team: team, size: rows.size, incidents: rows.sum { |s| s[:incidents] }, hours: rows.sum { |s| s[:hours] } } }
-                    .sort_by { |t| [ -t[@first], -t[@second], team_order.index(t[:team].id) ] }
+    @teams = board.teams.each_with_index.sort_by { |t, i| [ -t[@first], -t[@second], i ] }.map(&:first)
 
     # Where the ‹ › arrows go. nil = no arrow (before the first call-out, or after this month).
     set_period_arrows(today)

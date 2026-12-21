@@ -4,6 +4,8 @@ class IncidentParticipation < ApplicationRecord
   # The vehicle the person sat in on this call-out (empty = came on their own, or Ej indsat), and where in it:
   # seat 0 is the driver's seat (drove is then true), 1 the front passenger seat, 2 and up the seats behind.
   belongs_to :vehicle, optional: true
+  # The team the person was on at the time, so the team keeps these hours if they change team later (Hold, Scoretavle).
+  belongs_to :team, optional: true
 
   # What the person did on the call-out. Never change the numbers, only add new ones
   # (the scoreboard and the "one leader" index in the database use them).
@@ -21,6 +23,8 @@ class IncidentParticipation < ApplicationRecord
   NOT_DEPLOYED_HOURS = 2
 
   validates :user_id, uniqueness: { scope: :incident_id }
+
+  before_create -> { self.team_id ||= user.team_id }
 
   # Ej indsat didn't go out, so they sit in no vehicle and drove nothing.
   before_validation -> { self.vehicle = nil; self.seat = nil; self.drove = false }, if: :not_deployed?

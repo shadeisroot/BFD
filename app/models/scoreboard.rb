@@ -40,6 +40,24 @@ class Scoreboard
     end
   end
 
+  # The teams with their members now (size) and the call-outs and hours they had in the period, by the team people
+  # were on at the time of each call-out: [{ team:, size:, incidents:, hours: }] in the teams' usual order.
+  # Teams with nobody on them and nothing in the period are left out.
+  def teams
+    @teams ||= begin
+      totals = IncidentParticipation.joins(:incident).merge(incidents).where.not(team_id: nil)
+                                    .group(:team_id)
+                                    .pluck(:team_id, Arel.sql("COUNT(*)"), IncidentParticipation.hours_sum)
+                                    .to_h { |team_id, n, hours| [ team_id, { incidents: n, hours: hours.to_i } ] }
+      sizes = User.where.not(role: :admin).where.not(team_id: nil).group(:team_id).count
+      Team.ordered.filter_map do |team|
+        next unless sizes.key?(team.id) || totals.key?(team.id)
+
+        { team: team, size: sizes.fetch(team.id, 0), **totals.fetch(team.id, { incidents: 0, hours: 0 }) }
+      end
+    end
+  end
+
   # Only people with at least one call-out are ranked, highest first, then by name.
   # Same score as the one above = same place: 1, 2, 2, 4
   def ranked

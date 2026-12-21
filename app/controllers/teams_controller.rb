@@ -11,12 +11,13 @@ class TeamsController < ApplicationController
     @year_callouts = Incident.where(occurred_at: Time.current.all_year).count # for "89 % af årets 152"
 
     # This year's numbers per team: call-outs where someone from the team was on, and the team's hours together.
+    # By the team people were on at the time of each call-out, so a team keeps its hours when someone changes team.
     # Gives e.g. { 1 => [131, 682] } = team id => [call-outs, hours]
-    @stats = IncidentParticipation.joins(:incident, :user)
+    @stats = IncidentParticipation.joins(:incident)
                                   .where(incidents: { occurred_at: Time.current.all_year })
-                                  .where.not(users: { team_id: nil })
-                                  .group("users.team_id")
-                                  .pluck("users.team_id", Arel.sql("COUNT(DISTINCT incident_participations.incident_id)"), IncidentParticipation.hours_sum)
+                                  .where.not(team_id: nil)
+                                  .group(:team_id)
+                                  .pluck(:team_id, Arel.sql("COUNT(DISTINCT incident_participations.incident_id)"), IncidentParticipation.hours_sum)
                                   .to_h { |team_id, callouts, hours| [ team_id, [ callouts, hours.to_i ] ] }
   end
 

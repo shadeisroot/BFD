@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -68,11 +68,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_220000) do
     t.integer "paid_hours"
     t.boolean "later_leader", default: false, null: false
     t.boolean "later_drove", default: false, null: false
+    t.bigint "team_id"
     t.index ["incident_id", "user_id"], name: "index_incident_participations_on_incident_id_and_user_id", unique: true
     t.index ["incident_id", "vehicle_id", "seat"], name: "index_incident_participations_one_person_per_seat", unique: true, where: "((vehicle_id IS NOT NULL) AND (seat IS NOT NULL))"
     t.index ["incident_id", "vehicle_id"], name: "index_incident_participations_one_driver_per_vehicle", unique: true, where: "(drove AND (vehicle_id IS NOT NULL))"
     t.index ["incident_id"], name: "index_incident_participations_on_incident_id"
     t.index ["incident_id"], name: "index_incident_participations_one_leader", unique: true, where: "(role = 3)"
+    t.index ["team_id"], name: "index_incident_participations_on_team_id"
     t.index ["user_id"], name: "index_incident_participations_on_user_id"
     t.index ["vehicle_id"], name: "index_incident_participations_on_vehicle_id"
     t.check_constraint "paid_hours IS NULL OR paid_hours >= 0", name: "paid_hours_non_negative"
@@ -196,6 +198,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_220000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "drills", "users", column: "leader_id"
   add_foreign_key "incident_participations", "incidents"
+  add_foreign_key "incident_participations", "teams", on_delete: :nullify
   add_foreign_key "incident_participations", "users"
   add_foreign_key "incident_participations", "vehicles"
   add_foreign_key "incident_swaps", "incidents", on_delete: :cascade

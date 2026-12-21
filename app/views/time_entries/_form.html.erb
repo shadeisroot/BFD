@@ -6,7 +6,7 @@
 <% people = User.where.not(role: :admin).includes(:team).order(:name).to_a %>
 <% by_team = people.group_by(&:team) %>
 <% teams = Team.ordered.select { |team| by_team.key?(team) } + (by_team.key?(nil) ? [ nil ] : []) %>
-<% picked = entry.present_participants.to_h { |p| [ p.user_id, p.hours_number ] } %>
+<% picked = entry.present_participants.to_h { |p| [ p.user_id, p.hours ] } %>
 <%# Timer pr. person: what was typed, else the hours most of them got, else 2. %>
 <% default_hours = params[:default_hours].presence || picked.values.tally.max_by(&:last)&.first || 2 %>
 <% initials = ->(user) { user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase } %>
@@ -52,12 +52,12 @@
       <div class="flex flex-col gap-1.5">
         <% if leader %>
           <%= label_tag :default_hours, "Timer pr. person", class: label %>
-          <%= number_field_tag :default_hours, default_hours, min: 0.5, max: 24, step: 0.5, class: input.(:none),
+          <%= number_field_tag :default_hours, default_hours, min: 1, max: 24, step: 1, class: input.(:none),
                 data: { time_entry_target: "defaultHours", action: "input->time-entry#changeDefault" } %>
           <span class="text-slate-500">Alle valgte får dette. Ret én person nedenfor, hvis de var der kortere eller længere.</span>
         <% else %>
           <%= label_tag "hours_#{Current.user.id}", "Timer", class: label %>
-          <%= number_field_tag "time_entry[people][#{Current.user.id}]", picked.fetch(Current.user.id, default_hours), min: 0.5, max: 24, step: 0.5,
+          <%= number_field_tag "time_entry[people][#{Current.user.id}]", picked.fetch(Current.user.id, default_hours), min: 1, max: 24, step: 1,
                 id: "hours_#{Current.user.id}", class: input.(:"participants.hours") %>
         <% end %>
       </div>
@@ -126,7 +126,7 @@
             <span class="text-xs font-semibold <%= team_color(user.team, :text) %>"><%= team_label(user.team) %></span>
           </span>
           <span class="flex items-center gap-2">
-            <%= number_field_tag "time_entry[people][#{user.id}]", (on ? picked[user.id] : default_hours), min: 0.5, max: 24, step: 0.5,
+            <%= number_field_tag "time_entry[people][#{user.id}]", (on ? picked[user.id] : default_hours), min: 1, max: 24, step: 1,
                   disabled: !on, id: "hours_#{user.id}", aria: { label: "Timer for #{user.name}" },
                   data: { time_entry_target: "hours", action: "input->time-entry#editRow" },
                   class: "block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right font-semibold tabular-nums text-slate-900 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10" %>

@@ -21,8 +21,8 @@ class TimeEntriesControllerTest < ActionDispatch::IntegrationTest
                                                    people: { "0" => "", @bob.id => "1.5", @leader.id => "9" } } }
     entry = TimeEntry.last
     assert_redirected_to paycheck_path(aar: 2030, maaned: 3)
-    assert_equal({ @bob.id => 1.5 }, entry.participants.to_h { [ _1.user_id, _1.hours_number ] }, "can't put others on it")
-    assert_equal 3.5, Paycheck.new(@bob, Time.zone.local(2030, 3).all_month).other_hours
+    assert_equal({ @bob.id => 2 }, entry.participants.to_h { [ _1.user_id, _1.hours ] }, "can't put others on it")
+    assert_equal 4, Paycheck.new(@bob, Time.zone.local(2030, 3).all_month).other_hours
 
     get paycheck_url(aar: 2030, maaned: 3)
     assert_select "a[href=?]", edit_time_entry_path(entry), /Tilføjet af dig/
@@ -30,7 +30,7 @@ class TimeEntriesControllerTest < ActionDispatch::IntegrationTest
 
     patch time_entry_url(entry), params: { time_entry: { kind: "Kørsel", occurred_on: "2030-03-05", description: "Kørsel til kursus",
                                                          people: { "0" => "", @bob.id => "3" } } }
-    assert_equal [ "Kørsel", 3 ], [ entry.reload.kind, entry.participants.sole.hours_number ]
+    assert_equal [ "Kørsel", 3 ], [ entry.reload.kind, entry.participants.sole.hours ]
     assert_difference("TimeEntry.count", -1) { delete time_entry_url(entry) }
   end
 
@@ -48,7 +48,7 @@ class TimeEntriesControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@leader)
     patch time_entry_url(entry), params: { time_entry: { kind: "Trim", occurred_on: "2030-03-06", description: "Løbetur",
                                                          people: { "0" => "", @bob.id => "2" } } }
-    assert_equal 2, entry.reload.participants.sole.hours_number
+    assert_equal 2, entry.reload.participants.sole.hours
   end
 
   test "the form shows every team, with nobody picked" do
@@ -81,8 +81,8 @@ class TimeEntriesControllerTest < ActionDispatch::IntegrationTest
     entry = TimeEntry.last
     assert_redirected_to paycheck_path(aar: 2030, maaned: 3)
     assert_equal @leader, entry.created_by
-    assert_equal({ @bob.id => 7.5, users(:one).id => 7 }, entry.participants.to_h { [ _1.user_id, _1.hours_number ] })
-    assert_equal 9.5, Paycheck.new(@bob, Time.zone.local(2030, 3).all_month).other_hours
+    assert_equal({ @bob.id => 8, users(:one).id => 7 }, entry.participants.to_h { [ _1.user_id, _1.hours ] }, "rounded up to whole hours")
+    assert_equal 10, Paycheck.new(@bob, Time.zone.local(2030, 3).all_month).other_hours
   end
 
   test "it can't be saved without a description, without people or with too many hours" do
@@ -95,7 +95,7 @@ class TimeEntriesControllerTest < ActionDispatch::IntegrationTest
 
     post time_entries_url, params: { time_entry: { kind: "Møde", occurred_on: "2030-03-20", description: "Møde", people: { @bob.id => "30" } } }
     assert_response :unprocessable_entity
-    assert_select "#error_explanation", /Timerne skal være mellem 0,5 og 24/
+    assert_select "#error_explanation", /Timerne skal være mellem 1 og 24/
     # What was picked stays picked.
     assert_select "button[data-user-id=?][aria-pressed=true]", @bob.id.to_s
   end
@@ -109,7 +109,7 @@ class TimeEntriesControllerTest < ActionDispatch::IntegrationTest
     patch time_entry_url(@entry), params: { time_entry: { kind: "Møde", occurred_on: "2030-03-04", description: "Holdmøde, langt",
                                                           people: { "0" => "", @bob.id => "3", @other_leader.id => "3" } } }
     assert_redirected_to paycheck_path(aar: 2030, maaned: 3)
-    assert_equal({ @bob.id => 3, @other_leader.id => 3 }, @entry.reload.participants.to_h { [ _1.user_id, _1.hours_number ] })
+    assert_equal({ @bob.id => 3, @other_leader.id => 3 }, @entry.reload.participants.to_h { [ _1.user_id, _1.hours ] })
     assert_equal @leader, @entry.created_by, "still shows who added it"
   end
 

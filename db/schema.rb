@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_153000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -149,7 +149,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_153000) do
   create_table "time_entry_participants", force: :cascade do |t|
     t.bigint "time_entry_id", null: false
     t.bigint "user_id", null: false
-    t.decimal "hours", precision: 4, scale: 1, null: false
+    t.integer "hours", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["time_entry_id", "user_id"], name: "index_time_entry_participants_on_time_entry_id_and_user_id", unique: true

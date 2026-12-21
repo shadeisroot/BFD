@@ -8,7 +8,7 @@
 
   <div>
     <h1 class="text-2xl font-bold text-slate-900">Tilføj timer</h1>
-    <p class="text-sm text-slate-500">Timer der ikke kommer fra en udrykning: møder, kurser, vedligehold og andet. De tæller med i Løndata med det samme.</p>
+    <p class="text-sm text-slate-500"><%= Current.user.can_manage_incidents_and_drills? ? "Timer" : "Dine timer" %> der ikke kommer fra en udrykning: møder, trim, kurser, kørsel, vedligehold og andet. De tæller med i Løndata med det samme.</p>
   </div>
 
   <%= render "form", time_entry: @time_entry %>

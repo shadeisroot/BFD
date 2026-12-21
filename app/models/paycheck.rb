@@ -33,11 +33,12 @@ class Paycheck
                                              .to_a
   end
 
-  # The person's Andre timer in the period (TimeEntryParticipant), newest first, with the entry loaded.
+  # The person's Andre timer in the period (TimeEntryParticipant), newest first, with the entry and everyone on it
+  # loaded (to tell whether the person may change it, TimeEntry#editable_by?).
   def others
     @others ||= TimeEntryParticipant.where(user: user)
                                     .joins(:time_entry).merge(TimeEntry.within(range))
-                                    .includes(time_entry: :created_by)
+                                    .includes(time_entry: [ :created_by, :participants ])
                                     .order("time_entries.occurred_on DESC, time_entries.id DESC")
                                     .to_a
   end

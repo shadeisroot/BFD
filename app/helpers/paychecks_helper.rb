@@ -40,9 +40,10 @@ module PaychecksHelper
   # The colored label for an Andre timer type. A type not in the list is grey.
   KIND_BADGES = {
     "Møde" => "bg-indigo-50 text-indigo-700 ring-indigo-600/15",
+    "Trim" => "bg-rose-50 text-rose-700 ring-rose-600/15",
     "Kursus" => "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
-    "Vedligehold" => "bg-amber-50 text-amber-700 ring-amber-600/20",
-    "Brandvagt" => "bg-rose-50 text-rose-700 ring-rose-600/15"
+    "Kørsel" => "bg-cyan-50 text-cyan-700 ring-cyan-600/15",
+    "Vedligehold" => "bg-amber-50 text-amber-700 ring-amber-600/20"
   }.freeze
 
   def kind_badge(kind)

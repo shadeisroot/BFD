@@ -1,4 +1,4 @@
-# The Forside: the image slider, drills you must pick a new date for, a greeting with your own numbers, the newest call-outs, mærkedage, the next drills
+# The Forside: the image slider, drills you must pick a new date for, a greeting with your own numbers, the newest call-outs, the next drills, mærkedage
 # and your team.
 class HomeController < ApplicationController
   LATEST_CALLOUTS = 8
@@ -21,7 +21,7 @@ class HomeController < ApplicationController
     @my_score = @board.place_of(me)
 
     # The 8 newest call-outs, and what you did on each (nil = you weren't there). 8 makes the card about as tall as the
-    # column beside it (Mærkedage, Næste øvelser, Mit hold).
+    # column beside it (Næste øvelser, Mærkedage, Mit hold).
     @latest = Incident.order(occurred_at: :desc, id: :desc).limit(LATEST_CALLOUTS).includes(:incident_participations)
     @my_parts = IncidentParticipation.where(user: me, incident: @latest).index_by(&:incident_id)
 

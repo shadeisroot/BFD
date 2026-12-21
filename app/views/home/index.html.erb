@@ -146,31 +146,6 @@
     <div class="flex flex-col gap-5">
       <section class="<%= card %>">
         <div class="flex items-baseline justify-between gap-3">
-          <h2 class="text-base font-bold text-slate-900">Mærkedage</h2>
-          <span class="text-[13px] text-slate-500">De næste uger</span>
-        </div>
-        <% [ [ :cake, "Fødselsdage", @marked_days.birthdays.first(4) ], [ :medal, "Jubilæer", @marked_days.jubilees.first(3) ] ].each_with_index do |(icon, heading, days), i| %>
-          <div class="flex flex-col gap-1 <%= "border-t border-slate-100 pt-3" if i.positive? %>">
-            <p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"><%= home_icon(icon, "h-4 w-4") %> <%= heading %></p>
-            <% days.each do |day| %>
-              <div class="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5 py-1.5">
-                <%= avatar_tag(day.user, "h-8 w-8 flex-none text-[11px] font-bold") %>
-                <span class="min-w-0">
-                  <span class="block truncate font-semibold text-slate-900"><%= day.user.name %></span>
-                  <span class="text-[12.5px] text-slate-500">
-                    <% if day.birthday? %>Fylder <%= day.years %><% if day.round? %> · <b class="font-bold text-slate-700">rund dag</b><% end %><% else %><%= day.years %> år i korpset<% end %>
-                  </span>
-                </span>
-                <span class="whitespace-nowrap text-[12.5px] font-semibold text-slate-600"><%= marked_day_when(day) %></span>
-              </div>
-            <% end %>
-            <% if days.empty? %><p class="py-1 text-slate-400">Ingen de næste uger.</p><% end %>
-          </div>
-        <% end %>
-      </section>
-
-      <section class="<%= card %>">
-        <div class="flex items-baseline justify-between gap-3">
           <h2 class="text-base font-bold text-slate-900">Næste øvelser</h2>
           <%= link_to "Alle øvelser ›", drills_path, class: more_link %>
         </div>
@@ -191,6 +166,31 @@
                 </span>
               <% end %>
             <% end %>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="<%= card %>">
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 class="text-base font-bold text-slate-900">Mærkedage</h2>
+          <span class="text-[13px] text-slate-500">De næste uger</span>
+        </div>
+        <% [ [ :cake, "Fødselsdage", @marked_days.birthdays.first(4) ], [ :medal, "Jubilæer", @marked_days.jubilees.first(3) ] ].each_with_index do |(icon, heading, days), i| %>
+          <div class="flex flex-col gap-1 <%= "border-t border-slate-100 pt-3" if i.positive? %>">
+            <p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"><%= home_icon(icon, "h-4 w-4") %> <%= heading %></p>
+            <% days.each do |day| %>
+              <div class="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5 py-1.5">
+                <%= avatar_tag(day.user, "h-8 w-8 flex-none text-[11px] font-bold") %>
+                <span class="min-w-0">
+                  <span class="block truncate font-semibold text-slate-900"><%= day.user.name %></span>
+                  <span class="text-[12.5px] text-slate-500">
+                    <% if day.birthday? %>Fylder <%= day.years %><% if day.round? %> · <b class="font-bold text-slate-700">rund dag</b><% end %><% else %><%= day.years %> år i korpset<% end %>
+                  </span>
+                </span>
+                <span class="whitespace-nowrap text-[12.5px] font-semibold text-slate-600"><%= marked_day_when(day) %></span>
+              </div>
+            <% end %>
+            <% if days.empty? %><p class="py-1 text-slate-400">Ingen de næste uger.</p><% end %>
           </div>
         <% end %>
       </section>

@@ -15,6 +15,8 @@ class Team < ApplicationRecord
   COLORS = %w[red sky emerald amber violet pink teal orange].freeze
 
   has_many :users, dependent: nil # a team with members can't be deleted (see can_be_deleted)
+  # Call-outs remember the team people were on then. A deleted team's call-outs keep no team (the database clears it).
+  has_many :incident_participations, dependent: nil
 
   normalizes :name, with: ->(name) { name.squish }
 

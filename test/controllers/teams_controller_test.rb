@@ -43,6 +43,30 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a team keeps its call-outs and hours when someone changes team, on Hold and Scoretavle" do
+    hold2 = Team.create!(name: "Hold 2", color: "sky")
+    travel_to Time.zone.local(2030, 6, 1) do
+      sign_in_as(@admin)
+      callout = Incident.create!(occurred_at: Time.zone.local(2030, 3, 1), compensation: 3)
+      callout.assign_crew({ @bob.id.to_s => "deployed" }, @carl.id)
+      callout.save!
+      @bob.update!(team: hold2)
+
+      get teams_url
+      assert_select "##{ActionView::RecordIdentifier.dom_id(@hold1)} div.rounded-xl", /Timer\s*6\s*i 2030/, "Bob's 3 hours stay on Hold 1"
+      assert_select "##{ActionView::RecordIdentifier.dom_id(hold2)} div.rounded-xl", /Timer\s*0\s*i 2030/
+
+      teams = Scoreboard.new(Time.zone.local(2030).all_year).teams.to_h { |t| [ t[:team].name, t.values_at(:size, :incidents, :hours) ] }
+      assert_equal({ "Hold 1" => [ 1, 2, 6 ], "Hold 2" => [ 1, 0, 0 ] }, teams, "sizes are who is on the team now")
+
+      # Bob's next call-out counts for his new team.
+      later = Incident.create!(occurred_at: Time.zone.local(2030, 4, 1), compensation: 4)
+      later.assign_crew({ @bob.id.to_s => "deployed" }, @carl.id)
+      later.save!
+      assert_equal [ 1, 4 ], Scoreboard.new(Time.zone.local(2030).all_year).teams.find { |t| t[:team] == hold2 }.values_at(:incidents, :hours)
+    end
+  end
+
   test "create a team with a color and members" do
     dina = User.create!(name: "Dina Lund", email: "dina@example.com", password: "secret123", role: :team_leader)
     assert_difference("Team.count", 1) do

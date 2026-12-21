@@ -96,7 +96,8 @@
         <dt class="text-slate-500">Aflønning</dt>
 
         <dd class="font-semibold tabular-nums text-slate-900">
-          <%= @incident.compensation %> <%= @incident.compensation == 1 ? "time" : "timer" %>
+          <%= hours_label(@incident.compensation) %>
+          <% if @incident.swaps.any? %><span class="font-medium text-slate-500">· for dem der var med hele vejen</span><% end %>
         </dd>
       </div>
 
@@ -109,100 +110,57 @@
       </div>
     </dl>
 
-    <%# The vehicles that went out, each with who sat where, from the front: Chauffør, Holdleder, then 1, 2, 3 … %>
-    <% vehicles = @incident.vehicles_with_crew %>
+    <% vehicles = @incident.vehicles %>
+    <% timeline = @incident.timeline %>
+    <% swapped = @incident.swaps.any? %>
+    <% crew = @incident.crew_in_order %>
 
+    <% if swapped %>
+      <%= render "relief", swaps: @incident.swaps, clocks: timeline.moments.filter_map(&:clock) %>
+    <% end %>
+
+    <%# The vehicles that went out, each with who sat where, from the front: Chauffør, Holdleder, then 1, 2, 3 …
+        With swaps there is one set of trucks for each time, and the buttons pick which. %>
     <% if vehicles.any? %>
       <section
         class="
           rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex
           flex-col gap-4
         "
+        data-controller="seat-moments"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-3">
           <h2 class="text-base font-bold text-slate-900">Køretøjer</h2>
           <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(vehicles.size, "køretøj", "køretøjer") %></span>
         </div>
 
-        <%# Each vehicle drawn like the truck seen from above, the same as step 3 on the form:
-            Forrest at the top, Chauffør and the passenger seat side by side, then the seats behind two by two.
-            Empty seats say Tom plads. Side by side when there is room. %>
-        <div class="@container">
-          <div class="grid items-start gap-3 @min-[36rem]:grid-cols-2">
-            <% vehicles.each do |vehicle, seats| %>
-              <% by_seat = seats.map(&:last).index_by(&:seat) %>
-              <% leader_in_front = by_seat[1]&.leader? %>
-              <%# Anyone without a seat number (older call-outs) is shown after the seats. %>
-              <% extra = seats.map(&:last).select { |p| p.seat.nil? || p.seat >= vehicle.seats } %>
-
-              <div
-                id="<%= dom_id(vehicle, :incident) %>"
-                class="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-300"
-              >
-                <div class="flex items-start justify-between gap-2">
-                  <div class="flex min-w-0 items-center gap-2.5">
-                    <span class="grid h-10 w-10 flex-none place-items-center rounded-xl bg-slate-100 text-slate-700">
-                      <%= render "vehicles/icon" %>
-                    </span>
-
-                    <div class="min-w-0">
-                      <b class="block font-extrabold text-slate-900"><%= vehicle.name %></b>
-                      <small class="text-xs text-slate-500"><%= [ vehicle.callsign, vehicle.plate ].compact_blank.join(" · ").presence || vehicle.vehicle_type %></small>
-                    </div>
-                  </div>
-
-                  <span class="whitespace-nowrap text-xs tabular-nums text-slate-500"><%= seats.size %>/<%= count_label(vehicle.seats, "plads", "pladser") %></span>
-                </div>
-
-                <div class="-mb-1 text-center text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Forrest</div>
-
-                <div class="grid grid-cols-2 gap-2">
-                  <% vehicle.seats.times do |seat| %>
-                    <% person = by_seat[seat] %>
-                    <% label = IncidentParticipation.seat_label(seat, leader: person&.leader?, leader_in_front: leader_in_front) %>
-                    <% kind = seat.zero? ? :driver : label == "Holdleder" ? :leader : nil %>
-                    <% name = label.match?(/\A\d+\z/) ? "Plads #{label}" : label %>
-
-                    <%# A line between the front row and the seats behind. %>
-                    <% if seat == 2 %>
-                      <div class="col-span-2 border-t border-dashed border-slate-200" aria-hidden="true"></div>
-                    <% end %>
-
-                    <% if person %>
-                      <% tone = { driver: "bg-sky-50 ring-sky-600/25", leader: "bg-red-50 ring-red-600/20" }.fetch(kind, "bg-slate-50 ring-slate-200") %>
-                      <% label_tone = { driver: "text-sky-700", leader: "text-red-700" }.fetch(kind, "text-slate-500") %>
-
-                      <div class="flex min-h-16 min-w-0 flex-col justify-center gap-1 rounded-xl px-2.5 py-2 ring-1 ring-inset <%= tone %>">
-                        <span class="inline-flex min-w-0 items-center gap-1 text-[11px] font-extrabold leading-tight <%= label_tone %>"><%= render "incidents/wheel" if kind == :driver %><%= name %></span>
-                        <%= link_to person.user, class: "flex min-w-0 items-center gap-2 group" do %>
-                          <%= avatar_tag(person.user, "h-7 w-7 flex-none text-[10px] font-bold") %>
-                          <b class="truncate text-[13px] font-semibold text-slate-900 group-hover:underline"><%= person.user.name %></b>
-                        <% end %>
-                      </div>
-                    <% else %>
-                      <div class="flex min-h-16 flex-col justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-slate-300 bg-slate-50 px-2.5 py-2">
-                        <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-400"><%= render "incidents/wheel" if kind == :driver %><%= name %></span>
-                        <span class="text-[12.5px] text-slate-400">Tom plads</span>
-                      </div>
-                    <% end %>
-                  <% end %>
-                </div>
-
-                <% if extra.any? %>
-                  <p class="text-[12.5px] text-slate-500">Uden plads: <%= extra.map { |p| p.user.name }.to_sentence(two_words_connector: " og ", last_word_connector: " og ") %></p>
-                <% end %>
-              </div>
+        <% if swapped %>
+          <div class="flex flex-wrap gap-1 self-start rounded-2xl bg-slate-100 p-1" role="group" aria-label="Hvem sad hvor">
+            <% timeline.moments.each_with_index do |moment, i| %>
+              <button type="button" data-seat-moments-target="button" data-action="seat-moments#show" aria-pressed="<%= i.zero? %>"
+                      class="rounded-xl px-3 py-1.5 text-[13px] font-semibold tabular-nums text-slate-600 hover:text-slate-900 cursor-pointer aria-pressed:bg-white aria-pressed:text-slate-900 aria-pressed:shadow-sm"><%= "Fra #{moment.clock || "start"}" %></button>
             <% end %>
           </div>
-        </div>
+        <% end %>
+
+        <% participations = crew.index_by(&:user_id) %>
+        <% timeline.moments.each_with_index do |moment, i| %>
+          <div class="@container" data-seat-moments-target="panel" <%= "hidden" if i.positive? %>>
+            <div class="grid items-start gap-3 @min-[36rem]:grid-cols-2">
+              <% vehicles.each do |vehicle| %>
+                <%= render "truck", id: [ dom_id(vehicle, :incident), moment.clock ].compact.join("_"), vehicle: vehicle, leader_id: moment.leader_id,
+                      by_seat: moment.seats_in(vehicle).transform_values { |id| participations[id]&.user }.compact,
+                      unseated: i.zero? ? crew.select { |p| p.vehicle == vehicle && !p.seat&.between?(0, vehicle.seats - 1) }.map(&:user) : [] %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
       </section>
     <% end %>
 
     </div>
 
     <%# The crew: Holdleder first, then Indsat (drivers first) and Ej indsat, each with their hours. %>
-    <% crew = @incident.crew_in_order %>
-
     <% role_badge = { "leader" => "bg-red-600 text-white", "deployed" => "bg-slate-900 text-white",
                       "not_deployed" => "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/15" } %>
 
@@ -246,13 +204,16 @@
                   </b>
 
                   <small class="text-xs font-bold <%= team_color(team, :text) %>"><%= team_label(team) %></small>
+                  <% if swapped %>
+                    <small class="block text-xs tabular-nums text-slate-500"><%= stints_label(timeline.stints_of(user.id)) %></small>
+                  <% end %>
                 </span>
               <% end %>
 
               <span class="flex flex-wrap justify-end gap-1">
-                <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= role_badge[participation.role] %>"><%= participation.role_name %></span>
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= role_badge[participation.shown_role] %>"><%= participation.role_name %></span>
                 <%# Who drove gets the Chauffør label (also the team leader), and everyone in a vehicle gets its name. %>
-                <% if participation.drove? %>
+                <% if participation.ever_drove? %>
                   <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= driver_badge %>">Chauffør</span>
                 <% end %>
 
@@ -274,13 +235,13 @@
                   text-slate-900
                 "
               >
-                <%= participation.hours %> <%= participation.hours == 1 ? "time" : "timer" %>
+                <%= hours_label(participation.hours) %>
               </span>
             </li>
           <% end %>
         </ul>
 
-        <% count = ->(role) { crew.count { |p| p.role == role } } %>
+        <% count = ->(role) { crew.count { |p| p.shown_role == role } } %>
         <div
           class="
             flex flex-wrap justify-between gap-x-4 gap-y-1.5 border-t-2
@@ -288,12 +249,11 @@
           "
         >
           <span class="tabular-nums text-slate-500">
-            <%= count.("leader") == 1 ? "1 holdleder" : "Ingen holdleder" %> ·
-            <%= count.("deployed") %> indsat · <%= crew.count(&:drove?) %>
-            chauffør · <%= count.("not_deployed") %> ej indsat
+            <%= count.("leader").zero? ? "Ingen holdleder" : count_label(count.("leader"), "holdleder", "holdledere") %> ·
+            <%= count.("deployed") %> indsat · <%= count_label(crew.count(&:ever_drove?), "chauffør", "chauffører") %> · <%= count.("not_deployed") %> ej indsat
           </span>
 
-          <b class="tabular-nums text-slate-900"><%= @incident.total_hours %> <%= @incident.total_hours == 1 ? "time" : "timer" %> i alt</b>
+          <b class="tabular-nums text-slate-900"><%= hours_label(@incident.total_hours) %> i alt</b>
         </div>
       <% else %>
         <p class="text-slate-400">Ingen tilknyttet</p>

@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { escapeHtml, hiddenField } from "lib/html"
+import { pickedCrew } from "lib/picked_crew"
+import { avatar, seatLabels, truckSeats } from "lib/truck"
 
 // Step 3 on the call-out form: where everyone sat (app/views/incidents/_vehicles.html.erb).
 // - Only the vehicles that went out are shown. The others are behind the "+ Vandtender" buttons, and "Fjern" takes
@@ -97,14 +100,6 @@ export default class extends Controller {
     for (const [ id, s ] of this.seats) if (s.vehicle === vehicle && s.seat === seat) return id
   }
 
-  // Who is on the call-out, from steps 1 and 2: the visible rows, and each one's role.
-  crew() {
-    return [ ...this.form.querySelectorAll("[data-crew-target='row']:not([hidden])") ].map(row => {
-      const fixed = row.querySelector("[data-crew-target='fixedRole']")
-      return { id: Number(row.dataset.userId), role: fixed && !fixed.hidden ? "leader" : row.querySelector("select").value }
-    })
-  }
-
   person(id) {
     return this.peopleValue[String(id)] || { name: "?", initials: "?", avatar: "" }
   }
@@ -113,20 +108,12 @@ export default class extends Controller {
     return ids.sort((a, b) => this.person(a).name.localeCompare(this.person(b).name, "da"))
   }
 
-  // The name of each seat in a vehicle, the same as IncidentParticipation.seat_label.
   labels(vehicle) {
-    const front = this.occupant(vehicle.id, 1)
-    const leaderInFront = front !== undefined && front === this.leader
-    return Array.from({ length: vehicle.seats }, (_, seat) => {
-      const id = this.occupant(vehicle.id, seat)
-      if (seat === 0) return { text: id !== undefined && id === this.leader ? "Chauffør / Holdleder" : "Chauffør", kind: "driver" }
-      if (seat === 1 && leaderInFront) return { text: "Holdleder", kind: "leader" }
-      return { text: String(leaderInFront ? seat - 1 : seat), kind: "" }
-    })
+    return seatLabels(vehicle, seat => this.occupant(vehicle.id, seat), this.leader)
   }
 
   render() {
-    const crew = this.crew()
+    const crew = pickedCrew(this.form)
     this.leader = crew.find(p => p.role === "leader")?.id
     const goingOut = crew.filter(p => p.role !== "not_deployed").map(p => p.id)
     const notOut = this.byName(crew.filter(p => p.role === "not_deployed").map(p => p.id))
@@ -163,7 +150,7 @@ export default class extends Controller {
           const labels = this.labels(vehicle)
           const names = this.inside(vehicle).map(id => {
             const label = labels[this.seats.get(id).seat]
-            return `${escapeHtml(this.person(id).name.split(" ")[0])} (${label.kind ? label.text.toLowerCase() : `plads ${label.text}`})`
+            return `${escapeHtml(this.person(id).name.split(" ")[0])} (${label.text.toLowerCase()})`
           })
           return `<b class="font-semibold text-slate-800">${escapeHtml(vehicle.name)}</b>: ${names.join(", ")}`
         }).join(" · ")
@@ -181,34 +168,21 @@ export default class extends Controller {
   }
 
   card(vehicle) {
-    const labels = this.labels(vehicle)
     const used = this.inside(vehicle).length
-    const avatar = id => `<span class="grid h-7 w-7 flex-none place-items-center rounded-full text-[10px] font-bold ${this.person(id).avatar}">${escapeHtml(this.person(id).initials)}</span>`
-    const seats = labels.map((label, seat) => {
-      const id = this.occupant(vehicle.id, seat)
-      const where = `${vehicle.id}:${seat}`
-      const name = label.kind === "driver" ? `${WHEEL}${label.text}` : (label.kind ? label.text : `Plads ${label.text}`)
-      const divider = seat === 2 ? '<div class="col-span-2 border-t border-dashed border-slate-200" aria-hidden="true"></div>' : ""
-      const drop = vehicle.workshop ? "" : `data-drop="${where}"`
-      if (id === undefined) {
-        return `${divider}
-          <button type="button" ${drop} data-seat="${where}" data-action="vehicle-seats#tap" ${vehicle.workshop ? "disabled" : ""}
-                  class="drop flex min-h-16 flex-col justify-center gap-1 rounded-xl border-[1.5px] border-dashed px-2.5 py-2 text-left cursor-pointer ${this.picked ? "border-red-400 bg-white" : "border-slate-300 bg-slate-50"}">
-            <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-400">${name}</span>
-            <span class="text-[12.5px] text-slate-400">${this.picked ? `Sæt ${escapeHtml(this.person(this.picked).name.split(" ")[0])} her` : "Tom plads"}</span>
-          </button>`
-      }
-      const tone = label.kind === "driver" ? "bg-sky-50 ring-sky-600/25" : label.kind === "leader" ? "bg-red-50 ring-red-600/20" : "bg-slate-50 ring-slate-200"
-      const labelTone = label.kind === "driver" ? "text-sky-700" : label.kind === "leader" ? "text-red-700" : "text-slate-500"
-      return `${divider}
-        <div ${drop} data-seat="${where}" data-person-id="${id}" data-action="click->vehicle-seats#tap" role="button" tabindex="0"
-             class="drop relative flex min-h-16 min-w-0 cursor-grab flex-col justify-center gap-1 rounded-xl px-2.5 py-2 ring-1 ring-inset ${tone} ${this.picked === id ? "outline-2 outline-red-500" : ""}">
-          <span class="inline-flex min-w-0 items-center gap-1 pr-5 text-[11px] font-extrabold leading-tight ${labelTone}">${name}</span>
-          <span class="flex min-w-0 items-center gap-2">${avatar(id)}<b class="truncate text-[13px] font-semibold text-slate-900">${escapeHtml(this.person(id).name)}</b></span>
-          <button type="button" data-person-id="${id}" data-action="vehicle-seats#takeOut:stop" aria-label="Tag ${escapeHtml(this.person(id).name)} ud af ${escapeHtml(vehicle.name)}"
-                  class="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full text-slate-400 hover:bg-white hover:text-red-600 cursor-pointer">×</button>
-        </div>`
-    }).join("")
+    const seats = truckSeats(vehicle, {
+      occupant: seat => this.occupant(vehicle.id, seat),
+      leader: this.leader,
+      person: id => this.person(id),
+      attributes: (place, id) => id === undefined
+        ? `${vehicle.workshop ? "disabled" : `data-drop="${place}"`} data-action="vehicle-seats#tap"`
+        : `${vehicle.workshop ? "" : `data-drop="${place}"`} data-action="click->vehicle-seats#tap"`,
+      selected: (place, id) => id !== undefined && id === this.picked,
+      emptyText: this.picked ? `Sæt ${escapeHtml(this.person(this.picked).name.split(" ")[0])} her` : "Tom plads",
+      highlightEmpty: Boolean(this.picked),
+      corner: id => `
+        <button type="button" data-person-id="${id}" data-action="vehicle-seats#takeOut:stop" aria-label="Tag ${escapeHtml(this.person(id).name)} ud af ${escapeHtml(vehicle.name)}"
+                class="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full text-slate-400 hover:bg-white hover:text-red-600 cursor-pointer">×</button>`
+    })
 
     return `
       <div class="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ${used ? "ring-slate-300" : "ring-slate-200"}">
@@ -223,8 +197,7 @@ export default class extends Controller {
                     class="rounded-full px-2 py-0.5 text-xs font-bold text-slate-400 hover:bg-slate-50 hover:text-red-600 cursor-pointer">Fjern</button>
           </div>
         </div>
-        <div class="-mb-1 text-center text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Forrest</div>
-        <div class="grid grid-cols-2 gap-2">${seats}</div>
+        ${seats}
       </div>`
   }
 
@@ -232,7 +205,7 @@ export default class extends Controller {
     const chip = id => `
       <span data-person-id="${id}" data-action="click->vehicle-seats#tap:stop" role="button" tabindex="0"
             class="inline-flex cursor-grab items-center gap-1.5 rounded-full py-1 pl-1 pr-3 font-semibold text-slate-800 ring-1 ring-inset ${this.picked === id ? "bg-red-50 ring-2 ring-red-500" : "bg-white ring-slate-200"}">
-        <span class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold ${this.person(id).avatar}">${escapeHtml(this.person(id).initials)}</span>${escapeHtml(this.person(id).name)}${id === this.leader ? ' <span class="text-[11px] font-extrabold text-red-700">Holdleder</span>' : ""}
+        ${avatar(this.person(id), "h-6 w-6 text-[9px]")}${escapeHtml(this.person(id).name)}${id === this.leader ? ' <span class="text-[11px] font-extrabold text-red-700">Holdleder</span>' : ""}
       </span>`
     return `
       <div data-drop="" data-action="click->vehicle-seats#tap" class="drop flex flex-col gap-2 rounded-2xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
@@ -247,9 +220,12 @@ export default class extends Controller {
   // The hidden fields that are sent with the form.
   writeFields() {
     this.fieldsTarget.replaceChildren(...[ ...this.seats ].flatMap(([ id, s ]) => [
-      hidden(`incident[vehicles][${id}]`, s.vehicle),
-      hidden(`incident[seats][${id}]`, s.seat)
+      hiddenField(`incident[vehicles][${id}]`, s.vehicle),
+      hiddenField(`incident[seats][${id}]`, s.seat)
     ]))
+    // Step 4 (swaps_controller.js) starts from these seats.
+    this.fieldsTarget.dataset.ready = "true"
+    this.dispatch("changed")
   }
 
   // Drag and drop with pointer events (mouse, finger and pen alike).
@@ -322,17 +298,4 @@ export default class extends Controller {
   }
 }
 
-function hidden(name, value) {
-  const input = document.createElement("input")
-  input.type = "hidden"
-  input.name = name
-  input.value = value
-  return input
-}
-
-function escapeHtml(text) {
-  return String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
-}
-
 const TRUCK = '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.38a1.13 1.13 0 0 1-1.13-1.13V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.13c.62 0 1.13-.5 1.1-1.12a17.9 17.9 0 0 0-3.21-9.68 2.06 2.06 0 0 0-1.6-.95H14.25M16.5 18.75h-2.25m0-11.18v-.96c0-.57-.42-1.05-.98-1.11a48.6 48.6 0 0 0-10.04 0 1.12 1.12 0 0 0-.98 1.11v7.64m12-6.68v6.68m0 0H2.25"/></svg>'
-const WHEEL = '<svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path stroke-linecap="round" d="M12 14.2V21M9.9 11.4 3.4 9.8M14.1 11.4l6.5-1.6"/></svg>'

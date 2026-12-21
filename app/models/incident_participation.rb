@@ -27,8 +27,9 @@ class IncidentParticipation < ApplicationRecord
 
   # The same rule as hours below, as SQL, for adding up hours in the database (scoreboard, Hold).
   # Written out in full: role 2 is not_deployed (Ej indsat), and it gets NOT_DEPLOYED_HOURS = 2.
+  # paid_hours comes first: it's only set for those who were part of a swap (see Incident::Relief).
   # A test checks that these numbers still match the role and the constant.
-  HOURS_SUM_SQL = "SUM(CASE WHEN incident_participations.role = 2 THEN 2 ELSE incidents.compensation END)".freeze
+  HOURS_SUM_SQL = "SUM(COALESCE(incident_participations.paid_hours, CASE WHEN incident_participations.role = 2 THEN 2 ELSE incidents.compensation END))".freeze
 
   # The hours added up, for pluck or select. Needs incidents joined, e.g.
   # IncidentParticipation.joins(:incident).group(:user_id).pluck(:user_id, IncidentParticipation.hours_sum)
@@ -48,17 +49,41 @@ class IncidentParticipation < ApplicationRecord
     (leader_in_front ? seat - 1 : seat).to_s
   end
 
+  # The role on the pages: who took over as holdleder after a swap was holdleder too,
+  # and Ej indsat who came back as a replacement was Indsat.
+  # (role itself is what they did from the start, because the database allows one holdleder at a time.)
+  def shown_role
+    return "leader" if leader? || later_leader?
+
+    not_deployed? && paid_hours.to_i > NOT_DEPLOYED_HOURS ? "deployed" : role
+  end
+
+  # Drove a vehicle, from the start or after a swap.
+  def ever_drove?
+    drove? || later_drove?
+  end
+
   def role_name
-    ROLE_NAMES[role]
+    ROLE_NAMES[shown_role]
   end
 
   # What the person did, in one word: Holdleder, Chauffør (drove a vehicle), Indsat or Ej indsat.
   def role_label
-    !leader? && drove? ? "Chauffør" : role_name
+    shown_role != "leader" && ever_drove? ? "Chauffør" : role_name
+  end
+
+  # Where they sat from the start, as "vehicle_id:seat" (see CrewTimeline), or nil.
+  def place
+    "#{vehicle_id}:#{seat}" if vehicle_id && seat
+  end
+
+  # Anyone who went home early or came as a replacement gets the hours typed in for them (see Incident::Relief).
+  def hours
+    paid_hours || usual_hours
   end
 
   # Holdleder and Indsat (also the driver) get the call-out's compensation. Ej indsat always gets 2 hours.
-  def hours
+  def usual_hours
     not_deployed? ? NOT_DEPLOYED_HOURS : incident.compensation.to_i
   end
 end

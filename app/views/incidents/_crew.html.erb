@@ -6,7 +6,7 @@
 <% crew = people.group_by(&:team) %>
 <%# The teams in their usual order (Team.ordered), then "Uden hold" last. %>
 <% teams = Team.ordered.select { |team| crew.key?(team) } + (crew.key?(nil) ? [ nil ] : []) %>
-<% roles = incident.crew.to_h { |p| [ p.user_id, p.role ] } %>
+<% roles = incident.start_crew.to_h { |p| [ p.user_id, p.role ] } %>
 <% leader_id = incident.leader&.user_id %>
 <% initials = ->(user) { user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase } %>
 <% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4" %>

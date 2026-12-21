@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { hoursText } from "lib/html"
 
 // The crew picker on the call-out form (app/views/incidents/_crew.html.erb).
 // Step 1: tapping a person picks them (they turn red) or takes them off again.
@@ -70,7 +71,7 @@ export default class extends Controller {
 
       const role = isLeader ? "leader" : select.value
       const hours = role === "not_deployed" ? this.notDeployedHoursValue : compensation
-      row.querySelector("[data-crew-target='hours']").textContent = this.hoursText(hours)
+      row.querySelector("[data-crew-target='hours']").textContent = hoursText(hours)
       counts[role] += 1
       total += hours
       picked += 1
@@ -88,7 +89,7 @@ export default class extends Controller {
       `${counts.deployed} indsat`,
       `${counts.not_deployed} ej indsat`
     ].join(" · ")
-    this.totalTarget.textContent = `${this.hoursText(total)} i alt`
+    this.totalTarget.textContent = `${hoursText(total)} i alt`
   }
 
   // Private
@@ -104,9 +105,5 @@ export default class extends Controller {
 
   hideRow(row) {
     row.hidden = true
-  }
-
-  hoursText(n) {
-    return `${n} ${n === 1 ? "time" : "timer"}`
   }
 }

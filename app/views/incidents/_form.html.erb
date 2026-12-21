@@ -91,6 +91,8 @@
 
   <%= render "vehicles", incident: incident %>
 
+  <%= render "swaps", incident: incident %>
+
   <div class="flex flex-wrap items-center gap-2">
     <%= f.submit incident.new_record? ? "Opret udrykning" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
     <%= link_to "Annuller", incident.new_record? ? incidents_path : incident, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>

@@ -76,6 +76,9 @@
               <span class="flex flex-wrap items-center gap-1.5 text-[13px]">
                 <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 py-0.5 pl-1.5 pr-2 font-medium tabular-nums text-slate-600"><%= clock %>kl. <%= incident.occurred_at.strftime("%H:%M") %></span>
                 <span class="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-red-50 py-0.5 pl-1.5 pr-2 font-medium text-red-700"><%= pin %><span class="truncate"><%= incident.address.presence || "Intet sted" %></span></span>
+                <% swap_notes(participation).each do |note| %>
+                  <span class="rounded-full bg-amber-50 px-2 py-0.5 font-medium tabular-nums text-amber-800"><%= note %></span>
+                <% end %>
               </span>
             </div>
 

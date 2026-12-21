@@ -20,6 +20,18 @@ module PaychecksHelper
     tag.span(role, class: [ "inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ring-1 ring-inset", ROLE_BADGES.fetch(role) ])
   end
 
+  # Why the hours differ from the call-out's: what each swap meant for this person, e.g. [ "Afløst kl. 02:00 af Rasmus Olsen" ].
+  # Empty for someone who wasn't part of a swap.
+  def swap_notes(participation)
+    participation.incident.swaps.filter_map do |swap|
+      if swap.in_user_id == participation.user_id
+        "Afløste #{swap.out_user.name} kl. #{swap.clock}"
+      elsif swap.out_user_id == participation.user_id
+        swap.in_user ? "Afløst kl. #{swap.clock} af #{swap.in_user.name}" : "Tog hjem kl. #{swap.clock}"
+      end
+    end
+  end
+
   # "3 timer", "1 time", "1,5 timer".
   def hours_label(hours)
     "#{hours_number(hours)} #{hours == 1 ? "time" : "timer"}"

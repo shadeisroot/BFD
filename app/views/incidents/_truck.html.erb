@@ -1,0 +1,60 @@
+<%# One vehicle on a call-out, drawn like the truck seen from above, the same as step 3 on the form:
+    Forrest at the top, Chauffør and the passenger seat side by side, then the seats behind two by two.
+    Empty seats say Tom plads.
+    Locals: id, vehicle, by_seat ({ seat => user }), leader_id (who was holdleder), unseated (users in it without a seat number, on older call-outs). %>
+<% leader_in_front = by_seat[1].present? && by_seat[1].id == leader_id %>
+
+<div id="<%= id %>" class="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-300">
+  <div class="flex items-start justify-between gap-2">
+    <div class="flex min-w-0 items-center gap-2.5">
+      <span class="grid h-10 w-10 flex-none place-items-center rounded-xl bg-slate-100 text-slate-700">
+        <%= render "vehicles/icon" %>
+      </span>
+
+      <div class="min-w-0">
+        <b class="block font-unseatedbold text-slate-900"><%= vehicle.name %></b>
+        <small class="text-xs text-slate-500"><%= [ vehicle.callsign, vehicle.plate ].compact_blank.join(" · ").presence || vehicle.vehicle_type %></small>
+      </div>
+    </div>
+
+    <span class="whitespace-nowrap text-xs tabular-nums text-slate-500"><%= by_seat.count { |seat, _| seat < vehicle.seats } + unseated.size %>/<%= count_label(vehicle.seats, "plads", "pladser") %></span>
+  </div>
+
+  <div class="-mb-1 text-center text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Forrest</div>
+
+  <div class="grid grid-cols-2 gap-2">
+    <% vehicle.seats.times do |seat| %>
+      <% user = by_seat[seat] %>
+      <% label = IncidentParticipation.seat_label(seat, leader: user.present? && user.id == leader_id, leader_in_front: leader_in_front) %>
+      <% kind = seat.zero? ? :driver : label == "Holdleder" ? :leader : nil %>
+      <% name = label.match?(/\A\d+\z/) ? "Plads #{label}" : label %>
+
+      <%# A line between the front row and the seats behind. %>
+      <% if seat == 2 %>
+        <div class="col-span-2 border-t border-dashed border-slate-200" aria-hidden="true"></div>
+      <% end %>
+
+      <% if user %>
+        <% tone = { driver: "bg-sky-50 ring-sky-600/25", leader: "bg-red-50 ring-red-600/20" }.fetch(kind, "bg-slate-50 ring-slate-200") %>
+        <% label_tone = { driver: "text-sky-700", leader: "text-red-700" }.fetch(kind, "text-slate-500") %>
+
+        <div class="flex min-h-16 min-w-0 flex-col justify-center gap-1 rounded-xl px-2.5 py-2 ring-1 ring-inset <%= tone %>">
+          <span class="inline-flex min-w-0 items-center gap-1 text-[11px] font-unseatedbold leading-tight <%= label_tone %>"><%= render "incidents/wheel" if kind == :driver %><%= name %></span>
+          <%= link_to user, class: "flex min-w-0 items-center gap-2 group" do %>
+            <%= avatar_tag(user, "h-7 w-7 flex-none text-[10px] font-bold") %>
+            <b class="truncate text-[13px] font-semibold text-slate-900 group-hover:underline"><%= user.name %></b>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="flex min-h-16 flex-col justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-slate-300 bg-slate-50 px-2.5 py-2">
+          <span class="inline-flex items-center gap-1 text-[11px] font-unseatedbold text-slate-400"><%= render "incidents/wheel" if kind == :driver %><%= name %></span>
+          <span class="text-[12.5px] text-slate-400">Tom plads</span>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if unseated.any? %>
+    <p class="text-[12.5px] text-slate-500">Uden plads: <%= unseated.map(&:name).to_sentence(two_words_connector: " og ", last_word_connector: " og ") %></p>
+  <% end %>
+</div>

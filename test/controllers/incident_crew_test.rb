@@ -104,7 +104,7 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
     assert_select "##{ActionView::RecordIdentifier.dom_id(leader)}", /Carl Holm\s+Hold 1\s+Holdleder\s+3 timer/
     assert_select "##{ActionView::RecordIdentifier.dom_id(bob)}", /Ej indsat\s+2 timer/
     assert_select "b", "8 timer i alt"
-    assert_select "span", /1 holdleder · 1 indsat · 0 chauffør · 1 ej indsat/
+    assert_select "span", /1 holdleder · 1 indsat · 0 chauffører · 1 ej indsat/
   end
 
   test "on the scoreboard ej indsat counts as a call-out with 2 hours" do
@@ -157,7 +157,7 @@ class IncidentCrewTest < ActionDispatch::IntegrationTest
       assert_select "div", text: "Forrest", count: 1
     end
     assert_select "##{ActionView::RecordIdentifier.dom_id(vandtender, :incident)} span", text: "Tom plads", count: 1
-    assert_select "span", /1 holdleder · 2 indsat · 2 chauffør · 0 ej indsat/
+    assert_select "span", /1 holdleder · 2 indsat · 2 chauffører · 0 ej indsat/
     assert_select "b", "9 timer i alt", "drivers get the same hours"
   end
 

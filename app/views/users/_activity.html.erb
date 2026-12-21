@@ -65,7 +65,7 @@
               </span>
               <span class="block truncate text-[12.5px] text-slate-500"><%= incident.address.presence || "Intet sted" %> · <%= part.vehicle&.name || "Intet køretøj" %></span>
             </span>
-            <% leader = part.leader? %>
+            <% leader = part.shown_role == "leader" %>
             <span class="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold <%= leader ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-600" %>"><%= part.role_label %></span>
           <% end %>
         <% end %>

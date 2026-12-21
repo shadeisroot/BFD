@@ -67,8 +67,8 @@ class CrewTimeline
       stint = on_site(swap.out_user_id)
       return problem("#{swap.out_user.name} var der ikke kl. #{clock} og kan ikke tage hjem") unless stint
 
-      # Whoever came as a replacement already has their hours from that swap, and Ej indsat keeps their 2 hours.
-      stint.hours = swap.out_hours unless stint.from || stint.role == "not_deployed"
+      # Ej indsat keeps their 2 hours. Everyone else gets what was typed, also a replacement who goes home again.
+      stint.hours = swap.out_hours unless stint.role == "not_deployed"
       stint.to = clock
       [ swap, stint.role, @places.delete(swap.out_user_id) ]
     end
@@ -79,7 +79,9 @@ class CrewTimeline
       elsif on_site(swap.in_user_id)
         problem("#{swap.in_user.name} var der allerede kl. #{clock} og kan ikke afløse #{swap.out_user.name}")
       else
-        stints << Stint.new(swap.in_user_id, role == "leader" ? "leader" : "deployed", swap.in_hours, clock)
+        # The replacement takes over the role. Whoever relieves an Ej indsat is Ej indsat too, with 2 hours.
+        hours = role == "not_deployed" ? IncidentParticipation::NOT_DEPLOYED_HOURS : swap.in_hours
+        stints << Stint.new(swap.in_user_id, role, hours, clock)
         @places[swap.in_user_id] = place if place
       end
     end

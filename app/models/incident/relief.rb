@@ -40,6 +40,7 @@ module Incident::Relief
 
     # Writes the result of the swaps on each person. Someone who came back has their hours added together.
     # Those who were there the whole time get no paid_hours, so they follow the call-out's compensation as always.
+    # Someone who only came to relieve an Ej indsat is Ej indsat too.
     def apply_swaps(seats_after)
       self.seats_after = seats_after
       timeline = self.timeline
@@ -52,6 +53,7 @@ module Incident::Relief
         participation.paid_hours = stints.all?(&:whole_callout?) ? nil : stints.sum { |stint| stint.hours.to_i }
         participation.later_leader = stints.any? { |stint| stint.from && stint.role == "leader" }
         participation.later_drove = !participation.drove? && drivers.include?(participation.user_id)
+        participation.role = "not_deployed" if !participation.from_start? && stints.all? { |stint| stint.role == "not_deployed" }
       end
     end
 

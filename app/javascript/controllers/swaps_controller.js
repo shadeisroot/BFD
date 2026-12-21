@@ -7,6 +7,8 @@ import { avatar, moveLeaderToFront, truckSeats } from "lib/truck"
 // Step 4 on the call-out form: who was relieved along the way (app/views/incidents/_swaps.html.erb).
 // - One line per person who went home: the time, their hours, who took over (or nobody) and their hours.
 //   A new line copies the time and hours from the line before. The same person can go home and come back later.
+// - The replacement's hours are worked out: what is left of the hours of the one who went home (8 − 2 = 6),
+//   or 2 when they relieve an Ej indsat. Hours typed by hand stay until "Brug udregnet".
 // - The replacement gets the seat of the one who left. "Byttede nogen plads?" shows the seats after each swap:
 //   tap two seats (or a person without a seat, and then a seat) to swap them.
 // - When the holdleder goes home, another holdleder must take over.
@@ -47,7 +49,7 @@ export default class extends Controller {
     if (!value) return
 
     const last = this.rows.at(-1)
-    const row = (id, clock) => ({ clock, out_user_id: id, in_user_id: null, out_hours: last?.out_hours, in_hours: last?.in_hours })
+    const row = (id, clock) => ({ clock, out_user_id: id, in_user_id: null, out_hours: last?.out_hours, in_hours: null })
     if (value === "all") {
       this.rows.push(...this.timeline.onSite.map(stint => row(stint.id, "")))
     } else {
@@ -76,16 +78,29 @@ export default class extends Controller {
     if (moving.length === sameTime.length) [ this.swapped, this.open ].forEach(map => rename(map, old, clock))
   }
 
-  // Hours typed on one line also fill the lines that have none yet.
+  // The hours of the one who went home, typed on one line, also fill the lines that have none yet.
   setHours(event) {
-    const { dataset: { field }, value } = event.currentTarget
-    this.rowOf(event)[field] = value
-    this.rows.filter(row => (row[field] ?? "") === "").forEach(row => { row[field] = value })
+    const { value } = event.currentTarget
+    this.rowOf(event).out_hours = value
+    this.rows.filter(row => (row.out_hours ?? "") === "").forEach(row => { row.out_hours = value })
+    this.render()
+  }
+
+  // The replacement's hours, typed by hand: they stay, also when the other hours change.
+  setReplacementHours(event) {
+    const row = this.rowOf(event)
+    row.in_hours = event.currentTarget.value
+    row.in_edited = Number(row.in_hours) !== row.worked_out
+    this.render()
+  }
+
+  useWorkedOut(event) {
+    this.rowOf(event).in_edited = false
     this.render()
   }
 
   setReplacement(event) {
-    this.rowOf(event).in_user_id = Number(event.currentTarget.value) || null
+    Object.assign(this.rowOf(event), { in_user_id: Number(event.currentTarget.value) || null, in_hours: null, in_edited: false })
     this.render()
   }
 
@@ -218,30 +233,44 @@ export default class extends Controller {
     const name = escapeHtml(this.person(row.out_user_id).name)
     const leader = row.role === "leader"
     const field = (key, action) => `data-row="${i}" data-key="${key}-${row.out_user_id}-${i}" data-action="change->swaps#${action}"`
-    const hours = (key, id, classes, disabled = false) => `
-      <input type="number" required min="0" step="1" value="${row[key] ?? ""}" data-field="${key}" ${field(key, "setHours")} ${disabled ? "disabled" : ""}
-             aria-label="Timer for ${escapeHtml(this.person(id).name)}" class="${INPUT} ${classes}">`
+    // An hours field with a small line under it: "af 8 timer", "8 − 2 = 6".
+    const hours = (key, id, { classes, action, disabled = false, hint = "", workedOut = false }) => `
+      <div class="${classes} min-w-0">
+        <input type="number" required min="0" step="1" value="${row[key] ?? ""}" ${field(key, action)} ${disabled ? "disabled" : ""}
+               aria-label="Timer for ${escapeHtml(this.person(id).name)}" class="${INPUT} ${workedOut ? WORKED_OUT : ""}">
+        ${hint ? `<span class="mt-1 block text-[11.5px] leading-tight tabular-nums ${workedOut ? "text-sky-700" : "text-slate-500"}">${hint}</span>` : ""}
+      </div>`
+    const outHours = Number(row.out_hours) || 0
+    const tooMany = !row.locked && outHours > row.share
+    const replacement = row.in_user_id && escapeHtml(this.person(row.in_user_id).name)
     const option = ({ id, name, team }) => `<option value="${id}" ${id === row.in_user_id ? "selected" : ""}>${escapeHtml(team ? `${name} (${team})` : name)}</option>`
 
     return `
       <div class="${COLUMNS} border-t border-slate-100 py-2" data-swap-line>
-        <b class="col-span-2 truncate font-semibold text-slate-900 sm:col-span-1" title="${name}">${name}</b>
+        <b class="col-span-2 truncate pt-2 font-semibold text-slate-900 sm:col-span-1" title="${name}">${name}</b>
         <span class="${PHONE_LABEL} col-start-3 row-start-1">Timer</span>
         <span class="${PHONE_LABEL} row-start-2">Kl.</span>
         <input type="time" required value="${row.clock}" ${field("clock", "setClock")} aria-label="Hvad klokken var, da ${name} tog hjem"
                class="${INPUT} max-sm:col-start-2 max-sm:row-start-2">
-        ${hours("out_hours", row.out_user_id, "max-sm:col-start-3 max-sm:row-start-2", row.locked)}
+        ${hours("out_hours", row.out_user_id, { classes: "max-sm:col-start-3 max-sm:row-start-2", action: "setHours", disabled: row.locked,
+                                                 hint: row.locked ? "altid 2" : `af ${row.share}` })}
         <span class="${PHONE_LABEL} row-start-3">Afløst af</span>
         <select ${field("in", "setReplacement")} aria-label="Hvem afløste ${name}?" ${leader ? "required" : ""}
                 class="${INPUT} col-start-2 row-start-3 sm:row-start-1 sm:col-start-4">
           <option value="">${leader ? "Vælg ny holdleder" : "Ingen afløser"}</option>
           ${row.choices.map(option).join("")}
         </select>
-        ${row.in_user_id ? hours("in_hours", row.in_user_id, "col-start-3 row-start-3 sm:row-start-1 sm:col-start-5") : ""}
+        ${row.in_user_id ? hours("in_hours", row.in_user_id, { classes: "col-start-3 row-start-3 sm:row-start-1 sm:col-start-5", action: "setReplacementHours",
+                                                                disabled: row.locked, workedOut: !row.in_edited,
+                                                                hint: row.in_edited ? "rettet" : (row.locked ? "Ej indsat" : `${row.share} − ${outHours}`) }) : ""}
         <button type="button" data-row="${i}" data-action="swaps#removeRow" aria-label="Fjern ${name} fra afløsningen"
                 class="col-start-3 row-start-1 grid h-8 w-8 place-items-center justify-self-end rounded-full text-lg text-slate-400 hover:bg-slate-50 hover:text-red-600 cursor-pointer sm:col-start-6">×</button>
       </div>
-      ${leader && !row.in_user_id ? '<p class="pb-2 text-[13px] font-semibold text-amber-800">Vælg den holdleder, der tog over.</p>' : ""}`
+      ${leader && !row.in_user_id ? `<p class="${NOTE}">Vælg den holdleder, der tog over.</p>` : ""}
+      ${tooMany ? `<p class="${NOTE}">${name} havde kun ${hoursText(row.share)}.${replacement ? " Afløseren får 0." : ""}</p>` : ""}
+      ${replacement && row.in_edited ? `
+        <p class="pb-2 text-[13px] text-slate-600">Timerne for ${replacement} er rettet i hånden. Udregnet: ${hoursText(row.worked_out)}.
+          <button type="button" data-row="${i}" data-action="swaps#useWorkedOut" class="font-semibold text-red-700 underline hover:text-red-800 cursor-pointer">Brug udregnet</button></p>` : ""}`
   }
 
   addHtml() {
@@ -335,8 +364,11 @@ export default class extends Controller {
   }
 }
 
-const COLUMNS = "grid grid-cols-[3.5rem_minmax(0,1fr)_4.25rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_3.75rem_minmax(0,1.2fr)_3.75rem_2rem]"
-const PHONE_LABEL = "text-[13px] text-slate-500 sm:hidden"
+const COLUMNS = "grid grid-cols-[3.5rem_minmax(0,1fr)_4.25rem] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_3.75rem_minmax(0,1.2fr)_3.75rem_2rem]"
+const PHONE_LABEL = "pt-2.5 text-[13px] text-slate-500 sm:hidden"
+const NOTE = "pb-2 text-[13px] font-semibold text-amber-800"
+// The replacement's hours when they are worked out, not typed.
+const WORKED_OUT = "border-sky-200 bg-sky-50 text-sky-800"
 const INPUT = "block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 font-semibold text-slate-900 tabular-nums focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10 disabled:bg-slate-50 disabled:text-slate-500"
 
 // Someone who just took over is known by whom they replaced, so picking another replacement keeps the seats.

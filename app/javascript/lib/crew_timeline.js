@@ -9,14 +9,16 @@
 // - seatsAfter(moment): the places picked by hand after a swap (Map of id -> place), or nothing for the usual ones
 //
 // Lines that no longer fit (the person was taken off in step 1) are left out of rows. The rest get what the form needs:
-// role, locked (their hours are decided elsewhere) and choices (who could take over).
+// role, locked (Ej indsat: always 2 hours), share (the hours the one going home had to share), worked_out (what the
+// replacement gets: share minus the hours of the one going home), in_edited (the replacement's hours were typed by hand)
+// and choices (who could take over). A replacement whose hours weren't typed by hand gets worked_out.
 export class CrewTimeline {
   constructor({ crew, rows, startedAt, people, seatsAfter }) {
     this.startedAt = minutes(startedAt)
     this.people = Object.entries(people).map(([ id, person ]) => ({ ...person, id: Number(id) }))
                         .sort((a, b) => a.name.localeCompare(b.name, "da"))
     this.seatsAfter = seatsAfter
-    this.stints = crew.map(({ id, role, hours }) => ({ id, role, hours, from: null, to: null }))
+    this.stints = crew.map(({ id, role, hours }) => ({ id, role, hours, share: hours, from: null, to: null }))
     this.places = new Map(crew.filter(p => p.place).map(p => [ p.id, p.place ]))
     this.rows = []
     this.moments = []
@@ -57,7 +59,9 @@ export class CrewTimeline {
       if (!row.choices.some(p => p.id === row.in_user_id)) row.in_user_id = null
     })
     rows.filter(row => row.in_user_id).forEach(row => {
-      this.stints.push({ id: row.in_user_id, role: row.role === "leader" ? "leader" : "deployed", hours: row.in_hours, from: clock, to: null })
+      workOutReplacement(row)
+      // The replacement takes over the role: holdleder, Indsat, or Ej indsat (with 2 hours).
+      this.stints.push({ id: row.in_user_id, role: row.role, hours: row.in_hours, share: row.in_hours, from: clock, to: null })
       if (freed.has(row)) this.places.set(row.in_user_id, freed.get(row))
     })
     this.rows.push(...rows)
@@ -73,16 +77,25 @@ export class CrewTimeline {
     const stint = this.onSite.find(s => s.id === row.out_user_id)
     if (!stint) return false
 
-    // Whoever came as a replacement already has their hours from that line, and Ej indsat keeps their 2 hours.
-    row.locked = stint.role === "not_deployed" || stint.from !== null
+    // Ej indsat keeps their 2 hours. Everyone else gets what is typed, also a replacement who goes home again.
+    row.locked = stint.role === "not_deployed"
     if (row.locked) row.out_hours = stint.hours
     else stint.hours = row.out_hours
+    row.share = wholeHours(stint.share)
     stint.to = clock
     row.role = stint.role
     if (this.places.has(stint.id)) freed.set(row, this.places.get(stint.id))
     this.places.delete(stint.id)
     return true
   }
+}
+
+// The replacement gets what is left of the hours of the one who went home (8 − 2 = 6), or 2 for an Ej indsat.
+// Hours typed by hand stay. Saved hours that differ from the worked-out ones count as typed by hand.
+function workOutReplacement(row) {
+  row.worked_out = row.locked ? row.out_hours : Math.max(0, row.share - wholeHours(row.out_hours))
+  row.in_edited ??= ![ null, undefined, "" ].includes(row.in_hours) && Number(row.in_hours) !== row.worked_out
+  if (row.locked || !row.in_edited) row.in_hours = row.worked_out
 }
 
 function minutes(clock) {

@@ -128,7 +128,7 @@ class PaychecksControllerTest < ActionDispatch::IntegrationTest
     assert_select "span", /4,5\s*timer/, "3 from the call-out and 1,5 from the course"
     assert_select "h2", "Mine andre timer"
     assert_select "div[id^=time_entry_participant]", /Kursus.*Røgdykkerkursus, Vejle.*Tilføjet af Carl Holm.*1,5 timer/m
-    assert_select "a[href=?]", new_time_entry_path, { count: 0 }, "a member can't add hours"
+    assert_select "a[href=?]", new_time_entry_path, 1, "a member adds hours for themself"
 
     sign_in_as(users(:one))
     get paycheck_url(aar: 2030, maaned: 3)

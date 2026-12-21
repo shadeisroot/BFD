@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 // The Andre timer form (app/views/time_entries/_form.html.erb).
-// Step 2: tapping a person picks them (they turn red) or takes them off again. "Vælg alle" picks a whole team.
+// Step 2: tapping a person picks them (they turn red) or takes them off again. "Vælg alle" picks a whole team,
+// "Kun mig" only the team leader themself.
 // Step 3: everyone picked gets a row with their hours, starting at Timer pr. person. A row changed by hand
 // keeps its own hours when Timer pr. person changes.
 // What is sent: only the hours of picked people (the other rows are disabled), as time_entry[people][USER_ID].
@@ -24,6 +25,13 @@ export default class extends Controller {
     const ids = [ ...pills ].map((pill) => pill.dataset.userId)
     const allOn = ids.every((id) => !this.rowFor(id).hidden)
     ids.forEach((id) => this.set(id, !allOn))
+    this.refresh()
+  }
+
+  // Kun mig: picks only the person on the button (the team leader themself) and takes everyone else off.
+  pickOnly(event) {
+    const me = event.currentTarget.dataset.userId
+    this.rowTargets.forEach((row) => this.set(row.dataset.userId, row.dataset.userId === me))
     this.refresh()
   }
 

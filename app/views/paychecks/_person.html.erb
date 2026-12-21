@@ -116,7 +116,7 @@
 <section class="<%= card %>" aria-labelledby="mine-andre-timer">
   <div class="flex flex-wrap items-baseline justify-between gap-3">
     <h2 id="mine-andre-timer" class="text-base font-bold text-slate-900"><%= whose(@person) %> andre timer</h2>
-    <span class="text-[13px] text-slate-500">Møder, kurser og andet · tilføjet af en holdleder</span>
+    <span class="text-[13px] text-slate-500">Møder, trim, kurser, kørsel og andet<%= " · tryk for at rette" if paycheck.others.any? { |o| o.time_entry.editable_by?(Current.user) } %></span>
   </div>
   <% if paycheck.others.empty? %>
     <p class="py-1 text-slate-400">Ingen andre timer i <%= period_label(@mode, @year, @month) %>.</p>
@@ -124,7 +124,10 @@
     <div class="flex flex-col gap-2">
       <% paycheck.others.each do |other| %>
         <% entry = other.time_entry %>
-        <div id="<%= dom_id(other) %>" class="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-[18px] gap-y-1 rounded-[14px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5">
+        <%# Opens the entry to change or delete, for those who may (TimeEntry#editable_by?). %>
+        <% editable = entry.editable_by?(Current.user) %>
+        <%= tag.public_send(editable ? :a : :div, id: dom_id(other), href: (edit_time_entry_path(entry) if editable),
+              class: [ "grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-[18px] gap-y-1 rounded-[14px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5", ("hover:ring-slate-300" if editable) ]) do %>
           <div class="flex flex-col items-center border-r border-slate-100 pr-3 leading-none">
             <span class="text-xl font-semibold tabular-nums text-slate-800"><%= entry.occurred_on.day %></span>
             <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month_name(entry.occurred_on) %></span>
@@ -134,10 +137,10 @@
               <%= kind_badge(entry.kind) %>
               <span class="min-w-0 truncate font-semibold text-slate-800" title="<%= entry.description %>"><%= entry.description %></span>
             </span>
-            <span class="text-[13px] text-slate-500">Tilføjet af <%= entry.created_by&.name || "en tidligere bruger" %></span>
+            <span class="text-[13px] text-slate-500">Tilføjet af <%= entry.created_by == Current.user ? "dig" : (entry.created_by&.name || "en tidligere bruger") %></span>
           </div>
           <span class="<%= hours_pill %>"><%= hours_label(other.hours) %></span>
-        </div>
+        <% end %>
       <% end %>
     </div>
     <div class="flex justify-end border-t border-slate-200 px-0.5 pt-3 text-sm">

@@ -1,9 +1,10 @@
 # Andre timer: hours that don't come from a call-out, such as a meeting, a course or maintenance.
 # One entry is one thing on one day, with the people who were there and each one's hours (TimeEntryParticipant).
-# Team leaders and admin add them, for anyone. They count in Løndata straight away (see Paycheck).
+# Team leaders and admin add them for anyone, and a member for themself. They count in Løndata straight away
+# (see Paycheck).
 class TimeEntry < ApplicationRecord
   # The types to pick from. Change the list here.
-  KINDS = [ "Møde", "Kursus", "Vedligehold", "Brandvagt", "Andet" ].freeze
+  KINDS = [ "Møde", "Trim", "Kursus", "Kørsel", "Vedligehold", "Andet" ].freeze
 
   belongs_to :created_by, class_name: "User", optional: true
   has_many :participants, -> { order(:id) }, class_name: "TimeEntryParticipant", inverse_of: :time_entry,
@@ -29,6 +30,11 @@ class TimeEntry < ApplicationRecord
       end
     end
     wanted.each { |user_id, hours| participants.build(user_id: user_id, hours: hours) }
+  end
+
+  # Team leaders and admin can change or delete any entry. A member only one they added, with only themself on it.
+  def editable_by?(user)
+    user.can_manage_incidents_and_drills? || (created_by_id == user.id && present_participants.all? { |p| p.user_id == user.id })
   end
 
   # The people still on the entry (not the ones the form just took off).

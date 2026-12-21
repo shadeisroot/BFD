@@ -62,10 +62,11 @@ export default class extends Controller {
 
   refresh() {
     const picked = this.rowTargets.filter((row) => !row.hidden)
-    const total = picked.reduce((sum, row) => sum + (parseFloat(this.inputFor(row).value.replace(",", ".")) || 0), 0)
+    // Whole hours, rounded up like when it is saved (TimeEntryParticipant#hours=).
+    const total = picked.reduce((sum, row) => sum + (Math.ceil(parseFloat(this.inputFor(row).value.replace(",", "."))) || 0), 0)
     this.pickedCountTarget.textContent = `${picked.length} valgt`
     this.peopleCountTarget.textContent = `${picked.length} ${picked.length === 1 ? "person" : "personer"}`
-    this.totalTarget.textContent = `${String(total).replace(".", ",")} ${total === 1 ? "time" : "timer"} i alt`
+    this.totalTarget.textContent = `${total} ${total === 1 ? "time" : "timer"} i alt`
     this.emptyTarget.hidden = picked.length > 0
   }
 

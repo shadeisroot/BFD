@@ -17,8 +17,8 @@
   <div class="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
     <div class="flex flex-col gap-1">
       <span class="text-sm font-medium text-slate-500"><%= @person == Current.user ? "Dine timer" : "#{@person.name} · timer" %></span>
-      <span class="text-[44px] font-bold leading-none tracking-tight tabular-nums text-slate-900"><%= hours_number(paycheck.hours) %><small class="ml-1.5 text-[17px] font-semibold tracking-normal text-slate-500"><%= paycheck.hours == 1 ? "time" : "timer" %></small></span>
-      <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(paycheck.count, "udrykning", "udrykninger") %><%= " · #{hours_number(paycheck.other_hours)} andre timer" if paycheck.other_hours.positive? %> · <%= compared_to_before(paycheck.hours, @before_hours) %></span>
+      <span class="text-[44px] font-bold leading-none tracking-tight tabular-nums text-slate-900"><%= paycheck.hours %><small class="ml-1.5 text-[17px] font-semibold tracking-normal text-slate-500"><%= paycheck.hours == 1 ? "time" : "timer" %></small></span>
+      <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(paycheck.count, "udrykning", "udrykninger") %><%= " · #{paycheck.other_hours} andre timer" if paycheck.other_hours.positive? %> · <%= compared_to_before(paycheck.hours, @before_hours) %></span>
     </div>
     <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
       <% by_role.each do |role, numbers| %>

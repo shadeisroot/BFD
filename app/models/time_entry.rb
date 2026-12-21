@@ -43,10 +43,10 @@ class TimeEntry < ApplicationRecord
   end
 
   def total_hours
-    present_participants.sum { |p| p.hours.to_d }
+    present_participants.sum { |p| p.hours.to_i }
   end
 
-  # The errors in Danish, for the form: "Beskrivelse skal udfyldes", "Timerne skal være mellem 0,5 og 24".
+  # The errors in Danish, for the form: "Beskrivelse skal udfyldes", "Timerne skal være mellem 1 og 24".
   ERROR_LABELS = { kind: "Type", occurred_on: "Dato", description: "Beskrivelse", "participants.hours": "Timerne" }.freeze
 
   def error_messages

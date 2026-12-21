@@ -119,25 +119,25 @@ class PaychecksControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_url
   end
 
-  test "Andre timer count in Løndata, the table and the CSV file, as half hours too" do
+  test "Andre timer count in Løndata, the table and the CSV file, in whole hours" do
     TimeEntry.create!(kind: "Kursus", occurred_on: Date.new(2030, 3, 12), description: "Røgdykkerkursus, Vejle", created_by: @carl,
                       people: { @bob.id => "1.5", @carl.id => "7" })
 
     sign_in_as(@bob)
     get paycheck_url(aar: 2030, maaned: 3)
-    assert_select "span", /4,5\s*timer/, "3 from the call-out and 1,5 from the course"
+    assert_select "span", /5\s*timer/, "3 from the call-out and 1,5 from the course, rounded up to 2"
     assert_select "h2", "Mine andre timer"
-    assert_select "div[id^=time_entry_participant]", /Kursus.*Røgdykkerkursus, Vejle.*Tilføjet af Carl Holm.*1,5 timer/m
+    assert_select "div[id^=time_entry_participant]", /Kursus.*Røgdykkerkursus, Vejle.*Tilføjet af Carl Holm.*2 timer/m
     assert_select "a[href=?]", new_time_entry_path, 1, "a member adds hours for themself"
 
     sign_in_as(users(:one))
     get paycheck_url(aar: 2030, maaned: 3)
-    assert_select "tr#paycheck_user_#{@bob.id}", /Bob.*3\s+1,5\s+4,5/m
-    assert_select "section#andre-timer, section[aria-labelledby=andre-timer]", /Røgdykkerkursus, Vejle.*8,5 timer/m
+    assert_select "tr#paycheck_user_#{@bob.id}", /Bob.*3\s+2\s+5/m
+    assert_select "section#andre-timer, section[aria-labelledby=andre-timer]", /Røgdykkerkursus, Vejle.*9 timer/m
 
     get paycheck_url(aar: 2030, maaned: 3, format: :csv)
     rows = CSV.parse(response.body.dup.force_encoding("UTF-8").delete_prefix("\uFEFF"), col_sep: ";")
-    assert_equal [ "3", "1,5", "4,5" ], rows.find { _1.first == "Bob" }.last(3)
+    assert_equal [ "3", "2", "5" ], rows.find { _1.first == "Bob" }.last(3)
   end
 
   test "a team leader gets Tilføj timer and the list of every entry in the period" do

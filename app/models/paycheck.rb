@@ -51,13 +51,12 @@ class Paycheck
     participations.sum(&:hours)
   end
 
-  # 3 or 1.5: whole hours stay whole numbers.
   def other_hours
-    TimeEntryParticipant.tidy(others.sum { |o| o.hours.to_d })
+    others.sum(&:hours)
   end
 
   def hours
-    TimeEntryParticipant.tidy(call_out_hours + other_hours)
+    call_out_hours + other_hours
   end
 
   def by_role
@@ -74,7 +73,7 @@ class Paycheck
     call_outs = paycheck.participations.group_by { |p| p.incident.occurred_at.in_time_zone.month }
     others = paycheck.others.group_by { |o| o.time_entry.occurred_on.month }
     (1..12).map do |month|
-      TimeEntryParticipant.tidy(Array(call_outs[month]).sum(&:hours) + Array(others[month]).sum { |o| o.hours.to_d })
+      Array(call_outs[month]).sum(&:hours) + Array(others[month]).sum(&:hours)
     end
   end
 
@@ -83,7 +82,6 @@ class Paycheck
 
   # The admin's table as a CSV file for payroll: one row per person.
   # Semicolons and a byte order mark at the start, so Danish Excel opens it with columns and æ, ø, å right.
-  # Half hours are written with a comma (1,5), as Danish Excel expects.
   def self.to_csv(paychecks)
     "\uFEFF" + CSV.generate(col_sep: ";") do |csv|
       csv << CSV_HEADERS
@@ -91,7 +89,7 @@ class Paycheck
         user = paycheck.user
         by_role = paycheck.by_role
         csv << [ user.name, user.crew_number, user.team&.name, paycheck.count, *ROLES.map { |role| by_role[role][:count] },
-                 *[ paycheck.call_out_hours, paycheck.other_hours, paycheck.hours ].map { |h| h.to_s.tr(".", ",") } ]
+                 paycheck.call_out_hours, paycheck.other_hours, paycheck.hours ]
       end
     end
   end

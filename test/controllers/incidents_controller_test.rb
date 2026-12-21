@@ -222,4 +222,14 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     get incidents_url
     assert_select "nav[aria-label='Vis']", 0
   end
+
+  test "the form has the most used categories as buttons, the picked one pressed" do
+    2.times { |i| Incident.create!(occurred_at: 1.day.ago + i.minutes, compensation: 1, category_id: 14) }
+    Incident.create!(occurred_at: 2.days.ago, compensation: 1, category_id: 2)
+
+    get new_incident_url
+    assert_select "[data-controller=category-picker] button[data-id]", 2
+    assert_select "button[data-id='14'][title='Brugt 2 gange de sidste 12 måneder']", "Brandalarm"
+    assert_select "button[data-id] + button[data-id='2']", "Trafik ulykke"
+  end
 end

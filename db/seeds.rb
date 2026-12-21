@@ -298,6 +298,19 @@ if Rails.env.development?
     end
   end
 
+  # A category for every call-out without one, from words in its description (first match wins), so the most used
+  # categories show as buttons on the call-out form. Ids from IncidentCategoriesHelper.
+  categories = {
+    /brandalarm/i => 14, /fastklemt/i => 72, /trafikuheld/i => 2, /halmstak/i => 28, /mark/i => 75, /skorsten/i => 13,
+    /container/i => 36, /skur/i => 7, /lejlighed/i => 55, /villa/i => 11, /lade|landbrug/i => 20, /lagerbygning/i => 30,
+    /gas/i => 63, /vand i kælder/i => 89, /røg fra kælder/i => 39, /olie/i => 18, /drukne/i => 62, /ambulance/i => 126,
+    /bil/i => 10, /træ|dyr/i => 54, /brand/i => 15
+  }
+  Incident.where(category_id: nil).find_each do |incident|
+    id = categories.find { |pattern, _| pattern.match?(incident.incident_description.to_s) }&.last
+    incident.update_columns(category_id: id) if id
+  end
+
   # Dummy drills: title, type, start, hours long, place, leader. Everyone takes every drill and gets its length,
   # rounded up, as hours (Drill#hours), unless they have their own date below.
   [

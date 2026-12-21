@@ -146,4 +146,18 @@ class IncidentTest < ActiveSupport::TestCase
       assert_includes callout.errors[:incident_number], "skal være et helt tal over 0"
     end
   end
+
+  test "most_used_categories counts the last 12 months, most used first" do
+    Incident.destroy_all # the fixtures' call-outs, with their crew
+    travel_to Time.zone.local(2030, 6, 1, 12) do
+      [ [ 14, 3 ], [ 2, 1 ], [ 72, 2 ] ].each do |category, times|
+        times.times { |i| Incident.create!(occurred_at: Time.zone.local(2030, 5, 1 + i, 10), compensation: 1, category_id: category) }
+      end
+      Incident.create!(occurred_at: Time.zone.local(2029, 1, 1, 10), compensation: 1, category_id: 2, incident_number: 900) # too old
+      Incident.create!(occurred_at: Time.zone.local(2030, 5, 20, 10), compensation: 1) # no category
+
+      assert_equal [ [ 14, 3 ], [ 72, 2 ], [ 2, 1 ] ], Incident.most_used_categories
+      assert_equal [ [ 14, 3 ] ], Incident.most_used_categories(1)
+    end
+  end
 end

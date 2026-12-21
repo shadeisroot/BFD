@@ -1,0 +1,36 @@
+<%# Your own date for the drill: on its day, or another day you wrote yourself. You get the drill's hours that day.
+    After "Kom ikke" you must pick a new date. See DrillTaking. %>
+<% hours = tag.b(hours_label(drill.hours)) %>
+<% status = "rounded-xl px-3.5 py-3 leading-relaxed" %>
+<section class="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" id="din-dato">
+  <h2 class="text-[15px] font-bold text-slate-900">Din dato</h2>
+
+  <% if taking.exempt? %>
+    <p class="<%= status %> bg-slate-50 text-slate-600">Du er <b>fritaget</b> for denne øvelse og får ingen timer for den.</p>
+  <% elsif taking.no_show? %>
+    <p class="<%= status %> bg-red-50 text-red-800"><b>Du kom ikke <%= drill_day(taking.held_at) %>.</b> Vælg en ny dato for at tage øvelsen. Du får dine <%= hours %> den dag.</p>
+    <%= link_to "Vælg ny dato", edit_drill_my_date_path(drill), class: "self-start rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" %>
+  <% elsif taking.done? %>
+    <p class="<%= status %> bg-emerald-50 text-emerald-800">Du tog øvelsen <b><%= drill_day(taking.held_at) %></b> og har fået dine <%= hours %>.</p>
+  <% else %>
+    <p class="<%= status %> <%= taking.moved? ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-800" %>">
+      Du tager øvelsen <b><%= drill_day(taking.held_at) %><%= " kl. #{taking.held_at.strftime("%H:%M")}" if taking.moved? %></b><%= ", #{taking.location}" if taking.moved? && taking.location %>.
+      Dine <%= hours %> kommer i Løndata den dag.
+    </p>
+    <% if taking.attendance&.note %>
+      <p class="text-[13px] text-slate-500">Note: <%= taking.attendance.note %></p>
+    <% end %>
+    <% if taking.moved? %>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <%= link_to "Skift dato", edit_drill_my_date_path(drill), class: "rounded-full bg-white px-4 py-2 font-semibold text-slate-800 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
+        <% if drill.upcoming? %>
+          <%= button_to "Jeg kan alligevel d. #{day_and_month(drill.held_at)}", drill_my_date_path(drill), method: :delete,
+                class: "cursor-pointer font-semibold text-slate-600 underline underline-offset-2 hover:text-slate-900" %>
+        <% end %>
+      </div>
+    <% else %>
+      <%= link_to "Jeg kan ikke den dag", edit_drill_my_date_path(drill), class: "self-start rounded-full bg-white px-4 py-2 font-semibold text-slate-800 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
+      <p class="text-[13px] text-slate-500">Du kan tage øvelsen en anden dag eller et andet sted. Skriv bare hvornår, så kommer timerne den dag. Ingen skal godkende det.</p>
+    <% end %>
+  <% end %>
+</section>

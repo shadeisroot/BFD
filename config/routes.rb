@@ -1,5 +1,10 @@
 Rails.application.routes.draw do
-  resources :drills
+  resources :drills do
+    # Your own date when you can't take the drill on its day: /drills/1/min-dato/edit. Undo with DELETE.
+    resource :my_date, only: %i[ edit update destroy ], path: "min-dato", controller: "my_drill_dates"
+    # Team leaders: fritaget, "Kom ikke" or undo for one person: PATCH /drills/1/status with user_id and status.
+    resource :status, only: :update, controller: "drill_statuses"
+  end
   get "scoretavle", to: "scoreboard#index", as: :scoreboard
   get "statistik", to: "statistics#index", as: :statistics
   get "loen", to: "paychecks#show", as: :paycheck

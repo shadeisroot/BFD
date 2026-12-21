@@ -45,6 +45,16 @@ module DrillsHelper
     "#{DANISH_DAY_NAMES[time.wday]} #{time.day}. #{DANISH_MONTH_NAMES[time.month - 1]} #{time.year}"
   end
 
+  # "torsdag 21. januar", for someone's own date in a sentence.
+  def drill_day(time)
+    "#{DANISH_DAY_NAMES[time.wday].downcase} #{day_and_month(time)}"
+  end
+
+  # "21. januar"
+  def day_and_month(time)
+    "#{time.day}. #{DANISH_MONTH_NAMES[time.month - 1]}"
+  end
+
   # "18:30–21:00", or just "18:30" when there is no end time.
   def drill_time_span(drill)
     [ drill.held_at, drill.ends_at ].compact.map { |t| t.strftime("%H:%M") }.join("–")

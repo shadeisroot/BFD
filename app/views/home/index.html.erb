@@ -13,6 +13,14 @@
     <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice" role="status"><%= notice %></p>
   <% end %>
 
+  <%# Drills you didn't come to: no hours until you pick a new date (DrillAttendance). %>
+  <% @missed_drills.each do |drill| %>
+    <section class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-l-[6px] border-red-600 bg-white px-5 py-4 shadow-sm ring-1 ring-slate-900/5" id="<%= dom_id(drill, :missed) %>">
+      <p class="text-slate-700"><b class="text-slate-900">Du kom ikke til <%= drill.title %>.</b> Vælg en ny dato, så får du dine <%= hours_label(drill.hours) %> den dag.</p>
+      <%= link_to "Vælg ny dato", edit_drill_my_date_path(drill), class: "rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" %>
+    </section>
+  <% end %>
+
   <%# The slider. Without images admins get a hint where to add them; everyone else sees nothing. %>
   <% if @slides.any? %>
     <%= render "slider", slides: @slides %>

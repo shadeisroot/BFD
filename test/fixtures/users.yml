@@ -10,6 +10,7 @@ one:
   radio_number: MyString
   crew_number: MyString
   role: admin # Alice can do everything. Bob (below) is a normal member.
+  start_date: 2020-01-01
   password_chosen_at: 2026-01-05 10:00:00 # has logged in and chosen a password (not a new user)
 
 two:
@@ -21,4 +22,5 @@ two:
   date_of_birth: 2026-11-02
   radio_number: MyString
   crew_number: MyString
+  start_date: 2020-01-01
   password_chosen_at: 2026-01-05 10:00:00

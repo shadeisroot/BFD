@@ -20,11 +20,11 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=afholdte] h3", "#{DrillsHelper::DANISH_MONTH_NAMES[month.month - 1]} #{month.year}"
   end
 
-  test "a coming drill says how long until it, a held one how long it lasted, and the description shows" do
+  test "a coming drill says how long until it, a held one its hours, and the description shows" do
     drills(:two).update!(description: "Vi øver at lægge slange ud fra søen.\nTag waders med.")
     get drills_url
     assert_select "article##{dom_id(@drill)} span", "om 5 dage"
-    assert_select "article##{dom_id(drills(:two))} span", "2½ timer"
+    assert_select "article##{dom_id(drills(:two))} span", "3 timer"
     assert_select "article##{dom_id(drills(:two))} p", "Vi øver at lægge slange ud fra søen."
   end
 
@@ -36,7 +36,7 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
       sign_in_as(users(:one))
 
       get drills_url
-      assert_select "p", /I 2030:\s*2\s*øvelser\s*·\s*3½ timer/
+      assert_select "p", /I 2030:\s*2\s*øvelser\s*·\s*4 timer/
       assert_select "nav[aria-label='Vis type'] a[href=?]", drills_path(type: "smoke_diving"), /Røgdyk\s*1/
 
       get drills_url(type: "smoke_diving")

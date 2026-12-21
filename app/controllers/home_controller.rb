@@ -1,4 +1,4 @@
-# The Forside: the image slider, a greeting with your own numbers, the newest call-outs, mærkedage, the next drills
+# The Forside: the image slider, drills you must pick a new date for, a greeting with your own numbers, the newest call-outs, mærkedage, the next drills
 # and your team.
 class HomeController < ApplicationController
   LATEST_CALLOUTS = 8
@@ -27,6 +27,8 @@ class HomeController < ApplicationController
 
     @marked_days = MarkedDays.new
     @drills = Drill.upcoming.limit(3)
+    # Drills a team leader marked you "Kom ikke" on: you get no hours for them until you pick a new date.
+    @missed_drills = DrillAttendance.no_show.where(user: me).includes(:drill).map(&:drill)
     @team = me.team
     @team_members = @team ? @team.users.with_attached_avatar.order(:name).to_a : []
   end

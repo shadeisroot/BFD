@@ -11,7 +11,7 @@
      "team" => "peer-checked:bg-amber-100 peer-checked:text-amber-700"
    } %>
 
-<%= form_with(model: drill, class: "flex flex-col gap-5 text-sm") do |f| %>
+<%= form_with(model: drill, class: "flex flex-col gap-5 text-sm", data: { controller: "drill-hours" }) do |f| %>
   <% if drill.errors.any? %>
     <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
       <h2 class="font-semibold">Øvelsen kunne ikke gemmes:</h2>
@@ -53,11 +53,18 @@
 
       <div class="<%= field %> sm:col-span-2">
         <%= f.label :held_at, "Start", class: label %>
-        <%= f.datetime_field :held_at, class: input.(:held_at) %>
+        <%= f.datetime_field :held_at, class: input.(:held_at), data: { drill_hours_target: "start", action: "drill-hours#fill" } %>
       </div>
       <div class="<%= field %>">
         <%= f.label :end_time, "Slut", class: label %>
-        <%= f.time_field :end_time, class: input.(:ends_at) %>
+        <%= f.time_field :end_time, class: input.(:ends_at), data: { drill_hours_target: "end", action: "drill-hours#fill" } %>
+      </div>
+
+      <%# The hours everyone gets for the drill. Filled in from the time, rounded up, until you type your own. %>
+      <div class="<%= field %>">
+        <%= f.label :hours, "Timer", class: label %>
+        <%= f.number_field :hours, min: 1, max: 24, step: 1, class: input.(:hours), data: { drill_hours_target: "hours", action: "drill-hours#typed" } %>
+        <span class="text-[13px] text-slate-500">Til alle, der tager øvelsen. Udfyldes af tiden.</span>
       </div>
 
       <div class="<%= field %> sm:col-span-2">

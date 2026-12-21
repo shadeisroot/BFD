@@ -26,6 +26,10 @@ class DrillsController < ApplicationController
   # GET /drills/1 or /drills/1.json, and /drills/1.ics: the calendar file behind Apple Kalender and Anden kalender.
   def show
     # A held drill shows the other drills of the same type instead of the calendar card.
+    # Your own date for it (nil for the admin account), and for team leaders everyone's.
+    @taking = @drill.taking_for(Current.user)
+    @takings = @drill.takings if Current.user.can_manage_incidents_and_drills?
+
     unless @drill.upcoming?
       @same_type = Drill.where(drill_type: @drill.drill_type).where.not(id: @drill.id).order(held_at: :desc).includes(:leader).limit(3)
     end
@@ -96,6 +100,6 @@ class DrillsController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def drill_params
-      params.expect(drill: [ :title, :drill_type, :held_at, :end_time, :location, :leader_id, :description ])
+      params.expect(drill: [ :title, :drill_type, :held_at, :end_time, :location, :leader_id, :description, :hours ])
     end
 end

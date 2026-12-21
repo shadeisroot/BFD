@@ -101,6 +101,21 @@ class IncidentSwapsTest < ActionDispatch::IntegrationTest
     assert_equal "Ej indsat", on(@eva).role_label
   end
 
+  test "a replacement who goes home again gets the hours typed for them, and so does their replacement" do
+    save_callout(swap("02:30", @eva, @finn, out_hours: 2, in_hours: 6), swap("04:00", @finn, @dina, out_hours: 3, in_hours: 3))
+    assert_equal({ "Carl" => 8, "Bob" => 8, "Eva" => 2, "Finn" => 3, "Dina" => 3 }, hours)
+  end
+
+  test "whoever relieves an Ej indsat is Ej indsat too and gets 2 hours, whatever was typed" do
+    save_callout(swap("02:30", @eva, @finn, out_hours: 2, in_hours: 6), crew: { @bob => "deployed", @eva => "not_deployed" })
+    assert_equal({ "Carl" => 8, "Bob" => 8, "Eva" => 2, "Finn" => 2 }, hours)
+    assert_equal [ "Ej indsat", "Ej indsat" ], [ on(@eva), on(@finn) ].map(&:role_label)
+
+    patch incident_url(@callout), params: callout_params(swap("02:30", @bob, @finn, in_hours: 4), crew: { @bob => "deployed", @eva => "not_deployed" })
+    assert on(@finn).deployed?, "relieving someone deployed instead makes them deployed again (he drives Bob's truck)"
+    assert_equal 4, on(@finn).hours
+  end
+
   test "the holdleder is relieved by another holdleder, and both are shown as holdleder" do
     save_callout(swap("02:30", @carl, @dina))
     assert_equal %w[Holdleder Holdleder], [ on(@carl), on(@dina) ].map(&:role_label)

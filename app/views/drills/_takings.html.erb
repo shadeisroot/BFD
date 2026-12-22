@@ -6,9 +6,9 @@
 <% row = "flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2" %>
 <% heading = "flex flex-wrap items-baseline justify-between gap-2 font-semibold text-slate-900" %>
 <% small_button = "cursor-pointer whitespace-nowrap rounded-full bg-white px-3 py-1 text-[12.5px] font-bold ring-1 ring-inset" %>
-<% no_show_button = ->(taking) { button_to "Kom ikke", drill_status_path(drill), method: :patch, params: { user_id: taking.user.id, status: "no_show" },
-                                  class: "#{small_button} text-red-700 ring-red-200 hover:bg-red-50", form_class: "ml-auto" } %>
-<% person = ->(taking) { safe_join([ avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold"), tag.b(taking.user.name, class: "font-semibold text-slate-800") ]) } %>
+<% no_show_button = ->(taking) { button_to("Kom ikke", drill_status_path(drill), method: :patch, params: { user_id: taking.user.id, status: "no_show" },
+                                  class: "#{small_button} text-red-700 ring-red-200 hover:bg-red-50", form_class: "ml-auto") unless taking.user.left? } %>
+<% person = ->(taking) { safe_join([ avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold"), tag.b(taking.user.display_name, class: "font-semibold text-slate-800") ]) } %>
 
 <section class="<%= card_class("flex flex-col gap-4 p-5") %>" id="hvem">
   <div class="<%= heading %>">
@@ -40,7 +40,7 @@
       <div class="<%= row %>">
         <%= avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold") %>
         <span class="min-w-0">
-          <b class="block font-semibold text-slate-800"><%= taking.user.name %></b>
+          <b class="block font-semibold text-slate-800"><%= taking.user.display_name %></b>
           <span class="block text-[12.5px] text-slate-500"><%= [ "#{weekday_and_date(taking.held_at)} kl. #{taking.held_at.strftime("%H:%M")}", taking.location, (%("#{taking.attendance.note}") if taking.attendance.note) ].compact.join(" · ") %></span>
         </span>
         <% if taking.done? %>
@@ -60,11 +60,11 @@
         <div class="<%= row %>">
           <%= avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold") %>
           <span class="min-w-0">
-            <b class="block font-semibold text-slate-800"><%= taking.user.name %></b>
+            <b class="block font-semibold text-slate-800"><%= taking.user.display_name %></b>
             <span class="block text-[12.5px] text-slate-500">Kom ikke <%= weekday_and_date(taking.held_at) %>. Har ikke valgt en ny dato endnu.</span>
           </span>
-          <%= button_to "Fortryd", drill_status_path(drill), method: :patch, params: { user_id: taking.user.id, status: "undo" },
-                class: "#{small_button} text-slate-600 ring-slate-300 hover:bg-slate-100", form_class: "ml-auto" %>
+          <%= button_to("Fortryd", drill_status_path(drill), method: :patch, params: { user_id: taking.user.id, status: "undo" },
+                class: "#{small_button} text-slate-600 ring-slate-300 hover:bg-slate-100", form_class: "ml-auto") unless taking.user.left? %>
         </div>
       <% end %>
     </div>
@@ -81,7 +81,7 @@
     <% end %>
     <%= form_with url: drill_status_path(drill), method: :patch, class: "flex flex-wrap gap-2" do |f| %>
       <%= f.hidden_field :status, value: "exempt" %>
-      <%= f.select :user_id, (on_day + moved).sort_by { |t| t.user.name }.map { |t| [ t.user.name, t.user.id ] }, { prompt: "Vælg en person" },
+      <%= f.select :user_id, (on_day + moved).reject { |t| t.user.left? }.sort_by { |t| t.user.name }.map { |t| [ t.user.display_name, t.user.id ] }, { prompt: "Vælg en person" },
             required: true, class: "min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/10", "aria-label": "Person der er fritaget" %>
       <%= f.submit "Sæt som fritaget", class: "cursor-pointer rounded-full bg-white px-4 py-2 font-semibold text-slate-800 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
     <% end %>

@@ -23,7 +23,7 @@
             <small class="block text-xs tabular-nums text-slate-500"><%= same ? "#{people.size} × #{people.first.hours} t" : count_label(people.size, "person", "personer") %></small>
           </span>
           <span class="truncate text-[12.5px] text-slate-500">
-            <%= entry.occurred_on.day %>. <%= short_month(entry.occurred_on) %> · <%= count_label(people.size, "person", "personer") %> · af <%= entry.created_by == Current.user ? "dig" : (entry.created_by&.name || "en tidligere bruger") %>
+            <%= entry.occurred_on.day %>. <%= short_month(entry.occurred_on) %> · <%= count_label(people.size, "person", "personer") %> · af <%= entry.created_by == Current.user ? "dig" : (entry.created_by&.display_name || "en tidligere bruger") %>
           </span>
         <% end %>
       <% end %>

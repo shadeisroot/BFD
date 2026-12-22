@@ -106,10 +106,10 @@ class Paycheck
     end
   end
 
-  # Everyone in the crew for the admin's table: one Paycheck per person (not the admin account), by name.
+  # Everyone in the crew for the admin's table: one Paycheck per person, by name.
   # The call-outs, drills and Andre timer are loaded once for everybody.
   def self.everyone(range)
-    users = User.where.not(role: :admin).includes(:team).order(:name).to_a
+    users = User.crew.includes(:team).order(:name).to_a
     rows = IncidentParticipation.joins(:incident).where(incidents: { occurred_at: range }).includes(:incident).to_a.group_by(&:user_id)
     drills = DrillTaking.within(range, users).group_by { |taking| taking.user.id }
     others = TimeEntryParticipant.joins(:time_entry).merge(TimeEntry.within(range)).includes(:time_entry).to_a.group_by(&:user_id)

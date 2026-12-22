@@ -1,5 +1,5 @@
 <%# Afløsning on a call-out: who took over from whom, by time. Locals: swaps, clocks (in order). %>
-<% person = ->(user) { tag.span(avatar_tag(user, "h-7 w-7 flex-none text-[10px] font-bold") + link_to(user.name, user, class: "hover:underline"), class: "inline-flex items-center gap-2") } %>
+<% person = ->(user) { tag.span(avatar_tag(user, "h-7 w-7 flex-none text-[10px] font-bold") + link_to(user.display_name, user, class: "hover:underline"), class: "inline-flex items-center gap-2") } %>
 <% by_clock = swaps.group_by(&:clock) %>
 
 <section id="afloesning" class="<%= card_class("flex flex-col gap-4 p-6") %>">

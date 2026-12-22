@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include Departure # fratrådt: leaving and coming back
+
   # What the search on Mandskab can search in. auth_object is the person searching: only admins and team leaders
   # may search on address, so a member can't find out where someone lives by trying addresses.
   def self.ransackable_attributes(auth_object = nil)
@@ -54,13 +56,13 @@ class User < ApplicationRecord
   # Danish names for the roles, for showing on the pages.
   ROLE_NAMES = { "member" => "Medlem", "team_leader" => "Holdleder", "admin" => "Administrator" }.freeze
 
-  validates :email, presence: true, uniqueness: true
+  validates :email, presence: true, uniqueness: true, unless: :left?
   validates :name, presence: true
   validates :address, length: { maximum: 100 }
   validates :phone, length: { maximum: 30, possible: true, allow_blank: true }
   validates :radio_number, length: { maximum: 30 }
   validates :crew_number, length: { maximum: 30 }
-  validates :start_date, presence: true
+  validates :start_date, presence: true, unless: :left?
   # At their first login a new user must fill in these themselves (Dine oplysninger, ProfileCompletionsController).
   # Only checked there, so admin can still save a user who hasn't done it yet.
   validates :address, :phone, :date_of_birth, presence: { message: "skal udfyldes" }, on: :profile_completion

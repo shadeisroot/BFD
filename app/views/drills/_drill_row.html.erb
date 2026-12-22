@@ -32,7 +32,7 @@
       <% if drill.leader %>
         <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
           <svg class="<%= icon %>" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.47 15.15a.75.75 0 0 1-.43-.86 7 7 0 0 1 13.92 0 .75.75 0 0 1-.43.86A16.5 16.5 0 0 1 10 17a16.5 16.5 0 0 1-6.53-1.85Z"/></svg>
-          <%= drill.leader.name %>
+          <%= drill.leader.display_name %>
         </span>
       <% end %>
     </div>

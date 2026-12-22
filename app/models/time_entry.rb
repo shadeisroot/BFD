@@ -29,7 +29,7 @@ class TimeEntry < ApplicationRecord
         participant.mark_for_destruction
       end
     end
-    wanted.each { |user_id, hours| participants.build(user_id: user_id, hours: hours) }
+    wanted.slice(*User.crew.where(id: wanted.keys).ids).each { |user_id, hours| participants.build(user_id: user_id, hours: hours) }
   end
 
   # Team leaders and admin can change or delete any entry. A member only one they added, with only themself on it.

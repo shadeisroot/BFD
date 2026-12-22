@@ -172,7 +172,7 @@
         <ul class="flex flex-col gap-2">
           <% crew.each do |participation| %>
             <% user = participation.user %>
-            <% team = user.team %>
+            <% team = user.left? ? participation.team : user.team %>
 
             <li
               id="<%= dom_id(participation) %>"
@@ -187,11 +187,11 @@
                 <span class="min-w-0">
                   <b
                     class="
-                      block truncate font-semibold text-slate-900
+                      block <%= user.left? ? "break-words" : "truncate" %> font-semibold text-slate-900
                       group-hover:underline
                     "
                   >
-                    <%= user.name %>
+                    <%= user.display_name %>
                   </b>
 
                   <small class="text-xs font-bold <%= team_color(team, :text) %>"><%= team_label(team) %></small>

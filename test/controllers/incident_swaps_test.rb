@@ -184,11 +184,9 @@ class IncidentSwapsTest < ActionDispatch::IntegrationTest
     assert_equal({ "Carl" => 8, "Bob" => 4, "Finn" => 4 }, hours)
   end
 
-  test "a call-out with swaps can be deleted, and so can a person on it" do
+  test "a call-out with swaps can be deleted, but not a person on it" do
     save_callout(swap("02:30", @eva, @finn))
-    @finn.destroy!
-    get incident_url(@callout)
-    assert_select "#afloesning p", /Eva Krog\s+tog hjem uden afløser/
+    assert_not @finn.destroy
     assert_difference("IncidentSwap.count", -1) { delete incident_url(@callout) }
     assert_redirected_to incidents_url
   end

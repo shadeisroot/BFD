@@ -25,9 +25,9 @@ module PaychecksHelper
   def swap_notes(participation)
     participation.incident.swaps.filter_map do |swap|
       if swap.in_user_id == participation.user_id
-        "Afløste #{swap.out_user.name} kl. #{swap.clock}"
+        "Afløste #{swap.out_user.display_name} kl. #{swap.clock}"
       elsif swap.out_user_id == participation.user_id
-        swap.in_user ? "Afløst kl. #{swap.clock} af #{swap.in_user.name}" : "Tog hjem kl. #{swap.clock}"
+        swap.in_user ? "Afløst kl. #{swap.clock} af #{swap.in_user.display_name}" : "Tog hjem kl. #{swap.clock}"
       end
     end
   end

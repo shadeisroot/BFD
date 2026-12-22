@@ -28,7 +28,7 @@
         <div class="<%= stat %>">
           <span class="<%= stat_label %>">Scoretavlen</span>
           <span class="<%= stat_value %>"><%= @place ? "#{@place[:place]}." : "—" %><% if @place %><span class="ml-1 text-[13px] font-semibold text-slate-500">plads</span><% end %></span>
-          <span class="<%= stat_sub %>"><%= @place ? "af #{@board.ranked.size}" : "ingen udrykninger i år" %></span>
+          <span class="<%= stat_sub %>"><%= user.left? ? "er ikke med" : (@place ? "af #{@board.ranked.size}" : "ingen udrykninger i år") %></span>
         </div>
       </div>
     </section>

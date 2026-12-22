@@ -3,11 +3,12 @@
 #            No one approves it; they write it themselves ("Jeg kan ikke den dag", MyDrillDatesController).
 #   exempt:  a team leader set them as fritaget. No hours.
 #   no_show: a team leader pressed "Kom ikke" after their day. No hours until they pick a new date, which makes it moved.
+#   attended: they took it on the drill's day. Only written down when someone becomes fratrådt (User::Departure).
 class DrillAttendance < ApplicationRecord
   belongs_to :drill
   belongs_to :user
 
-  enum :status, { moved: 0, exempt: 1, no_show: 2 }, validate: true
+  enum :status, { moved: 0, exempt: 1, no_show: 2, attended: 3 }, validate: true
 
   normalizes :location, :note, with: ->(value) { value.presence }
 

@@ -8,9 +8,10 @@ DrillTaking = Data.define(:drill, :user, :attendance) do
     drills.includes(:attendances).flat_map do |drill|
       by_user = drill.attendances.index_by(&:user_id)
       users.filter_map do |user|
-        next unless drill.for?(user)
+        attendance = by_user[user.id]
+        next unless drill.for?(user, attendance)
 
-        taking = new(drill: drill, user: user, attendance: by_user[user.id])
+        taking = new(drill: drill, user: user, attendance: attendance)
         taking if range.cover?(taking.held_at) && !taking.exempt?
       end
     end
@@ -26,7 +27,7 @@ DrillTaking = Data.define(:drill, :user, :attendance) do
   end
 
   def moved?
-    attendance&.held_at.present? && !exempt?
+    attendance&.held_at.present? && !exempt? && !attendance.attended?
   end
 
   def exempt?

@@ -8,7 +8,7 @@
 
   <%# Right after the user was created: their one-time code for the first login. %>
   <% if flash[:new_user] && flash[:reset_code] %>
-    <%= render "first_login", user: @user, code: flash[:reset_code] %>
+    <%= render "first_login", user: @user, code: flash[:reset_code], done: flash[:new_user] %>
   <% end %>
 
   <%= render "shared/notice" %>
@@ -19,3 +19,5 @@
     <%= render "activity", user: @user %>
   </div>
 </div>
+
+<%= turbo_frame_tag "dialog", target: "_top" %>

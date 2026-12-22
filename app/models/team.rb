@@ -54,7 +54,7 @@ class Team < ApplicationRecord
       return unless @member_ids
 
       users.where.not(id: @member_ids).update_all(team_id: nil)
-      User.where(id: @member_ids).where.not(role: :admin).update_all(team_id: id) # the admin account is not a real person
+      User.crew.where(id: @member_ids).update_all(team_id: id)
       @member_ids = nil
     end
 end

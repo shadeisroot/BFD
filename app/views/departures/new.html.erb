@@ -1,0 +1,37 @@
+<% content_for :title, "Marker som fratrådt" %>
+<% unpaid = @unpaid.select { |_, hours| hours.positive? } %>
+
+<%= render layout: "shared/dialog", locals: { title: "Marker #{@user.name} som fratrådt" } do %>
+  <div>
+    <b class="text-slate-900">Bliver</b>
+    <p>Navnet med (fratrådt), <%= count_label(@callouts, "udrykning", "udrykninger") %> og alle tal i Statistik.</p>
+  </div>
+  <div>
+    <b class="text-slate-900">Slettes for altid</b>
+    <p>Email, mobil, adresse, fødselsdag, startdato, billede, radionr, mandskabsnr, hold og adgangskode.</p>
+  </div>
+  <div>
+    <b class="text-slate-900">Skjules</b>
+    <p>Fra Løndata, Scoretavlen, Mandskab og nye udrykninger.</p>
+  </div>
+
+  <% if unpaid.any? || @coming_drills.any? %>
+    <div class="rounded-xl bg-amber-50 px-3.5 py-3 text-amber-800" id="foerst">
+      <b>Først</b>
+      <ul class="list-disc pl-5">
+        <% if unpaid.any? %>
+          <li>Hent løndata: <%= unpaid.map { |day, hours| "#{count_label(hours, "time", "timer")} i #{DanishDatesHelper::MONTH_NAMES[day.month - 1]}" }.to_sentence %>.</li>
+        <% end %>
+        <% if @coming_drills.any? %>
+          <li>Find en ny leder til <%= count_label(@coming_drills.size, "kommende øvelse", "kommende øvelser") %>:
+            <%= safe_join(@coming_drills.map { |drill| link_to(drill.title, edit_drill_path(drill), class: "font-semibold underline") }, ", ") %>.</li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <p class="font-semibold text-slate-900">Det kan ikke fortrydes.</p>
+  <%= form_with url: user_departure_path(@user) do %>
+    <%= render "shared/dialog_buttons", submit: "Marker som fratrådt", back: @user %>
+  <% end %>
+<% end %>

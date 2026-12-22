@@ -23,6 +23,12 @@ class MultiYearStatisticsTest < ActiveSupport::TestCase
     assert_equal [ 1, 2 ], stats.month_range
   end
 
+  test "categories in every year, most used first and the ones without a category last" do
+    Incident.where(occurred_at: Time.zone.local(2042).all_year).update_all(category_id: 2)
+    Incident.where(occurred_at: Time.zone.local(2041).all_year).update_all(category_id: 14)
+    assert_equal [ [ 2, [ 0, 0, 3, 0 ] ], [ 14, [ 0, 1, 0, 0 ] ], [ nil, [ 3, 0, 0, 5 ] ] ], stats.categories
+  end
+
   test "a period shows the last years, and one that reaches too far back shows all of them" do
     assert_equal [ 3 ], stats.periods
     assert_equal [ 2041, 2042, 2043 ], stats(3).years.map(&:year)

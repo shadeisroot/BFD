@@ -5,6 +5,7 @@
 #   stats.count            # => 152
 #   stats.previous_count   # => 172, the same period last year (nil when last year has no call-outs)
 #   stats.grid[0][2]       # => call-outs on a Monday between 06 and 09
+#   stats.for_category(14) # => the same numbers, only for Brandalarm
 #
 # A year that is over is compared with the whole year before. This year is compared with the year before
 # up to the same date, so 1 January – 15 December 2026 is compared with 1 January – 15 December 2025.
@@ -15,11 +16,20 @@ class Statistics
   # Night is 22–06.
   NIGHT_HOURS = [ 22, 23, 0, 1, 2, 3, 4, 5 ].freeze
 
+  # A category in the year. id is nil for the call-outs without one, previous is nil without a year before.
+  Category = Data.define(:id, :count, :previous)
+
   attr_reader :year, :today
 
-  def initialize(year, today: Date.current)
+  # callouts are the ones to count: all of them, or see for_category.
+  def initialize(year, today: Date.current, callouts: Incident.all)
     @year = year
     @today = today
+    @callouts = callouts
+  end
+
+  def for_category(id)
+    self.class.new(year, today: today, callouts: Incident.where(category_id: id))
   end
 
   # Whether the year is over. This year (and a year after today, which has no call-outs) is not.
@@ -126,6 +136,20 @@ class Statistics
     (count * 7.0 / days).round(1)
   end
 
+  # The categories with call-outs in the year, most used first, and the ones without a category last.
+  def categories
+    @categories ||= begin
+      before = per_category(previous_range) if previous_year?
+      category_counts.map { |id, count| Category.new(id: id, count: count, previous: before && before.fetch(id, 0)) }
+                     .sort_by { |category| [ category.id ? 0 : 1, -category.count, category.id.to_i ] }
+    end
+  end
+
+  # { category_id => call-outs }
+  def category_counts
+    @category_counts ||= per_category(range)
+  end
+
   # --- The year before ---
 
   # Whether the year before has any call-outs at all. Without them there is nothing to compare with.
@@ -137,7 +161,7 @@ class Statistics
 
   # The year before up to the same date (the whole year when this year is over). Nil without call-outs then.
   def previous_count
-    Incident.where(occurred_at: previous_range).count if previous_year?
+    @callouts.where(occurred_at: previous_range).count if previous_year?
   end
 
   def previous_hours
@@ -148,7 +172,7 @@ class Statistics
   def previous_months
     return unless previous_year?
 
-    @previous_months ||= per_month(Incident.where(occurred_at: Time.zone.local(year - 1).all_year).select(:occurred_at))
+    @previous_months ||= per_month(@callouts.where(occurred_at: Time.zone.local(year - 1).all_year).select(:occurred_at))
   end
 
   # The year before at the end of each month (the whole year).
@@ -173,17 +197,21 @@ class Statistics
     end
 
     def incidents
-      @incidents ||= Incident.where(occurred_at: range).select(:id, :occurred_at).to_a
+      @incidents ||= @callouts.where(occurred_at: range).select(:id, :occurred_at).to_a
     end
 
     def participations
-      @participations ||= IncidentParticipation.joins(:incident).merge(Incident.where(occurred_at: range)).select(:user_id).to_a
+      @participations ||= IncidentParticipation.joins(:incident).merge(@callouts.where(occurred_at: range)).select(:user_id).to_a
     end
 
     def hours_between(from, to)
       IncidentParticipation.joins(:incident)
-                           .merge(Incident.where(occurred_at: from.beginning_of_day..to.end_of_day))
+                           .merge(@callouts.where(occurred_at: from.beginning_of_day..to.end_of_day))
                            .pick(IncidentParticipation.hours_sum).to_i
+    end
+
+    def per_category(period)
+      @callouts.where(occurred_at: period).group(:category_id).count
     end
 
     def per_month(list)

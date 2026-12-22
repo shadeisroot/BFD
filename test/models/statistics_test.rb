@@ -58,6 +58,22 @@ class StatisticsTest < ActiveSupport::TestCase
     assert_equal 0.4, @stats.per_week, "4 call-outs over 74 days"
   end
 
+  test "categories, most used first, compared with the same period the year before" do
+    ids = { [ 1, 7 ] => 2, [ 1, 12 ] => 14, [ 3, 2 ] => 14, [ 3, 20 ] => 72 }
+    Incident.where(occurred_at: Time.zone.local(2041).all_year).each { |i| i.update!(category_id: ids[[ i.occurred_at.month, i.occurred_at.day ]]) }
+    Incident.find_by!(occurred_at: Time.zone.local(2041, 3, 2, 8, 50)).update!(category_id: nil)
+    Incident.where(occurred_at: Time.zone.local(2040).all_year).update_all(category_id: 14)
+
+    assert_equal [ [ 14, 2, 2 ], [ 2, 1, 0 ], [ nil, 1, 0 ] ], @stats.categories.map { |c| [ c.id, c.count, c.previous ] }
+
+    alarms = @stats.for_category(14)
+    assert_equal [ 2, 2, 7 ], [ alarms.count, alarms.previous_count, alarms.hours ]
+    assert_equal [ 1, 0, 1 ], alarms.months.first(3)
+    assert_equal 0, @stats.for_category(2).previous_count, "there was a year before, just none of these"
+    assert_equal 1, @stats.for_category(nil).count
+    assert_nil Statistics.new(2040, today: @today).categories.first.previous, "2039 has no call-outs"
+  end
+
   test "a year that is over is compared with the whole year before" do
     stats = Statistics.new(2040, today: @today)
     assert stats.finished?

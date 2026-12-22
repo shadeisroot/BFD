@@ -95,6 +95,10 @@
     </section>
   </div>
 
+  <% if @stats.categories.any? %>
+    <%= render "category_years", years: years, categories: @stats.categories %>
+  <% end %>
+
   <section class="<%= card %> min-w-0 px-6 py-5" id="side_by_side">
     <h2 class="text-base font-bold text-slate-900">Årene ved siden af hinanden</h2>
     <p class="text-[13px] text-slate-500">Tryk på et år for at se det alene.<%= " #{this_year.year} er sammenlignet med samme periode i #{this_year.year - 1}." if this_year.previous_year? %></p>

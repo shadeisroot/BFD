@@ -22,7 +22,7 @@ class HomeController < ApplicationController
 
     # The 8 newest call-outs, and what you did on each (nil = you weren't there). 8 makes the card about as tall as the
     # column beside it (Næste øvelser, Mærkedage, Mit hold).
-    @latest = Incident.order(occurred_at: :desc, id: :desc).limit(LATEST_CALLOUTS).includes(:incident_participations)
+    @latest = Incident.newest_first.limit(LATEST_CALLOUTS).includes(:incident_participations)
     @my_parts = IncidentParticipation.where(user: me, incident: @latest).index_by(&:incident_id)
 
     @marked_days = MarkedDays.new

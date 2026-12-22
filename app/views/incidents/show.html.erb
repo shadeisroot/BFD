@@ -62,7 +62,17 @@
         <dt class="text-slate-500">Dato</dt>
 
         <dd class="font-semibold tabular-nums text-slate-900">
-          <%= @incident.occurred_at&.strftime("%d-%m-%Y kl. %H:%M") || empty %>
+          <%= @incident.occurred_at&.strftime("%d-%m-%Y") || empty %>
+        </dd>
+      </div>
+
+      <div class="<%= row %>">
+        <dt class="text-slate-500">Tider</dt>
+
+        <dd class="flex flex-wrap gap-x-8 gap-y-2 font-semibold tabular-nums text-slate-900">
+          <% { "Udkald" => @incident.occurred_at, "Afgang" => @incident.departed_at, "Ankomst" => @incident.arrived_at }.each do |name, time| %>
+            <span><small class="block text-xs font-medium text-slate-500"><%= name %></small><%= time&.strftime("%H:%M") || empty %></span>
+          <% end %>
         </dd>
       </div>
 

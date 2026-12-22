@@ -1,6 +1,6 @@
 <% content_for :title, "Ny udrykning" %>
 
-<div class="w-full max-w-3xl flex flex-col gap-5">
+<div class="w-full flex flex-col gap-5">
   <%= link_to incidents_path, class: "inline-flex items-center gap-1 self-start rounded-full px-2 py-1 -ml-2 text-sm font-semibold text-slate-500 hover:bg-white hover:text-slate-900" do %>
     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
     Tilbage til udrykninger
@@ -8,5 +8,11 @@
 
   <h1 class="text-2xl font-bold text-slate-900">Ny udrykning</h1>
 
-  <%= render "form", incident: @incident %>
+  <%# The form is 48rem wide (max-w-3xl). On wide screens the newest call-outs fill the space beside it. %>
+  <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,48rem)_minmax(19rem,1fr)]">
+    <div class="min-w-0 max-w-3xl">
+      <%= render "form", incident: @incident %>
+    </div>
+    <%= render "latest", incidents: Incident.newest_first.limit(8) %>
+  </div>
 </div>

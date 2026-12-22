@@ -24,6 +24,9 @@ class Incident < ApplicationRecord
   scope :sort_by_number_desc, -> { order(Arel.sql("#{YEAR_SQL} DESC NULLS LAST, incidents.incident_number DESC NULLS LAST, incidents.id DESC")) }
   scope :sort_by_number_asc,  -> { order(Arel.sql("#{YEAR_SQL} DESC NULLS LAST, incidents.incident_number ASC NULLS LAST, incidents.id ASC")) }
 
+  # The newest call-outs first, for the "Seneste udrykninger" lists.
+  scope :newest_first, -> { order(occurred_at: :desc, id: :desc) }
+
   def self.ransackable_associations(auth_object = nil)
     %w[users]
   end

@@ -3,7 +3,7 @@ class UsersController < ApplicationController
   before_action :require_admin, except: %i[ index show ]
   before_action :set_user, only: %i[ show edit update destroy ]
 
-  # GET /users or /users.json
+  # GET /users
   def index
     @q = User.ransack(params[:q], auth_object: Current.user) # members can't search on address, see User.ransackable_attributes
     # The admin account is not a person in the crew (like on Hold, Scoretavle and Løndata), so it isn't listed.
@@ -29,7 +29,7 @@ class UsersController < ApplicationController
     end
   end
 
-  # GET /users/1 or /users/1.json
+  # GET /users/1
   # Next to the details: the person's numbers this year (the same as on the Scoretavle, which everyone can see),
   # their 5 latest call-outs, and their team.
   def show
@@ -51,7 +51,7 @@ class UsersController < ApplicationController
   def edit
   end
 
-  # POST /users or /users.json
+  # POST /users
   def create
     @user = User.new(user_params)
     # Nobody chooses a password for a new user: it starts with a random one nobody knows, and admin gets a
@@ -60,39 +60,28 @@ class UsersController < ApplicationController
     # They fill in their own address, birthday and mobile at their first login.
     @user.profile_pending = true
 
-    respond_to do |format|
-      if @user.save
-        code = @user.issue_first_login_code!
-        format.html { redirect_to @user, flash: { reset_code: code, new_user: true }, status: :see_other }
-        format.json { render :show, status: :created, location: @user }
-      else
-        format.html { render :new, status: :unprocessable_content }
-        format.json { render json: @user.errors, status: :unprocessable_content }
-      end
+    if @user.save
+      code = @user.issue_first_login_code!
+      redirect_to @user, flash: { reset_code: code, new_user: true }, status: :see_other
+    else
+      render :new, status: :unprocessable_content
     end
   end
 
-  # PATCH/PUT /users/1 or /users/1.json
+  # PATCH/PUT /users/1
   def update
-    respond_to do |format|
-      if @user.update(user_params)
-        format.html { redirect_to @user, notice: "User was successfully updated.", status: :see_other }
-        format.json { render :show, status: :ok, location: @user }
-      else
-        format.html { render :edit, status: :unprocessable_content }
-        format.json { render json: @user.errors, status: :unprocessable_content }
-      end
+    if @user.update(user_params)
+      redirect_to @user, notice: "#{@user.name} er gemt.", status: :see_other
+    else
+      render :edit, status: :unprocessable_content
     end
   end
 
-  # DELETE /users/1 or /users/1.json
+  # DELETE /users/1
   def destroy
     @user.destroy!
 
-    respond_to do |format|
-      format.html { redirect_to users_path, notice: "User was successfully destroyed.", status: :see_other }
-      format.json { head :no_content }
-    end
+    redirect_to users_path, notice: "#{@user.name} er slettet.", status: :see_other
   end
 
   private

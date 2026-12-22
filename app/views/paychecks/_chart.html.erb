@@ -31,8 +31,8 @@
       <% if chosen %>
         <text x="<%= center %>" y="<%= y.(hours) - 6 %>" text-anchor="middle" class="fill-slate-900 text-xs font-bold"><%= hours %></text>
       <% end %>
-      <text x="<%= center %>" y="<%= height - 6 %>" text-anchor="middle" class="<%= chosen ? "fill-slate-900 font-bold" : "fill-slate-500 font-medium" %> text-[11px]"><%= PeriodsHelper::MONTH_NAMES[index].first(3) %></text>
-      <title><%= PeriodsHelper::MONTH_NAMES[index] %> <%= @year %> · <%= hours_label(hours) %></title>
+      <text x="<%= center %>" y="<%= height - 6 %>" text-anchor="middle" class="<%= chosen ? "fill-slate-900 font-bold" : "fill-slate-500 font-medium" %> text-[11px]"><%= DanishDatesHelper::MONTH_NAMES[index].first(3) %></text>
+      <title><%= DanishDatesHelper::MONTH_NAMES[index] %> <%= @year %> · <%= hours_label(hours) %></title>
     <% end %>
     <% if future %>
       <g><%= shape %></g>

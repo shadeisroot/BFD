@@ -25,7 +25,7 @@
     </div>
   <% end %>
 
-  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-6">
+  <section class="<%= card_class("p-6 flex flex-col gap-6") %>">
     <div class="flex flex-col gap-1.5">
       <%= f.label :name, "Navn", class: label %>
       <%= f.text_field :name, maxlength: 30, autocomplete: "off", placeholder: "F.eks. Hold 5", class: input.(:name) %>
@@ -53,7 +53,7 @@
     </fieldset>
   </section>
 
-  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4">
+  <section class="<%= card_class("p-6 flex flex-col gap-4") %>">
     <div class="flex flex-wrap items-baseline justify-between gap-3">
       <h2 class="text-base font-bold text-slate-900">Medlemmer</h2>
       <span class="<%= hint %> tabular-nums" data-team-members-target="count"><%= count_label(members.size, "person", "personer") %> · <%= count_label(members.count(&:team_leader?), "holdleder", "holdledere") %></span>
@@ -90,7 +90,7 @@
 
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2">
-      <%= f.submit team.new_record? ? "Opret hold" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+      <%= f.submit team.new_record? ? "Opret hold" : "Gem ændringer", class: button_class(:submit) %>
       <%= link_to "Annuller", teams_path, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
     </div>
   </div>

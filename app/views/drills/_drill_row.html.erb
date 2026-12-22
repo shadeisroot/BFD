@@ -8,7 +8,7 @@
 
   <span class="self-start rounded-xl py-1.5 text-center leading-tight <%= next_up ? "bg-red-600 text-white" : "bg-slate-100" %>">
     <b class="block text-xl tabular-nums <%= next_up ? "text-white" : "text-slate-900" %>"><%= drill.held_at.strftime("%d") %></b>
-    <span class="text-[11px] font-bold uppercase tracking-wider <%= next_up ? "text-white" : "text-slate-500" %>"><%= danish_month(drill.held_at) %></span>
+    <span class="text-[11px] font-bold uppercase tracking-wider <%= next_up ? "text-white" : "text-slate-500" %>"><%= short_month(drill.held_at) %></span>
   </span>
 
   <div class="flex min-w-0 flex-col gap-1">

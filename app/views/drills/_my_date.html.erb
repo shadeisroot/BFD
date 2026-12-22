@@ -2,19 +2,19 @@
     After "Kom ikke" you must pick a new date. See DrillTaking. %>
 <% hours = tag.b(hours_label(drill.hours)) %>
 <% status = "rounded-xl px-3.5 py-3 leading-relaxed" %>
-<section class="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" id="din-dato">
+<section class="<%= card_class("flex flex-col gap-3 p-5") %>" id="din-dato">
   <h2 class="text-[15px] font-bold text-slate-900">Din dato</h2>
 
   <% if taking.exempt? %>
     <p class="<%= status %> bg-slate-50 text-slate-600">Du er <b>fritaget</b> for denne øvelse og får ingen timer for den.</p>
   <% elsif taking.no_show? %>
-    <p class="<%= status %> bg-red-50 text-red-800"><b>Du kom ikke <%= drill_day(taking.held_at) %>.</b> Vælg en ny dato for at tage øvelsen. Du får dine <%= hours %> den dag.</p>
-    <%= link_to "Vælg ny dato", edit_drill_my_date_path(drill), class: "self-start rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" %>
+    <p class="<%= status %> bg-red-50 text-red-800"><b>Du kom ikke <%= weekday_and_date(taking.held_at) %>.</b> Vælg en ny dato for at tage øvelsen. Du får dine <%= hours %> den dag.</p>
+    <%= link_to "Vælg ny dato", edit_drill_my_date_path(drill), class: button_class(:small, "self-start") %>
   <% elsif taking.done? %>
-    <p class="<%= status %> bg-emerald-50 text-emerald-800">Du tog øvelsen <b><%= drill_day(taking.held_at) %></b> og har fået dine <%= hours %>.</p>
+    <p class="<%= status %> bg-emerald-50 text-emerald-800">Du tog øvelsen <b><%= weekday_and_date(taking.held_at) %></b> og har fået dine <%= hours %>.</p>
   <% else %>
     <p class="<%= status %> <%= taking.moved? ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-800" %>">
-      Du tager øvelsen <b><%= drill_day(taking.held_at) %><%= " kl. #{taking.held_at.strftime("%H:%M")}" if taking.moved? %></b><%= ", #{taking.location}" if taking.moved? && taking.location %>.
+      Du tager øvelsen <b><%= weekday_and_date(taking.held_at) %><%= " kl. #{taking.held_at.strftime("%H:%M")}" if taking.moved? %></b><%= ", #{taking.location}" if taking.moved? && taking.location %>.
       Dine <%= hours %> kommer i Løndata den dag.
     </p>
     <% if taking.attendance&.note %>

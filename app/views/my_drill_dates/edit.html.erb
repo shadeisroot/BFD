@@ -11,12 +11,12 @@
   <% end %>
 
   <div>
-    <p class="text-slate-500"><%= @drill.title %> · <%= drill_day(@drill.held_at) %></p>
+    <p class="text-slate-500"><%= @drill.title %> · <%= weekday_and_date(@drill.held_at) %></p>
     <h1 class="text-2xl font-bold text-slate-900">Hvornår tager du øvelsen?</h1>
   </div>
 
   <%= form_with model: @attendance, url: drill_my_date_path(@drill), method: :patch,
-        class: "flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5" do |f| %>
+        class: card_class("flex flex-col gap-5 p-6") do |f| %>
     <% if @attendance.errors.any? %>
       <ul class="list-disc rounded-xl bg-red-50 px-4 py-3 pl-8 text-red-700 ring-1 ring-inset ring-red-600/15" id="error_explanation">
         <% @attendance.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
@@ -38,7 +38,7 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <%= f.submit "Gem dato", class: "cursor-pointer rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700" %>
+      <%= f.submit "Gem dato", class: button_class(:submit) %>
       <%= link_to "Annuller", @drill, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-50" %>
     </div>
   <% end %>

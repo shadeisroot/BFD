@@ -9,8 +9,6 @@ module HomeHelper
     place: "M16.5 18.75h-9m9 0a3 3 0 0 1 3 3h-15a3 3 0 0 1 3-3m9 0v-3.38c0-.62-.5-1.12-1.13-1.12h-.87m-9.75 0h-.87c-.62 0-1.13.5-1.13 1.12v3.38m11.75-4.5a6 6 0 0 0 3-5.2V3.75h-15v5.8a6 6 0 0 0 3 5.2m9 0a6 6 0 0 1-9 0"
   }.freeze
 
-  DAY_NAMES = %w[søndag mandag tirsdag onsdag torsdag fredag lørdag].freeze
-
   # "Godmorgen" before 10, "Goddag" until 17, then "Godaften" (one word, as Danish writes a greeting).
   def greeting(time = Time.current)
     if time.hour < 10 then "Godmorgen"
@@ -19,14 +17,9 @@ module HomeHelper
     end
   end
 
-  # "søndag 29. november 2026"
-  def long_danish_date(date)
-    "#{DAY_NAMES[date.wday]} #{date.day}. #{PeriodsHelper::MONTH_NAMES[date.month - 1]} #{date.year}"
-  end
-
   # When a mærkedag is: "I morgen" or "14. december". Today's are shown as big cards instead.
   def marked_day_when(day)
-    day.days == 1 ? "I morgen" : "#{day.date.day}. #{PeriodsHelper::MONTH_NAMES[day.date.month - 1]}"
+    day.days == 1 ? "I morgen" : day_and_month(day.date)
   end
 
   # An icon from ICON_PATHS, e.g. home_icon(:cake, "h-4 w-4").

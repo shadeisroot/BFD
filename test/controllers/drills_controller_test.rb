@@ -17,7 +17,7 @@ class DrillsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=kommende] article##{dom_id(@drill)}"
     assert_select "section[aria-labelledby=afholdte] article##{dom_id(drills(:two))}"
     month = drills(:two).held_at
-    assert_select "section[aria-labelledby=afholdte] h3", "#{DrillsHelper::DANISH_MONTH_NAMES[month.month - 1]} #{month.year}"
+    assert_select "section[aria-labelledby=afholdte] h3", "#{DanishDatesHelper::MONTH_NAMES[month.month - 1]} #{month.year}"
   end
 
   test "a coming drill says how long until it, a held one its hours, and the description shows" do

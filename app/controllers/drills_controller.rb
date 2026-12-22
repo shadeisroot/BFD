@@ -3,7 +3,7 @@ class DrillsController < ApplicationController
   before_action :require_leader_or_admin, except: %i[ index show ]
   before_action :set_drill, only: %i[ show edit update destroy ]
 
-  # GET /drills or /drills.json
+  # GET /drills
   # One page: the coming drills first, then the held ones with month headings, 20 at a time (?page=2).
   # ?type=smoke_diving shows only that type, in both parts. At the top: this year's held drills, in all and per type.
   def index
@@ -23,7 +23,7 @@ class DrillsController < ApplicationController
     @type_counts = this_year.group_by(&:drill_type).transform_values(&:size)
   end
 
-  # GET /drills/1 or /drills/1.json, and /drills/1.ics: the calendar file behind Apple Kalender and Anden kalender.
+  # GET /drills/1, and /drills/1.ics: the calendar file behind Apple Kalender and Anden kalender.
   def show
     # A held drill shows the other drills of the same type instead of the calendar card.
     # Your own date for it (nil for the admin account), and for team leaders everyone's.
@@ -36,7 +36,6 @@ class DrillsController < ApplicationController
 
     respond_to do |format|
       format.html
-      format.json
       format.ics do
         # inline, so an iPhone shows the event right away instead of saving a file.
         send_data DrillCalendar.new(@drill, url: drill_url(@drill)).to_ics,
@@ -54,42 +53,31 @@ class DrillsController < ApplicationController
   def edit
   end
 
-  # POST /drills or /drills.json
+  # POST /drills
   def create
     @drill = Drill.new(drill_params)
 
-    respond_to do |format|
-      if @drill.save
-        format.html { redirect_to drills_path, notice: "Øvelsen er oprettet." }
-        format.json { render :show, status: :created, location: @drill }
-      else
-        format.html { render :new, status: :unprocessable_content }
-        format.json { render json: @drill.errors, status: :unprocessable_content }
-      end
+    if @drill.save
+      redirect_to drills_path, notice: "Øvelsen er oprettet."
+    else
+      render :new, status: :unprocessable_content
     end
   end
 
-  # PATCH/PUT /drills/1 or /drills/1.json
+  # PATCH/PUT /drills/1
   def update
-    respond_to do |format|
-      if @drill.update(drill_params)
-        format.html { redirect_to drills_path, notice: "Øvelsen er gemt.", status: :see_other }
-        format.json { render :show, status: :ok, location: @drill }
-      else
-        format.html { render :edit, status: :unprocessable_content }
-        format.json { render json: @drill.errors, status: :unprocessable_content }
-      end
+    if @drill.update(drill_params)
+      redirect_to drills_path, notice: "Øvelsen er gemt.", status: :see_other
+    else
+      render :edit, status: :unprocessable_content
     end
   end
 
-  # DELETE /drills/1 or /drills/1.json
+  # DELETE /drills/1
   def destroy
     @drill.destroy!
 
-    respond_to do |format|
-      format.html { redirect_to drills_path, notice: "Øvelsen er slettet.", status: :see_other }
-      format.json { head :no_content }
-    end
+    redirect_to drills_path, notice: "Øvelsen er slettet.", status: :see_other
   end
 
   private

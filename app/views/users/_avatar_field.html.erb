@@ -3,7 +3,7 @@
     (avatar_crop_controller.js). "Fjern billede" sends remove_avatar=1. Nothing changes until the form is saved. %>
 <% own = user == Current.user %>
 <% button = "inline-flex min-h-10 items-center rounded-full px-4 py-2 font-semibold cursor-pointer" %>
-<section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5"
+<section class="<%= card_class("p-6 flex flex-col gap-5") %>"
          data-controller="avatar-crop" data-avatar-crop-max-size-value="<%= User::AVATAR_MAX_SIZE %>" aria-labelledby="profilbillede">
   <div>
     <h2 id="profilbillede" class="text-base font-bold text-slate-900">Profilbillede</h2>

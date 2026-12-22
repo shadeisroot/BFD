@@ -1,6 +1,6 @@
 <%# The right side of a person's page: their numbers this year, their 5 latest call-outs, and their team.
     Locals: user. Uses @year_score, @place, @board, @total_callouts, @latest and @mates from UsersController#show. %>
-<% card = "flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" %>
+<% card = card_class("flex flex-col gap-3 p-5") %>
 <% more_link = "text-[13px] font-semibold text-red-700 hover:text-red-800" %>
 <% stat = "rounded-xl bg-slate-50 px-3.5 py-3" %>
 <% stat_label = "block text-[12.5px] font-semibold text-slate-500" %>
@@ -52,7 +52,7 @@
             <span class="flex flex-col items-center border-r border-slate-100 pr-3 leading-none">
               <% if incident.occurred_at %>
                 <span class="text-xl font-extrabold tabular-nums text-slate-900"><%= incident.occurred_at.day %></span>
-                <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+                <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month(incident.occurred_at) %></span>
               <% else %>
                 <span class="text-slate-400">—</span>
               <% end %>

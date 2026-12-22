@@ -1,6 +1,6 @@
 <% content_for :title, @drill.title %>
 
-<% card = "rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5" %>
+<% card = card_class %>
 <% row = "grid gap-1 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4 py-3" %>
 <% empty = tag.span("Ikke udfyldt", class: "font-medium text-slate-400") %>
 <% upcoming = @drill.upcoming? %>
@@ -11,15 +11,13 @@
     Øvelser
   <% end %>
 
-  <% if notice.present? %>
-    <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
-  <% end %>
+  <%= render "shared/notice" %>
 
   <%# Header: date, type, title and the buttons %>
   <section class="<%= card %> grid grid-cols-[4.5rem_minmax(0,1fr)] md:grid-cols-[4.5rem_minmax(0,1fr)_auto] items-start gap-x-5 gap-y-4 p-6">
     <span class="rounded-2xl py-2 text-center leading-tight <%= upcoming ? "bg-red-600" : "bg-slate-100" %>">
       <b class="block text-[26px] tabular-nums <%= upcoming ? "text-white" : "text-slate-900" %>"><%= @drill.held_at.strftime("%d") %></b>
-      <span class="text-xs font-bold uppercase tracking-wider <%= upcoming ? "text-white" : "text-slate-500" %>"><%= danish_month(@drill.held_at) %></span>
+      <span class="text-xs font-bold uppercase tracking-wider <%= upcoming ? "text-white" : "text-slate-500" %>"><%= short_month(@drill.held_at) %></span>
     </span>
 
     <div class="flex min-w-0 flex-col gap-1.5">
@@ -28,14 +26,14 @@
       <% end %>
       <h1 class="text-2xl font-bold text-slate-900 text-balance"><%= @drill.title %></h1>
       <p class="text-slate-500 tabular-nums">
-        <%= danish_long_date(@drill.held_at) %> · <%= drill_time_span(@drill) %>
+        <%= weekday_and_full_date(@drill.held_at).upcase_first %> · <%= drill_time_span(@drill) %>
         <% if upcoming %>· <span class="font-semibold text-red-700"><%= drill_countdown(@drill) %></span><% end %>
       </p>
     </div>
 
     <% if Current.user.can_manage_incidents_and_drills? %>
       <div class="col-span-2 md:col-span-1 flex gap-2">
-        <%= link_to "Rediger", edit_drill_path(@drill), class: "rounded-full bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700" %>
+        <%= link_to "Rediger", edit_drill_path(@drill), class: button_class(:medium) %>
         <%= button_to "Slet", @drill, method: :delete, class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
       </div>
     <% end %>
@@ -83,7 +81,7 @@
               <%= link_to other, class: "grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-3 rounded-xl bg-slate-50 p-2.5 hover:bg-slate-100" do %>
                 <span class="text-center leading-tight">
                   <b class="block text-[17px] font-semibold tabular-nums text-slate-800"><%= other.held_at.day %></b>
-                  <span class="text-[10.5px] font-bold uppercase text-slate-500"><%= danish_month(other.held_at) %></span>
+                  <span class="text-[10.5px] font-bold uppercase text-slate-500"><%= short_month(other.held_at) %></span>
                 </span>
                 <span class="min-w-0">
                   <span class="block truncate font-semibold text-slate-800"><%= other.title %></span>

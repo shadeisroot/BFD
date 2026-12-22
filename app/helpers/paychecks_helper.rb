@@ -51,11 +51,6 @@ module PaychecksHelper
                             KIND_BADGES.fetch(kind, "bg-slate-100 text-slate-600 ring-slate-500/15") ])
   end
 
-  # "4. november 2026"
-  def entry_date(date)
-    "#{date.day}. #{PeriodsHelper::MONTH_NAMES[date.month - 1]} #{date.year}"
-  end
-
   # A link to Løndata that keeps the period and the person admin is looking at, and changes what you pass in.
   # E.g. paycheck_link_params(periode: "aar") or paycheck_link_params(person: nil).
   def paycheck_link_params(changes = {})
@@ -75,7 +70,7 @@ module PaychecksHelper
   # "+4 timer mod oktober" / "−2 timer mod 2025", green when up and red when down.
   def compared_to_before(hours, before_hours)
     diff = hours - before_hours
-    before = @mode == "aar" ? (@year - 1).to_s : PeriodsHelper::MONTH_NAMES[(@month - 2) % 12]
+    before = @mode == "aar" ? (@year - 1).to_s : DanishDatesHelper::MONTH_NAMES[(@month - 2) % 12]
     tone = diff.positive? ? "text-emerald-700" : (diff.negative? ? "text-red-700" : "text-slate-500")
     safe_join([ tag.span("#{"+" if diff.positive?}#{"−" if diff.negative?}#{diff.abs} timer", class: tone), " mod #{before}" ])
   end

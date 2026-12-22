@@ -11,9 +11,7 @@
     <%= render "first_login", user: @user, code: flash[:reset_code] %>
   <% end %>
 
-  <% if notice.present? %>
-    <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
-  <% end %>
+  <%= render "shared/notice" %>
 
   <%# The details on the left; this year's numbers, the latest call-outs and the team on the right (under on a phone). %>
   <div class="grid items-start gap-5 xl:grid-cols-2 2xl:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">

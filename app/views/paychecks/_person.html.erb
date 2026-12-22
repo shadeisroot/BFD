@@ -1,6 +1,6 @@
 <%# One person's Løndata: the total with a split by role, the call-outs behind it, and a chart of the year.
     The person themself sees it, and so does admin after picking the person in the table. %>
-<% card = "rounded-2xl bg-white p-5 sm:p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4 min-w-0" %>
+<% card = card_class("p-5 sm:p-6 flex flex-col gap-4 min-w-0") %>
 <% paycheck = @paycheck %>
 <% clock = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-12.25a.75.75 0 0 0-1.5 0V10c0 .2.08.39.22.53l2.5 2.5a.75.75 0 1 0 1.06-1.06l-2.28-2.28V5.75Z"), class: "h-3 w-3 flex-none", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
 <% pin = tag.svg(tag.path(fill_rule: "evenodd", clip_rule: "evenodd", d: "M9.69 18.93a.75.75 0 0 0 .62 0l.01-.01c.1-.05.2-.11.32-.18a17.2 17.2 0 0 0 3.04-2.31C15.4 14.8 17 12.45 17 9.5a7 7 0 1 0-14 0c0 2.95 1.6 5.3 3.32 6.93a17.2 17.2 0 0 0 3.04 2.3l.33.2ZM10 11.25a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5Z"), class: "h-3 w-3 flex-none", viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) %>
@@ -57,7 +57,7 @@
           <%= link_to incident, id: dom_id(participation), class: "grid grid-cols-[3.25rem_minmax(0,1fr)_1.25rem] @2xl:grid-cols-[3.5rem_5.75rem_minmax(0,1fr)_6.5rem_5.25rem_1.25rem] gap-x-[18px] gap-y-1.5 items-center rounded-[14px] bg-white px-4 py-3 @2xl:px-5 @2xl:py-3.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300" do %>
             <div class="row-span-3 @2xl:row-span-1 flex flex-col items-center self-center border-r border-slate-100 pr-3 leading-none">
               <span class="text-xl font-semibold tabular-nums text-slate-800"><%= incident.occurred_at.day %></span>
-              <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+              <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month(incident.occurred_at) %></span>
             </div>
 
             <span class="col-start-3 row-start-1 row-span-3 self-center @2xl:col-start-6 @2xl:row-span-1"><%= chevron %></span>
@@ -98,7 +98,7 @@
         <% in_month = paycheck.participations.select { |p| p.incident.occurred_at.in_time_zone.month == month } %>
         <%= link_to paycheck_path(paycheck_link_params(periode: nil, maaned: month)),
               class: "grid grid-cols-[minmax(0,1fr)_auto_5.25rem] items-center gap-3.5 rounded-xl bg-slate-50 px-4 py-3 hover:bg-slate-100" do %>
-          <span class="font-semibold capitalize text-slate-800"><%= PeriodsHelper::MONTH_NAMES[month - 1] %></span>
+          <span class="font-semibold capitalize text-slate-800"><%= DanishDatesHelper::MONTH_NAMES[month - 1] %></span>
           <span class="text-[13.5px] tabular-nums text-slate-500"><%= count_label(in_month.size, "udrykning", "udrykninger") %></span>
           <span class="<%= hours_pill %>"><%= hours_label(in_month.sum(&:hours)) %></span>
         <% end %>
@@ -128,7 +128,7 @@
         <%= link_to drill, id: dom_id(drill, :paycheck), class: "grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-[18px] gap-y-1 rounded-[14px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-300" do %>
           <div class="flex flex-col items-center border-r border-slate-100 pr-3 leading-none">
             <span class="text-xl font-semibold tabular-nums <%= taking.paid? ? "text-slate-800" : "text-slate-400" %>"><%= taking.held_at.day %></span>
-            <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month_name(taking.held_at) %></span>
+            <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month(taking.held_at) %></span>
           </div>
           <div class="flex min-w-0 flex-col gap-0.5">
             <span class="truncate font-semibold <%= taking.paid? ? "text-slate-800" : "text-slate-500" %>"><%= drill.title %></span>
@@ -136,7 +136,7 @@
               <span class="text-[13px] font-semibold text-red-700">Kom ikke · ingen timer før en ny dato</span>
             <% else %>
               <% if taking.moved? %><span class="text-[13px] text-slate-500">Flyttet fra <%= day_and_month(drill.held_at) %></span><% end %>
-              <% unless taking.done? %><span class="text-[13px] text-slate-500">Kommer <%= drill_day(taking.held_at) %></span><% end %>
+              <% unless taking.done? %><span class="text-[13px] text-slate-500">Kommer <%= weekday_and_date(taking.held_at) %></span><% end %>
             <% end %>
           </div>
           <span class="<%= hours_pill %> <%= "opacity-50" unless taking.paid? %>"><%= hours_label(drill.hours) %></span>
@@ -167,7 +167,7 @@
               class: [ "grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-[18px] gap-y-1 rounded-[14px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5", ("hover:ring-slate-300" if editable) ]) do %>
           <div class="flex flex-col items-center border-r border-slate-100 pr-3 leading-none">
             <span class="text-xl font-semibold tabular-nums text-slate-800"><%= entry.occurred_on.day %></span>
-            <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month_name(entry.occurred_on) %></span>
+            <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-red-600"><%= short_month(entry.occurred_on) %></span>
           </div>
           <div class="flex min-w-0 flex-col gap-1">
             <span class="flex min-w-0 flex-wrap items-center gap-2">

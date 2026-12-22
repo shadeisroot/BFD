@@ -3,7 +3,7 @@ import { hoursText } from "lib/html"
 
 // The crew picker on the call-out form (app/views/incidents/_crew.html.erb).
 // Step 1: tapping a person picks them (they turn red) or takes them off again.
-// Step 2: everyone picked gets a row with a dropdown: Indsat, Chauffør or Ej indsat.
+// Step 2: everyone picked gets a row with a dropdown: Indsat or Ej indsat.
 // The team leader is always on, can't be removed, and has no dropdown. Who drove is marked in step 3, on the vehicles
 // (vehicle_seats_controller.js), which follows what is picked here.
 // Hours follow along: everyone gets the compensation, except Ej indsat who always gets 2.

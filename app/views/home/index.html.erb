@@ -1,23 +1,21 @@
 <% content_for :title, "Forside" %>
 <% me = Current.user %>
 <% today = Date.current %>
-<% month_name = PeriodsHelper::MONTH_NAMES[today.month - 1] %>
-<% card = "flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" %>
+<% month_name = DanishDatesHelper::MONTH_NAMES[today.month - 1] %>
+<% card = card_class("flex flex-col gap-3 p-5") %>
 <% more_link = "text-[13px] font-semibold text-red-700 hover:text-red-800" %>
 
 <%# The page fills the screen's width; the slider grows in width only (see _slider). %>
 <div class="w-full flex flex-col gap-5 text-sm">
   <%# Green messages from pages that send you here, e.g. "Velkommen, Gry! Dine oplysninger er gemt." after the first
       login, or "Din adgangskode er gemt." after a reset. %>
-  <% if notice.present? %>
-    <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice" role="status"><%= notice %></p>
-  <% end %>
+  <%= render "shared/notice" %>
 
   <%# Drills you didn't come to: no hours until you pick a new date (DrillAttendance). %>
   <% @missed_drills.each do |drill| %>
-    <section class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-l-[6px] border-red-600 bg-white px-5 py-4 shadow-sm ring-1 ring-slate-900/5" id="<%= dom_id(drill, :missed) %>">
+    <section class="<%= card_class("flex flex-wrap items-center justify-between gap-3 border-l-[6px] border-red-600 px-5 py-4") %>" id="<%= dom_id(drill, :missed) %>">
       <p class="text-slate-700"><b class="text-slate-900">Du kom ikke til <%= drill.title %>.</b> Vælg en ny dato, så får du dine <%= hours_label(drill.hours) %> den dag.</p>
-      <%= link_to "Vælg ny dato", edit_drill_my_date_path(drill), class: "rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" %>
+      <%= link_to "Vælg ny dato", edit_drill_my_date_path(drill), class: button_class(:small) %>
     </section>
   <% end %>
 
@@ -34,7 +32,7 @@
   <%# The day itself: a birthday or jubilæum gets a big card right under the slider. %>
   <% @marked_days.today.each do |day| %>
     <% person = day.user %>
-    <section class="flex items-center gap-5 overflow-hidden rounded-2xl border-l-[6px] border-red-600 bg-white px-5 py-5 shadow-sm ring-1 ring-slate-900/5 sm:px-7 sm:py-6">
+    <section class="<%= card_class("flex items-center gap-5 overflow-hidden border-l-[6px] border-red-600 px-5 py-5 sm:px-7 sm:py-6") %>">
       <span class="relative flex-none">
         <%= avatar_tag(person, "h-16 w-16 text-xl font-extrabold sm:h-20 sm:w-20 sm:text-2xl") %>
         <span class="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-red-600 text-white ring-4 ring-white"><%= home_icon(day.birthday? ? :cake : :medal, "h-4 w-4") %></span>
@@ -61,13 +59,10 @@
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <h1 class="text-2xl font-bold text-slate-900"><%= greeting %>, <%= me.first_name %></h1>
-      <p class="text-slate-500"><%= long_danish_date(today) %><%= " · #{me.team.name}" if me.team %> · <%= me.role_name %></p>
+      <p class="text-slate-500"><%= weekday_and_full_date(today) %><%= " · #{me.team.name}" if me.team %> · <%= me.role_name %></p>
     </div>
     <% if me.can_manage_incidents_and_drills? %>
-      <%= link_to new_incident_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
-        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z"/></svg>
-        Ny udrykning
-      <% end %>
+      <%= new_link_to "Ny udrykning", new_incident_path %>
     <% end %>
   </div>
 
@@ -81,7 +76,7 @@
      ] %>
   <div class="grid gap-3 sm:grid-cols-3">
     <% stats.each do |icon, label, value, unit, sub, tint, path| %>
-      <%= link_to path, class: "rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-900/15" do %>
+      <%= link_to path, class: card_class("px-5 py-4 hover:ring-slate-900/15") do %>
         <span class="flex items-center gap-2.5">
           <span class="grid h-8 w-8 place-items-center rounded-lg ring-1 ring-inset <%= tint %>"><%= home_icon(icon, "h-[18px] w-[18px]") %></span>
           <span class="text-[13px] font-semibold text-slate-500"><%= label %></span>
@@ -111,7 +106,7 @@
               <span class="flex flex-col items-center border-r border-slate-100 pr-3 leading-none">
                 <% if incident.occurred_at %>
                   <span class="text-xl font-extrabold tabular-nums text-slate-900"><%= incident.occurred_at.day %></span>
-                  <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+                  <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month(incident.occurred_at) %></span>
                 <% else %>
                   <span class="text-slate-400">—</span>
                 <% end %>
@@ -158,11 +153,11 @@
               <%= link_to drill_path(drill), class: "grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 hover:bg-slate-100" do %>
                 <span class="flex flex-col items-center border-r border-slate-200 pr-3 leading-none">
                   <span class="text-xl font-extrabold tabular-nums text-slate-900"><%= at.day %></span>
-                  <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month_name(at) %></span>
+                  <span class="mt-1 text-[11px] font-bold uppercase tracking-wide text-red-600"><%= short_month(at) %></span>
                 </span>
                 <span class="min-w-0">
                   <span class="block truncate font-semibold text-slate-900"><%= drill.title %><%= " · alle hold" if drill.drill_type == "team" %></span>
-                  <span class="block truncate text-[12.5px] text-slate-500"><%= HomeHelper::DAY_NAMES[at.wday] %> kl. <%= at.strftime("%H:%M") %><%= "–#{drill.ends_at.strftime("%H:%M")}" if drill.ends_at %><%= " · #{drill.location}" if drill.location %></span>
+                  <span class="block truncate text-[12.5px] text-slate-500"><%= DanishDatesHelper::DAY_NAMES[at.wday] %> kl. <%= at.strftime("%H:%M") %><%= "–#{drill.ends_at.strftime("%H:%M")}" if drill.ends_at %><%= " · #{drill.location}" if drill.location %></span>
                 </span>
               <% end %>
             <% end %>

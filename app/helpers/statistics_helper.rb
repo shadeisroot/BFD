@@ -1,6 +1,6 @@
 # Words, numbers and the chart for the Statistik page (see Statistics).
 module StatisticsHelper
-  WEEKDAYS = %w[Mandag Tirsdag Onsdag Torsdag Fredag Lørdag Søndag].freeze
+  WEEKDAYS = DanishDatesHelper::DAY_NAMES.rotate(1).map(&:capitalize).freeze # Monday first
   # The heatmap: more call-outs = a darker red. The first is for 0.
   HEAT_COLORS = %w[bg-slate-50 bg-red-50 bg-red-100 bg-red-200 bg-red-300 bg-red-400 bg-red-600].freeze
   # The step between the lines in a chart, for numbers up to 40, 100 … Above that it is 1000.
@@ -15,11 +15,6 @@ module StatisticsHelper
   def slot_label(slot)
     from = slot * Statistics::SLOT_HOURS
     format("kl. %02d–%02d", from, (from + Statistics::SLOT_HOURS) % 24)
-  end
-
-  # "22. juni"
-  def day_label(date)
-    "#{date.day}. #{PeriodsHelper::MONTH_NAMES[date.month - 1]}"
   end
 
   # How dark a heatmap square is: 0 call-outs is grey, the busiest square is the darkest red.

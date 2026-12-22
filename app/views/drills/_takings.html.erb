@@ -10,7 +10,7 @@
                                   class: "#{small_button} text-red-700 ring-red-200 hover:bg-red-50", form_class: "ml-auto" } %>
 <% person = ->(taking) { safe_join([ avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold"), tag.b(taking.user.name, class: "font-semibold text-slate-800") ]) } %>
 
-<section class="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5" id="hvem">
+<section class="<%= card_class("flex flex-col gap-4 p-5") %>" id="hvem">
   <div class="<%= heading %>">
     <h2 class="text-[15px] font-bold">Hvem tager den hvornår</h2>
     <span class="text-[13px] font-medium text-slate-500"><%= on_day.size + moved.size + no_shows.size %> skal tage den · <%= exempt.size %> fritaget</span>
@@ -18,7 +18,7 @@
 
   <div class="flex flex-col gap-2">
     <div class="<%= heading %>">
-      <span><%= drill_day(drill.held_at).capitalize %></span>
+      <span><%= weekday_and_date(drill.held_at).capitalize %></span>
       <span class="text-[13px] font-medium text-slate-500"><%= count_label(on_day.size, "person", "personer") %><%= " · tryk Kom ikke ud for dem, der ikke kom" if !drill.upcoming? && on_day.any? %></span>
     </div>
     <% if drill.upcoming? %>
@@ -41,7 +41,7 @@
         <%= avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold") %>
         <span class="min-w-0">
           <b class="block font-semibold text-slate-800"><%= taking.user.name %></b>
-          <span class="block text-[12.5px] text-slate-500"><%= [ "#{drill_day(taking.held_at)} kl. #{taking.held_at.strftime("%H:%M")}", taking.location, (%("#{taking.attendance.note}") if taking.attendance.note) ].compact.join(" · ") %></span>
+          <span class="block text-[12.5px] text-slate-500"><%= [ "#{weekday_and_date(taking.held_at)} kl. #{taking.held_at.strftime("%H:%M")}", taking.location, (%("#{taking.attendance.note}") if taking.attendance.note) ].compact.join(" · ") %></span>
         </span>
         <% if taking.done? %>
           <%= no_show_button.(taking) %>
@@ -61,7 +61,7 @@
           <%= avatar_tag(taking.user, "h-7 w-7 flex-none text-[11px] font-bold") %>
           <span class="min-w-0">
             <b class="block font-semibold text-slate-800"><%= taking.user.name %></b>
-            <span class="block text-[12.5px] text-slate-500">Kom ikke <%= drill_day(taking.held_at) %>. Har ikke valgt en ny dato endnu.</span>
+            <span class="block text-[12.5px] text-slate-500">Kom ikke <%= weekday_and_date(taking.held_at) %>. Har ikke valgt en ny dato endnu.</span>
           </span>
           <%= button_to "Fortryd", drill_status_path(drill), method: :patch, params: { user_id: taking.user.id, status: "undo" },
                 class: "#{small_button} text-slate-600 ring-slate-300 hover:bg-slate-100", form_class: "ml-auto" %>

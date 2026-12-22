@@ -5,7 +5,7 @@
 <% expires = user.reset_code_expires_at %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
-<section id="adgangskode" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4 text-sm">
+<section id="adgangskode" class="<%= card_class("p-6 flex flex-col gap-4 text-sm") %>">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-base font-bold text-slate-900"><%= user.name %> er oprettet</h2>
     <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[12.5px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">Har ikke logget ind endnu</span>
@@ -25,7 +25,7 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-2">
-    <%= link_to "+ Opret en til", new_user_path, class: "rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" %>
+    <%= link_to "+ Opret en til", new_user_path, class: button_class(:small) %>
     <%= link_to "Til mandskab", users_path, class: "rounded-full bg-white px-4 py-2 font-semibold text-slate-900 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
   </div>
 </section>

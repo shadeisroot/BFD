@@ -2,7 +2,7 @@
 <% person = ->(user) { tag.span(avatar_tag(user, "h-7 w-7 flex-none text-[10px] font-bold") + link_to(user.name, user, class: "hover:underline"), class: "inline-flex items-center gap-2") } %>
 <% by_clock = swaps.group_by(&:clock) %>
 
-<section id="afloesning" class="flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5">
+<section id="afloesning" class="<%= card_class("flex flex-col gap-4 p-6") %>">
   <h2 class="text-base font-bold text-slate-900">Afløsning</h2>
   <% clocks.each do |clock| %>
     <div class="flex flex-col gap-2">

@@ -3,23 +3,18 @@
 <% on_teams = @teams.sum { |team| team.users.size } %>
 
 <div class="w-full flex flex-col gap-5 text-sm">
-  <% if notice.present? %>
-    <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
-  <% end %>
+  <%= render "shared/notice" %>
 
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <h1 class="text-2xl font-bold text-slate-900">Hold</h1>
       <p class="text-slate-500 tabular-nums"><%= count_label(@teams.size, "hold", "hold") %> · <%= on_teams %> på et hold · <%= @without_team.size %> uden hold</p>
     </div>
-    <%= link_to new_team_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
-      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z" /></svg>
-      Nyt hold
-    <% end %>
+    <%= new_link_to "Nyt hold", new_team_path %>
   </div>
 
   <% if @teams.empty? %>
-    <div class="rounded-2xl bg-white px-5 py-10 text-center text-slate-500 shadow-sm ring-1 ring-slate-900/5">
+    <div class="<%= card_class("px-5 py-10 text-center text-slate-500") %>">
       Der er ingen hold endnu. Tryk på "Nyt hold" for at oprette det første.
     </div>
   <% else %>
@@ -91,7 +86,7 @@
   <% end %>
 
   <%# Uden hold: the people on no team, as name tags. Their team is set on the team's Rediger page. %>
-  <section class="flex flex-col gap-3 rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-900/5">
+  <section class="<%= card_class("flex flex-col gap-3 px-5 py-4") %>">
     <div class="flex flex-wrap items-baseline gap-x-2.5">
       <h2 class="text-[17px] font-extrabold text-slate-900">Uden hold</h2>
       <span class="text-[13px] tabular-nums text-slate-500"><%= count_label(@without_team.size, "person", "personer") %></span>

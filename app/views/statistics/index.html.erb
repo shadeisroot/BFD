@@ -15,21 +15,24 @@
       </p>
     </div>
 
-    <%# ‹ 2026 › Greyed arrows where there is no year to go to. %>
-    <nav class="flex items-center gap-1 rounded-full bg-white p-1 ring-1 ring-slate-900/10" aria-label="Vælg år">
-      <% arrow = "grid h-9 w-9 place-items-center rounded-full text-lg" %>
-      <% if @prev %>
-        <%= link_to "‹", statistics_path(aar: @prev), class: "#{arrow} text-slate-700 hover:bg-slate-100", aria: { label: "Forrige år" } %>
-      <% else %>
-        <span class="<%= arrow %> text-slate-300" aria-hidden="true">‹</span>
-      <% end %>
-      <b class="min-w-16 text-center text-base tabular-nums text-slate-900"><%= @year %></b>
-      <% if @next %>
-        <%= link_to "›", statistics_path(aar: @next), class: "#{arrow} text-slate-700 hover:bg-slate-100", aria: { label: "Næste år" } %>
-      <% else %>
-        <span class="<%= arrow %> text-slate-300" aria-hidden="true">›</span>
-      <% end %>
-    </nav>
+    <div class="flex flex-wrap gap-2.5">
+      <%= render "mode" %>
+      <%# ‹ 2026 › Greyed arrows where there is no year to go to. %>
+      <nav class="flex items-center gap-1 rounded-full bg-white p-1 ring-1 ring-slate-900/10" aria-label="Vælg år">
+        <% arrow = "grid h-9 w-9 place-items-center rounded-full text-lg" %>
+        <% if @prev %>
+          <%= link_to "‹", statistics_path(aar: @prev), class: "#{arrow} text-slate-700 hover:bg-slate-100", aria: { label: "Forrige år" } %>
+        <% else %>
+          <span class="<%= arrow %> text-slate-300" aria-hidden="true">‹</span>
+        <% end %>
+        <b class="min-w-16 text-center text-base tabular-nums text-slate-900"><%= @year %></b>
+        <% if @next %>
+          <%= link_to "›", statistics_path(aar: @next), class: "#{arrow} text-slate-700 hover:bg-slate-100", aria: { label: "Næste år" } %>
+        <% else %>
+          <span class="<%= arrow %> text-slate-300" aria-hidden="true">›</span>
+        <% end %>
+      </nav>
+    </div>
   </div>
 
   <%# The key numbers. Call-outs and hours are compared with the year before. %>
@@ -41,7 +44,7 @@
       <% hero = i.zero? %>
       <div class="flex flex-col gap-1 rounded-2xl px-[18px] py-4 shadow-sm ring-1 <%= hero ? "col-span-2 md:col-span-1 bg-slate-900 ring-slate-900 text-white" : "bg-white ring-slate-900/5 text-slate-900" %>">
         <span class="text-[13px] font-semibold <%= hero ? "text-slate-400" : "text-slate-500" %>"><%= label %></span>
-        <b class="text-3xl font-extrabold tabular-nums tracking-tight"><%= stat_number(now) %></b>
+        <b class="text-2xl font-extrabold tabular-nums tracking-tight sm:text-3xl"><%= stat_number(now) %></b>
         <span class="text-[12.5px] <%= hero ? "text-slate-400" : "text-slate-500" %>">
           <% if (change = stat_change(now, before)) %>
             <span class="mr-1 inline-block rounded-full px-2 py-px text-xs font-bold <%= hero ? "bg-slate-800 text-slate-200" : "bg-slate-100 text-slate-700" %>"><%= change %></span>
@@ -58,11 +61,7 @@
          [ "Om natten", "#{@stats.percent(@stats.night)}%", "#{count_label(@stats.night, "udrykning", "udrykninger")} kl. 22–06" ],
          [ "I weekenden", "#{@stats.percent(@stats.weekend)}%", "#{count_label(@stats.weekend, "udrykning", "udrykninger")} lørdag–søndag" ]
        ].each do |label, value, note| %>
-      <div class="flex flex-col gap-1 rounded-2xl bg-white px-[18px] py-4 text-slate-900 shadow-sm ring-1 ring-slate-900/5">
-        <span class="text-[13px] font-semibold text-slate-500"><%= label %></span>
-        <b class="text-3xl font-extrabold tabular-nums tracking-tight"><%= value %></b>
-        <span class="text-[12.5px] text-slate-500"><%= note %></span>
-      </div>
+      <%= render "number", label: label, value: value, note: note %>
     <% end %>
   </div>
 
@@ -82,9 +81,7 @@
 
         <div class="flex rounded-full bg-slate-100 p-[3px]">
           <% { "month" => "Pr. måned", "total" => "Året indtil nu" }.each do |view, label| %>
-            <button type="button" class="cursor-pointer rounded-full px-3 py-1.5 text-[13px] font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-slate-900 aria-pressed:shadow-sm"
-                    aria-pressed="<%= view == "month" %>" data-view="<%= view %>"
-                    data-statistics-target="tab" data-action="statistics#show"><%= label %></button>
+            <%= render "tab", view: view, label: label, pressed: view == "month" %>
           <% end %>
         </div>
       </div>
@@ -139,11 +136,7 @@
         <% end %>
       </div>
 
-      <div class="flex items-center gap-1.5 text-[11.5px] text-slate-500" aria-hidden="true">
-        Færre
-        <% StatisticsHelper::HEAT_COLORS.drop(1).each do |color| %><span class="h-2.5 w-[18px] rounded-[3px] <%= color %>"></span><% end %>
-        Flere
-      </div>
+      <%= render "heat_scale" %>
 
       <% weekday, slot, day = @stats.busiest_weekday, @stats.busiest_slot, @stats.busiest_day %>
       <div class="grid grid-cols-2 gap-2.5">
@@ -163,6 +156,5 @@
     </section>
   </div>
 
-  <div class="pointer-events-none fixed z-50 rounded-[10px] bg-slate-900 px-3 py-2 text-[12.5px] leading-snug whitespace-nowrap text-white shadow-lg"
-       data-statistics-target="tip" hidden></div>
+  <%= render "tip" %>
 </div>

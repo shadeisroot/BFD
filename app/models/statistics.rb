@@ -110,6 +110,11 @@ class Statistics
     busiest(grid.transpose.map(&:sum))
   end
 
+  # The month with the most call-outs, 0 = January, and how many. Nil when there are no call-outs.
+  def busiest_month
+    busiest(months)
+  end
+
   # The single day with the most call-outs, and how many: [Date, 4]. The earliest day wins a tie.
   def busiest_day
     incidents.group_by { |i| i.occurred_at.to_date }.min_by { |day, list| [ -list.size, day ] }&.then { |day, list| [ day, list.size ] }

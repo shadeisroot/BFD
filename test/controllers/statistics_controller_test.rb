@@ -43,4 +43,45 @@ class StatisticsControllerTest < ActionDispatch::IntegrationTest
       assert_select "b", "2025", "a year before the first call-out shows the first year"
     end
   end
+
+  test "several years side by side" do
+    [ 2020, 2023, 2023, 2024 ].each { |year| Incident.create!(occurred_at: Time.zone.local(year, 5, 1, 10), compensation: 3) }
+    sign_in_as(users(:two))
+    travel_to Time.zone.local(2026, 12, 15, 12) do
+      get yearly_statistics_url
+      assert_response :success
+      assert_select "p", /2022 – 15\. december 2026 · 2026 er ikke slut/
+      assert_select "a[aria-current=page]", "Flere år"
+      assert_select "a[aria-current=page]", "5 år"
+      assert_select "#key_numbers", /Udrykninger i alt\s+5/ # the three here and the two fixtures
+      assert_select "#key_numbers", /I gennemsnit pr\. år\s+1\s+4 hele år, 2022–2025/
+      assert_select "#key_numbers", /Travleste år\s+2023/
+      assert_select "#key_numbers", /Travleste måned\s+Maj/
+      assert_select "#year_by_year [data-view=count] a", 5
+      assert_select "#year_by_year [data-view=hours][hidden]"
+      assert_select "#month_by_month [data-tip^=?]", "Maj 2023", text: "2"
+      assert_select "#side_by_side tbody tr", 5
+      assert_select "#side_by_side a[href=?]", statistics_path(aar: 2023), text: "2023"
+
+      get yearly_statistics_url(periode: 3)
+      assert_select "#side_by_side tbody tr", 3
+      get yearly_statistics_url(periode: "alle")
+      assert_select "#side_by_side tbody tr", 7
+    end
+  end
+
+  test "several years while there is only one" do
+    sign_in_as(users(:two))
+    travel_to Time.zone.local(2026, 12, 15, 12) do
+      get yearly_statistics_url
+      assert_response :success
+      assert_select "nav[aria-label=Periode]", 0, "nothing to choose between"
+      assert_select "#key_numbers", /Første år er ikke slut/
+
+      Incident.destroy_all
+      get yearly_statistics_url
+      assert_response :success
+      assert_select "#key_numbers", /Ingen udrykninger/
+    end
+  end
 end

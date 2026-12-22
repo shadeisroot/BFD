@@ -1,0 +1,29 @@
+<%# A bar per year with its number on top. This year is lighter, because it is not over. Click a bar to see the year alone.
+    Locals: years (Statistics, oldest first), measure (:count or :hours), hidden, tip_action. %>
+<% max, step = chart_scale(years.map(&measure).max) %>
+<div class="overflow-x-auto" data-statistics-target="view" data-view="<%= measure %>" <%= "hidden" if hidden %>>
+  <div class="relative flex h-64 pt-6 pb-7 pl-11">
+    <%# Grid lines and their numbers, from the bottom up. %>
+    <div class="pointer-events-none absolute inset-x-0 top-6 bottom-7" aria-hidden="true">
+      <% (0..max).step(step) do |value| %>
+        <div class="absolute right-0 left-11 border-t <%= value.zero? ? "border-slate-300" : "border-slate-100" %>" style="bottom: <%= value * 100 / max %>%">
+          <span class="absolute right-full -top-2 pr-2 text-[11px] leading-4 tabular-nums text-slate-400"><%= stat_number(value) %></span>
+        </div>
+      <% end %>
+    </div>
+
+    <% years.each do |stats| %>
+      <% value = stats.public_send(measure) %>
+      <%= link_to statistics_path(aar: stats.year),
+                  class: "relative flex h-full min-w-[26px] flex-1 flex-col items-center justify-end rounded-t-lg hover:bg-slate-900/[.03]",
+                  aria: { label: year_summary(stats).tr("\n", " ") },
+                  data: { tip: year_summary(stats), action: tip_action } do %>
+        <%# The bar's height is a share of the chart. The number sits on top of it. %>
+        <span class="relative w-3/5 max-w-16 rounded-t <%= stats.finished? ? "bg-red-600" : "bg-red-300" %>" style="height: <%= (value * 100.0 / max).round(1) %>%">
+          <b class="absolute bottom-full left-1/2 -translate-x-1/2 pb-1 text-[10px] tabular-nums sm:text-xs text-slate-900"><%= stat_number(value) %></b>
+        </span>
+        <span class="absolute top-full pt-1.5 text-[10px] font-semibold sm:text-xs text-slate-500"><%= stats.year %></span>
+      <% end %>
+    <% end %>
+  </div>
+</div>

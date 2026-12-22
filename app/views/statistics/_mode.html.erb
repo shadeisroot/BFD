@@ -1,0 +1,5 @@
+<%# "Ét år | Flere år" at the top of both Statistik pages. %>
+<nav class="flex rounded-full bg-white p-1 ring-1 ring-slate-900/10" aria-label="Visning">
+  <%= stat_pill "Ét år", statistics_path, current: action_name == "index" %>
+  <%= stat_pill "Flere år", yearly_statistics_path, current: action_name == "years" %>
+</nav>

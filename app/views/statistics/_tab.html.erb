@@ -1,0 +1,4 @@
+<%# A button that shows one of a card's charts (statistics_controller.js). Locals: view, label, pressed. %>
+<button type="button" class="cursor-pointer rounded-full px-3 py-1.5 text-[13px] font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-slate-900 aria-pressed:shadow-sm"
+        aria-pressed="<%= pressed %>" data-view="<%= view %>"
+        data-statistics-target="tab" data-action="statistics#show"><%= label %></button>

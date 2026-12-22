@@ -15,7 +15,7 @@ class PaychecksController < ApplicationController
     @month = (params[:maaned].presence || last_month.month).to_i.clamp(1, 12)
     range = @mode == "aar" ? Time.zone.local(@year).all_year : Time.zone.local(@year, @month).all_month
 
-    @person = Current.user.admin? ? User.where.not(role: :admin).find_by(id: params[:person]) : Current.user
+    @person = Current.user.admin? ? User.crew.find_by(id: params[:person]) : Current.user
 
     # The CSV file for payroll is admin only, and is the table of everyone.
     if request.format.csv?

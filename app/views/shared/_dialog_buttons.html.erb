@@ -1,0 +1,6 @@
+<%# Annuller and the red button under a box (shared/_dialog). Annuller closes the box, and without JavaScript it goes back.
+    Locals: submit (what the red button says), back. %>
+<div class="flex flex-wrap justify-end gap-2">
+  <%= link_to "Annuller", back, data: { action: "dialog#cancel" }, class: "rounded-full bg-white px-4 py-2 font-semibold text-slate-900 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
+  <%= button_tag submit, class: button_class(:medium) %>
+</div>

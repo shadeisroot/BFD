@@ -37,7 +37,8 @@ class DrillTest < ActiveSupport::TestCase
 
   test "deleting the leader keeps the drill" do
     drill = drills(:one)
-    drill.leader.destroy
+    drill.leader.incident_participations.delete_all
+    drill.leader.destroy!
     assert_nil drill.reload.leader_id
   end
 

@@ -1,13 +1,13 @@
 <%# Right after "Opret bruger": the new person's one-time code for their first login, shown this once.
     "+ Opret en til" goes straight to an empty form, so several new people are made one after another.
-    JavaScript: clipboard_controller.js (Kopiér). Locals: user, code. %>
+    JavaScript: clipboard_controller.js (Kopiér). Locals: user, code, done ("oprettet" or "genaktiveret"). %>
 <% first = user.first_name %>
 <% expires = user.reset_code_expires_at %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <section id="adgangskode" class="<%= card_class("p-6 flex flex-col gap-4 text-sm") %>">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-base font-bold text-slate-900"><%= user.name %> er oprettet</h2>
+    <h2 class="text-base font-bold text-slate-900"><%= user.name %> er <%= done %></h2>
     <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[12.5px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">Har ikke logget ind endnu</span>
   </div>
 

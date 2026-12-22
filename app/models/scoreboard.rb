@@ -23,21 +23,14 @@ class Scoreboard
     @incident_count ||= incidents.count
   end
 
-  # Everyone gets a line, also the people with 0. Administrators are left out of the scoreboard.
-  # Every role counts as a call-out, also Ej indsat. Ej indsat always gets 2 hours, the others the compensation
-  # (IncidentParticipation.hours_sum, the same rule as IncidentParticipation#hours).
+  # Everyone in the crew gets a line, also the people with 0.
   def scores
-    @scores ||= begin
-      # One query, e.g. [[2, 2, 7], [9, 1, 4]] = [user_id, call-outs, hours]
-      counts = IncidentParticipation.joins(:incident).merge(incidents)
-                                    .group(:user_id)
-                                    .pluck(:user_id, Arel.sql("COUNT(*)"), IncidentParticipation.hours_sum)
-      totals = counts.to_h { |user_id, n, hours| [ user_id, { incidents: n, hours: hours.to_i } ] }
+    @scores ||= User.crew.includes(:team, avatar_attachment: :blob).order(:name).map { |user| { user: user, **numbers_for(user) } }
+  end
 
-      User.where.not(role: :admin).includes(:team, avatar_attachment: :blob).order(:name).map do |user|
-        { user: user, **totals.fetch(user.id, { incidents: 0, hours: 0 }) }
-      end
-    end
+  # One person's call-outs and hours, also for someone who is fratrådt and not on the board.
+  def numbers_for(user)
+    totals.fetch(user.id, { incidents: 0, hours: 0 })
   end
 
   # The teams with their members now (size) and the call-outs and hours they had in the period, by the team people
@@ -45,15 +38,15 @@ class Scoreboard
   # Teams with nobody on them and nothing in the period are left out.
   def teams
     @teams ||= begin
-      totals = IncidentParticipation.joins(:incident).merge(incidents).where.not(team_id: nil)
+      by_team = IncidentParticipation.joins(:incident).merge(incidents).where.not(team_id: nil)
                                     .group(:team_id)
                                     .pluck(:team_id, Arel.sql("COUNT(*)"), IncidentParticipation.hours_sum)
                                     .to_h { |team_id, n, hours| [ team_id, { incidents: n, hours: hours.to_i } ] }
-      sizes = User.where.not(role: :admin).where.not(team_id: nil).group(:team_id).count
+      sizes = User.crew.where.not(team_id: nil).group(:team_id).count
       Team.ordered.filter_map do |team|
-        next unless sizes.key?(team.id) || totals.key?(team.id)
+        next unless sizes.key?(team.id) || by_team.key?(team.id)
 
-        { team: team, size: sizes.fetch(team.id, 0), **totals.fetch(team.id, { incidents: 0, hours: 0 }) }
+        { team: team, size: sizes.fetch(team.id, 0), **by_team.fetch(team.id, { incidents: 0, hours: 0 }) }
       end
     end
   end
@@ -81,4 +74,14 @@ class Scoreboard
   def place_of(user)
     ranked.find { |s| s[:user] == user }
   end
+  private
+    # { user_id => { incidents: 12, hours: 40 } }, in one query.
+    # Every role counts as a call-out, also Ej indsat. Ej indsat always gets 2 hours, the others the compensation
+    # (IncidentParticipation.hours_sum, the same rule as IncidentParticipation#hours).
+    def totals
+      @totals ||= IncidentParticipation.joins(:incident).merge(incidents)
+                                       .group(:user_id)
+                                       .pluck(:user_id, Arel.sql("COUNT(*)"), IncidentParticipation.hours_sum)
+                                       .to_h { |user_id, n, hours| [ user_id, { incidents: n, hours: hours.to_i } ] }
+    end
 end

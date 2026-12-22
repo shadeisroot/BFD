@@ -1,0 +1,15 @@
+<% content_for :title, "Genaktivér" %>
+<% error = @user.errors[:email].any? %>
+
+<%= render layout: "shared/dialog", locals: { title: "Genaktivér #{@user.name}" } do %>
+  <p>De gamle oplysninger er slettet. Skriv en email, så laver appen en engangskode. Resten udfylder <%= @user.first_name %> selv ved første login.</p>
+  <%= form_with model: @user, url: user_return_path(@user), method: :post, class: "flex flex-col gap-4" do |f| %>
+    <div class="flex flex-col gap-1.5">
+      <%= f.label :email, "Email", class: "font-semibold text-slate-900" %>
+      <%= f.email_field :email, required: true, autocomplete: "off", placeholder: "navn@example.dk",
+            class: [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-red-500/10", error ? "border-red-400" : "border-slate-300 focus:border-red-500" ] %>
+      <% if error %><p class="font-medium text-red-700" id="email_error">Emailen er allerede i brug eller mangler.</p><% end %>
+    </div>
+    <%= render "shared/dialog_buttons", submit: "Genaktivér", back: @user %>
+  <% end %>
+<% end %>

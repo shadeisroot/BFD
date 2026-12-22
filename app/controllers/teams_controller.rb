@@ -7,7 +7,7 @@ class TeamsController < ApplicationController
 
   def index
     @teams = Team.ordered.includes(users: { avatar_attachment: :blob })
-    @without_team = User.where(team_id: nil).where.not(role: :admin).with_attached_avatar.order(:name)
+    @without_team = User.crew.where(team_id: nil).with_attached_avatar.order(:name)
     @year_callouts = Incident.where(occurred_at: Time.current.all_year).count # for "89 % af årets 152"
 
     # This year's numbers per team: call-outs where someone from the team was on, and the team's hours together.

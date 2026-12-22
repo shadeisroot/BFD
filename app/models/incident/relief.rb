@@ -26,7 +26,7 @@ module Incident::Relief
   private
     # lines: from the form, [ { clock:, out_user_id:, in_user_id:, out_hours:, in_hours: } ].
     def build_swaps(lines)
-      people = User.where.not(role: :admin).where(id: lines.flat_map { |line| line.values_at(:out_user_id, :in_user_id) }).index_by(&:id)
+      people = pickable_people.where(id: lines.flat_map { |line| line.values_at(:out_user_id, :in_user_id) }).index_by(&:id)
 
       swaps.each(&:mark_for_destruction)
       lines.each do |line|

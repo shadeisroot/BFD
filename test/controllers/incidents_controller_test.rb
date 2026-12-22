@@ -231,6 +231,7 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller=category-picker] button[data-id]", 2
     assert_select "button[data-id='14'][title='Brugt 2 gange de sidste 12 måneder']", "Brandalarm"
     assert_select "button[data-id] + button[data-id='2']", "Trafik ulykke"
+    assert_select "[data-controller=category-picker] input[data-category-picker-target=description]" # it writes the name here
   end
 
   test "Afgang and Ankomst are saved as typed and shown with Udkald" do

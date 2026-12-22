@@ -37,7 +37,7 @@ class UsersController < ApplicationController
     @year_score = @board.scores.find { |s| s[:user] == @user } # nil for the admin account, which isn't on the board
     @place = @board.place_of(@user)
     @total_callouts = @user.incident_participations.count
-    @latest = @user.incident_participations.joins(:incident).merge(Incident.order(occurred_at: :desc, id: :desc))
+    @latest = @user.incident_participations.joins(:incident).merge(Incident.newest_first)
                    .includes(:incident, :vehicle).limit(5)
     @mates = @user.team ? @user.team.users.with_attached_avatar.order(:name).to_a : []
   end

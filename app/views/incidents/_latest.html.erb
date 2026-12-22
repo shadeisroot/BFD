@@ -1,0 +1,29 @@
+<%# The newest call-outs beside the form on wide screens, to see if this one is already written. The card follows along
+    when you scroll. The links open in a new tab, so what is already typed in the form is not lost. %>
+<aside class="sticky top-5 hidden max-h-[calc(100vh-2.5rem)] flex-col gap-4 overflow-y-auto rounded-2xl bg-white p-5 text-sm shadow-sm ring-1 ring-slate-900/5 xl:flex">
+  <h2 class="text-base font-bold text-slate-900">Seneste udrykninger</h2>
+  <% if incidents.empty? %>
+    <p class="text-slate-400">Ingen udrykninger endnu.</p>
+  <% else %>
+    <div class="flex flex-col gap-1">
+      <% incidents.each do |incident| %>
+        <%= link_to incident, target: "_blank", rel: "noopener", class: "grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg p-1.5 hover:bg-slate-50" do %>
+          <span class="flex flex-col items-center leading-none">
+            <% if incident.occurred_at %>
+              <span class="text-base font-semibold tabular-nums text-slate-800"><%= incident.occurred_at.day %></span>
+              <span class="mt-0.5 text-[10px] font-bold uppercase text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+            <% else %>
+              <span class="text-slate-400">—</span>
+            <% end %>
+          </span>
+          <span class="min-w-0">
+            <span class="block truncate font-semibold text-slate-800"><%= incident.incident_description.presence || "Ingen beskrivelse" %></span>
+            <span class="block truncate text-[12.5px] text-slate-500">
+              <%= [ "Udr. #{incident.incident_number}", incident.occurred_at&.strftime("kl. %H:%M"), incident.address.presence || "Intet sted" ].compact.join(" · ") %>
+            </span>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</aside>

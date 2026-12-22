@@ -232,4 +232,42 @@ class IncidentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "button[data-id='14'][title='Brugt 2 gange de sidste 12 måneder']", "Brandalarm"
     assert_select "button[data-id] + button[data-id='2']", "Trafik ulykke"
   end
+
+  test "Afgang and Ankomst are saved as typed and shown with Udkald" do
+    callout = incidents(:one)
+    callout.update!(occurred_at: Time.zone.local(2026, 7, 5, 23, 55))
+    patch incident_url(callout), params: { incident: { departed_at: "23:59", arrived_at: "00:06" } }
+
+    get incident_url(callout)
+    assert_select "dd span", /Udkald\s*23:55/
+    assert_select "dd span", /Afgang\s*23:59/
+    assert_select "dd span", /Ankomst\s*00:06/
+
+    get edit_incident_url(callout)
+    assert_select "input[type=time][name='incident[departed_at]'][value='23:59']"
+    assert_select "input[type=time][name='incident[arrived_at]'][value='00:06']"
+  end
+
+  test "Afgang and Ankomst can be left empty" do
+    callout = incidents(:one)
+    patch incident_url(callout), params: { incident: { departed_at: "", arrived_at: "" } }
+    assert_redirected_to incident_url(callout)
+    get incident_url(callout)
+    assert_select "dd span", /Ankomst\s*Ikke udfyldt/
+  end
+
+  test "the 8 newest call-outs stand beside the new form, also after an error, but not when editing" do
+    newest = Incident.create!(occurred_at: Time.zone.local(2030, 1, 2, 3, 4), compensation: 1, incident_description: "Nyeste", address: "Brejning")
+
+    get new_incident_url
+    assert_select "aside a[target=_blank]", 8
+    assert_select "aside a:first-of-type[href='#{incident_path(newest)}']", /Nyeste\s*Udr\. 1 · kl\. 03:04 · Brejning/
+
+    post incidents_url, params: { incident: { compensation: -1 } }
+    assert_response :unprocessable_entity
+    assert_select "aside a[target=_blank]", 8
+
+    get edit_incident_url(newest)
+    assert_select "aside a[target=_blank]", 0
+  end
 end

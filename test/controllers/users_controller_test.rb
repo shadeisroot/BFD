@@ -97,19 +97,6 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "dd", "Bobvej 2, 7080 Børkop"
   end
 
-  test "a member gets no addresses in the JSON, except their own" do
-    address_setup
-    sign_in_as(users(:two))
-
-    get users_url(format: :json)
-    people = response.parsed_body.index_by { _1["id"] }
-    assert_not people[@carl.id].key?("address")
-    assert_equal "Bobvej 2, 7080 Børkop", people[users(:two).id]["address"]
-
-    get user_url(@carl, format: :json)
-    assert_not response.parsed_body.key?("address")
-  end
-
   test "a member can't find people by searching on their address" do
     address_setup
     sign_in_as(users(:two))

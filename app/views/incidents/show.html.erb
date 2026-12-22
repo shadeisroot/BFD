@@ -20,17 +20,7 @@
     Tilbage til udrykninger
   <% end %>
 
-  <% if notice.present? %>
-    <p
-      class="
-        self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium
-        text-emerald-700 ring-1 ring-inset ring-emerald-600/15
-      "
-      id="notice"
-    >
-      <%= notice %>
-    </p>
-  <% end %>
+  <%= render "shared/notice" %>
 
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
@@ -43,7 +33,7 @@
 
     <% if Current.user.can_manage_incidents_and_drills? %>
       <div class="flex gap-2">
-        <%= link_to "Rediger", edit_incident_path(@incident), class: "rounded-full bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700" %>
+        <%= link_to "Rediger", edit_incident_path(@incident), class: button_class(:medium) %>
         <%= button_to "Slet", @incident, method: :delete, class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
       </div>
     <% end %>
@@ -53,10 +43,7 @@
   <div class="grid items-start gap-5 xl:grid-cols-2">
     <div class="flex min-w-0 flex-col gap-5">
     <dl
-      class="
-        rounded-2xl bg-white px-6 py-3 shadow-sm ring-1 ring-slate-900/5
-        divide-y divide-slate-100
-      "
+      class="<%= card_class("px-6 py-3 divide-y divide-slate-100") %>"
     >
       <div class="<%= row %>">
         <dt class="text-slate-500">Dato</dt>
@@ -133,10 +120,7 @@
         With swaps there is one set of trucks for each time, and the buttons pick which. %>
     <% if vehicles.any? %>
       <section
-        class="
-          rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex
-          flex-col gap-4
-        "
+        class="<%= card_class("p-6 flex flex-col gap-4") %>"
         data-controller="seat-moments"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-3">
@@ -177,10 +161,7 @@
     <% driver_badge = "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/15" %>
 
     <section
-      class="
-        rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex
-        min-w-0 flex-col gap-4
-      "
+      class="<%= card_class("p-6 flex min-w-0 flex-col gap-4") %>"
     >
       <div class="flex flex-wrap items-baseline justify-between gap-3">
         <h2 class="text-base font-bold text-slate-900">Mandskab</h2>

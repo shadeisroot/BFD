@@ -1,7 +1,7 @@
 <% input = ->(attr) { [ "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4",
                          user.errors[attr].any? ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-red-500 focus:ring-red-500/10" ] } %>
 <% label = "font-semibold text-slate-900" %>
-<% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-5" %>
+<% section = card_class("p-6 flex flex-col gap-5") %>
 <% heading = "text-base font-bold text-slate-900" %>
 
 <%= form_with(model: user, class: "flex flex-col gap-5 text-sm") do |form| %>
@@ -119,7 +119,7 @@
   <% end %>
 
   <div class="flex flex-wrap items-center gap-2">
-    <%= form.submit user.new_record? ? "Opret bruger" : "Gem ændringer", class: "rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+    <%= form.submit user.new_record? ? "Opret bruger" : "Gem ændringer", class: button_class(:submit) %>
     <%= link_to "Annuller", user.new_record? ? users_path : user, class: "rounded-full px-4 py-2.5 font-semibold text-slate-600 hover:bg-white" %>
   </div>
 <% end %>

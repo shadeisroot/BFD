@@ -4,7 +4,7 @@
     JavaScript: swaps_controller.js, which draws it all from steps 1-3 and writes the hidden fields that are sent:
     incident[swaps][N][clock/out_user_id/in_user_id/out_hours/in_hours] and incident[seats_after][CLOCK][USER_ID] = "vehicle:seat".
     Locals: incident. %>
-<section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4"
+<section class="<%= card_class("p-6 flex flex-col gap-4") %>"
          data-controller="swaps"
          data-swaps-people-value="<%= crew_people.to_json %>"
          data-swaps-rows-value="<%= incident.current_swaps.as_json(only: %i[clock out_user_id in_user_id out_hours in_hours]).to_json %>"

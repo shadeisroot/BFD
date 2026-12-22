@@ -10,7 +10,7 @@
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
       <h1 class="text-2xl font-bold text-slate-900">Ret timer</h1>
-      <p class="text-sm text-slate-500">Registreret af <%= @time_entry.created_by&.name || "en tidligere bruger" %> den <%= entry_date(@time_entry.created_at.to_date) %>.</p>
+      <p class="text-sm text-slate-500">Registreret af <%= @time_entry.created_by&.name || "en tidligere bruger" %> den <%= full_date(@time_entry.created_at.to_date) %>.</p>
     </div>
     <%= button_to "Slet timerne", @time_entry, method: :delete,
           class: "rounded-full bg-white px-4 py-2 text-sm font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer",

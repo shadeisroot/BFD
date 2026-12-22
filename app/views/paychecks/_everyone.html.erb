@@ -6,7 +6,7 @@
 <% team_hours = @everyone.group_by { |p| p.user.team }.map { |team, paychecks| [ team, paychecks.sum(&:hours) ] }
                          .sort_by { |team, _| team ? [ 0, team.name.length, team.name ] : [ 1 ] } %>
 <% most_team_hours = [ team_hours.map(&:last).max.to_i, 1 ].max %>
-<% card = "flex min-w-0 flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5 sm:p-6" %>
+<% card = card_class("flex min-w-0 flex-col gap-4 p-5 sm:p-6") %>
 
 <%# The table on the left; the totals, the CSV file and the hours per team next to it on wide screens (under it on narrow). %>
 <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">

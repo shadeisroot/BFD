@@ -1,7 +1,7 @@
 <% content_for :title, "Statistik for flere år" %>
 
 <% tip_action = "mouseenter->statistics#tip mousemove->statistics#move mouseleave->statistics#hide" %>
-<% card = "rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5" %>
+<% card = card_class %>
 <% years, finished = @stats.years, @stats.finished_years %>
 <% this_year = years.last %>
 <% busiest_year, busiest_month = @stats.busiest_year, @stats.busiest_month %>
@@ -11,7 +11,7 @@
     <div>
       <h1 class="text-3xl font-bold text-slate-900">Statistik</h1>
       <p class="mt-1 text-slate-500">
-        <%= "#{years.first.year} – " if years.many? %><%= day_label(this_year.last_day) %> <%= this_year.year %> · <%= this_year.year %> er ikke slut
+        <%= "#{years.first.year} – " if years.many? %><%= day_and_month(this_year.last_day) %> <%= this_year.year %> · <%= this_year.year %> er ikke slut
       </p>
     </div>
 
@@ -42,7 +42,7 @@
                          value: busiest_year&.year || "—",
                          note: busiest_year ? "#{count_label(busiest_year.count, "udrykning", "udrykninger")}#{" indtil nu" unless busiest_year.finished?}" : "Ingen udrykninger" %>
     <%= render "number", label: "Travleste måned",
-                         value: busiest_month ? PeriodsHelper::MONTH_NAMES[busiest_month[0]].capitalize : "—",
+                         value: busiest_month ? DanishDatesHelper::MONTH_NAMES[busiest_month[0]].capitalize : "—",
                          note: busiest_month ? "#{stat_number(busiest_month[1])} udrykninger i gennemsnit" : "Vises når et år er slut" %>
   </div>
 
@@ -73,7 +73,7 @@
       <% min, max = @stats.month_range %>
       <div class="grid grid-cols-[2.3rem_repeat(12,minmax(0,1fr))] gap-0.5 text-[11.5px] sm:gap-[3px]">
         <span></span>
-        <% PeriodsHelper::MONTH_NAMES.each do |name| %>
+        <% DanishDatesHelper::MONTH_NAMES.each do |name| %>
           <span class="text-center font-semibold text-slate-400"><%= name.first %><span class="hidden sm:inline"><%= name[1, 2] %></span></span>
         <% end %>
         <% years.reverse_each do |stats| %>
@@ -83,7 +83,7 @@
               <% so_far = " (indtil nu)" if !stats.finished? && i == stats.last_month - 1 %>
               <% color = heat_color(value, max.to_i, min: min.to_i) %>
               <span class="grid h-8 place-items-center rounded-[5px] font-semibold tabular-nums hover:outline-2 hover:outline-offset-1 hover:outline-slate-900 <%= color %> <%= color == StatisticsHelper::HEAT_COLORS.last ? "text-white" : "text-red-950" %>"
-                    data-tip="<%= "#{PeriodsHelper::MONTH_NAMES[i].capitalize} #{stats.year}#{so_far}\n#{count_label(value, "udrykning", "udrykninger")}" %>"
+                    data-tip="<%= "#{DanishDatesHelper::MONTH_NAMES[i].capitalize} #{stats.year}#{so_far}\n#{count_label(value, "udrykning", "udrykninger")}" %>"
                     data-action="<%= tip_action %>"><%= value %></span>
             <% else %>
               <span class="h-8 rounded-[5px] bg-slate-50"></span>
@@ -122,7 +122,7 @@
               <td class="px-3 py-2.5"><%= stat_number(stats.average_crew) %></td>
               <td class="px-3 py-2.5"><%= stats.percent(stats.night) %>%</td>
               <td class="px-3 py-2.5"><%= stats.percent(stats.weekend) %>%</td>
-              <td class="px-3 py-2.5"><%= month ? "#{PeriodsHelper::MONTH_NAMES[month].capitalize} (#{most})" : "—" %></td>
+              <td class="px-3 py-2.5"><%= month ? "#{DanishDatesHelper::MONTH_NAMES[month].capitalize} (#{most})" : "—" %></td>
             </tr>
           <% end %>
         </tbody>

@@ -1,6 +1,6 @@
 <%# The newest call-outs beside the form on wide screens, to see if this one is already written. The card follows along
     when you scroll. The links open in a new tab, so what is already typed in the form is not lost. %>
-<aside class="sticky top-5 hidden max-h-[calc(100vh-2.5rem)] flex-col gap-4 overflow-y-auto rounded-2xl bg-white p-5 text-sm shadow-sm ring-1 ring-slate-900/5 xl:flex">
+<aside class="<%= card_class("sticky top-5 hidden max-h-[calc(100vh-2.5rem)] flex-col gap-4 overflow-y-auto p-5 text-sm xl:flex") %>">
   <h2 class="text-base font-bold text-slate-900">Seneste udrykninger</h2>
   <% if incidents.empty? %>
     <p class="text-slate-400">Ingen udrykninger endnu.</p>
@@ -11,7 +11,7 @@
           <span class="flex flex-col items-center leading-none">
             <% if incident.occurred_at %>
               <span class="text-base font-semibold tabular-nums text-slate-800"><%= incident.occurred_at.day %></span>
-              <span class="mt-0.5 text-[10px] font-bold uppercase text-red-600"><%= short_month_name(incident.occurred_at) %></span>
+              <span class="mt-0.5 text-[10px] font-bold uppercase text-red-600"><%= short_month(incident.occurred_at) %></span>
             <% else %>
               <span class="text-slate-400">—</span>
             <% end %>

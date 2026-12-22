@@ -5,11 +5,6 @@ module IncidentsHelper
     [ time.year, time.month ] if time
   end
 
-  # "nov", "okt", "maj" for the date block.
-  def short_month_name(time)
-    PeriodsHelper::MONTH_NAMES[time.month - 1].first(3)
-  end
-
   # Everyone who can be on a call-out, for steps 3 and 4 on the form:
   # { id => { name:, initials:, avatar: (team color classes), team:, leads: (can be holdleder) } }
   def crew_people

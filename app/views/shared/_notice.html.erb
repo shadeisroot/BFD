@@ -1,0 +1,4 @@
+<%# The green message after something was saved, e.g. "Udrykning 176 er gemt." %>
+<% if notice.present? %>
+  <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice" role="status"><%= notice %></p>
+<% end %>

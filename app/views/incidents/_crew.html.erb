@@ -9,7 +9,7 @@
 <% roles = incident.start_crew.to_h { |p| [ p.user_id, p.role ] } %>
 <% leader_id = incident.leader&.user_id %>
 <% initials = ->(user) { user.name.split.values_at(0, -1).uniq.map { |w| w[0] }.join.upcase } %>
-<% section = "rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 flex flex-col gap-4" %>
+<% section = card_class("p-6 flex flex-col gap-4") %>
 <% heading = "flex items-center gap-2.5 text-base font-bold text-slate-900" %>
 <% step = "grid h-6 w-6 flex-none place-items-center rounded-full bg-slate-900 text-xs font-extrabold text-white" %>
 

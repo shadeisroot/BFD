@@ -33,7 +33,7 @@
       <%= form.label :password_confirmation, "Gentag ny adgangskode", class: label %>
       <%= render "sessions/password_field", form: form, field: :password_confirmation, autocomplete: "new-password", bad: @error.present? %>
     </div>
-    <%= form.submit Current.user.profile_pending? ? "Gem og fortsæt" : "Gem og gå til forsiden", class: "mt-1 rounded-full bg-red-600 px-5 py-3 font-bold text-white shadow-sm hover:bg-red-700 cursor-pointer" %>
+    <%= form.submit Current.user.profile_pending? ? "Gem og fortsæt" : "Gem og gå til forsiden", class: button_class(:large) %>
   <% end %>
 
   <%= button_to "Log ud", session_path, method: :delete, class: "w-full rounded-full px-2 py-1 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer" %>

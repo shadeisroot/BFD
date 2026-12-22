@@ -3,17 +3,12 @@
 <% columns = "grid-cols-1 md:grid-cols-[minmax(0,2.1fr)_minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_8.5rem]" %>
 
 <div class="w-full flex flex-col gap-5">
-  <% if notice.present? %>
-    <p class="self-start rounded-xl bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15" id="notice"><%= notice %></p>
-  <% end %>
+  <%= render "shared/notice" %>
 
   <div class="flex flex-wrap items-end justify-between gap-4">
     <h1 class="text-2xl font-bold text-slate-900">Mandskab</h1>
     <% if Current.user.admin? %>
-      <%= link_to new_user_path, class: "inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" do %>
-        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5a1 1 0 0 1 1-1Z" /></svg>
-        Ny bruger
-      <% end %>
+      <%= new_link_to "Ny bruger", new_user_path %>
     <% end %>
   </div>
 
@@ -38,7 +33,7 @@
           class: "w-full max-w-md rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-slate-900/10 focus:outline-none focus:ring-2 focus:ring-red-600" %>
 
     <%= f.submit "Søg", name: nil,
-          class: "rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 cursor-pointer" %>
+          class: button_class(:small, "text-sm") %>
 
     <%= link_to "Ryd", users_path, data: { turbo_frame: "_top" },
           class: "text-sm text-slate-500 hover:text-slate-800" %>

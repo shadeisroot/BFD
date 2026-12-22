@@ -2,15 +2,27 @@ import { Controller } from "@hotwired/stimulus"
 
 // The Statistik page:
 // - "Pr. måned" / "Året indtil nu" switches between the two charts.
+// - A category in the list is marked when it is picked. Its numbers are loaded into the turbo frame "category".
+// - "Vis alle" shows the categories after the first ten.
 // - Hovering anything with data-tip shows a small box with its numbers. The first line is bold.
 //   The text is put in with textContent, never as HTML.
 export default class extends Controller {
-  static targets = [ "view", "tab", "tip" ]
+  static targets = [ "view", "tab", "tip", "category", "extra" ]
 
   show(event) {
     const name = event.currentTarget.dataset.view
     this.viewTargets.forEach(view => view.hidden = view.dataset.view !== name)
     this.tabTargets.forEach(tab => tab.setAttribute("aria-pressed", tab.dataset.view === name))
+  }
+
+  pick(event) {
+    this.categoryTargets.forEach(link => link.setAttribute("aria-current", link === event.currentTarget))
+  }
+
+  toggleAll({ currentTarget }) {
+    const open = currentTarget.getAttribute("aria-expanded") !== "true"
+    currentTarget.setAttribute("aria-expanded", open)
+    this.extraTargets.forEach(row => row.hidden = !open)
   }
 
   tip(event) {

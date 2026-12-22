@@ -1,0 +1,38 @@
+<%# Categories × years, newest year first, darker = more. Locals: years (Statistics), categories (MultiYearStatistics#categories). %>
+<% max = categories.flat_map(&:last).max %>
+
+<section class="<%= card_class("flex min-w-0 flex-col gap-4 px-6 py-5") %>" id="categories">
+  <div>
+    <h2 class="text-base font-bold text-slate-900">Kategorier år for år</h2>
+    <span class="text-[13px] text-slate-500">Hvor mange udrykninger af hver slags. Mørkere betyder flere</span>
+  </div>
+
+  <div class="-mx-6 overflow-x-auto px-6">
+    <table class="w-full tabular-nums text-slate-900">
+      <thead>
+        <tr class="text-[12.5px] text-slate-500">
+          <th class="pb-2 pr-3 text-left font-semibold">Kategori</th>
+          <% years.reverse_each do |stats| %>
+            <th class="px-[3px] pb-2 font-semibold"><%= stats.year %><% unless stats.finished? %> <small class="block font-medium sm:inline">indtil nu</small><% end %></th>
+          <% end %>
+          <th class="pb-2 pl-3 text-right font-semibold whitespace-nowrap">I alt</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% categories.each_with_index do |(id, counts), i| %>
+          <% extra = i >= StatisticsHelper::CATEGORIES_SHOWN %>
+          <%= tag.tr hidden: extra, data: { statistics_target: ("extra" if extra) } do %>
+            <td class="min-w-32 py-0.5 pr-3 font-semibold <%= "text-slate-500" unless id %>"><%= category_name(id) %></td>
+            <% counts.reverse_each do |count| %>
+              <% color = heat_color(count, max) %>
+              <td class="px-[1.5px] py-[1.5px]"><span class="grid h-8 min-w-11 place-items-center rounded-[5px] font-semibold <%= color %> <%= color == StatisticsHelper::HEAT_COLORS.last ? "text-white" : "text-red-950" %>"><%= count %></span></td>
+            <% end %>
+            <td class="pl-3 text-right font-bold"><%= counts.sum %></td>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <%= render "show_all", total: categories.size, open: false %>
+</section>

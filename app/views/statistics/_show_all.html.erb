@@ -1,0 +1,8 @@
+<%# "Vis alle 22" / "Vis færre" under a list of categories (statistics_controller.js). Locals: total, open. %>
+<% if total > StatisticsHelper::CATEGORIES_SHOWN %>
+  <button type="button" data-action="statistics#toggleAll" aria-expanded="<%= open %>"
+          class="group cursor-pointer self-start py-1 text-[13px] font-semibold text-red-700 hover:underline">
+    <span class="group-aria-expanded:hidden">Vis alle <%= total %></span>
+    <span class="hidden group-aria-expanded:inline">Vis færre</span>
+  </button>
+<% end %>

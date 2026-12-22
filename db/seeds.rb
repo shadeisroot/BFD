@@ -8,8 +8,9 @@
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
 
-# Dev-only admin login (never created in production)
-if Rails.env.development?
+# Made-up data for trying out the app. It has easy passwords, so in production it is only loaded when asked for,
+# on a site that is just for showing the app:  DEMO_DATA=1 bin/rails db:seed
+if Rails.env.development? || ENV["DEMO_DATA"] == "1"
   admin = User.find_or_create_by!(email: "admin@admin.dk") do |user|
     user.name = "Admin"
     user.password = "admin"
@@ -43,7 +44,21 @@ if Rails.env.development?
     [ "Sara Holm", "Stationsvej 22, 7080 Børkop", "3" ],
     [ "Emil Rasmussen", "Fasanvej 8, 7000 Fredericia", "1" ],
     [ "Julie Mortensen", "Birkevej 11, 7080 Børkop", "4" ],
-    [ "Henrik Poulsen", "Ahornvej 4, 7080 Børkop", "2" ]
+    [ "Henrik Poulsen", "Ahornvej 4, 7080 Børkop", "2" ],
+    [ "Maja Krogh", "Tranevej 16, 7080 Børkop", "1" ],
+    [ "Oskar Dahl", "Hybenvej 3, 7080 Børkop", "1" ],
+    [ "Nina Winther", "Søndergade 52, 7080 Børkop", "1" ],
+    [ "Victor Lauridsen", "Ringvej 14, 7000 Fredericia", "2" ],
+    [ "Freja Lind", "Egevej 27, 7080 Børkop", "2" ],
+    [ "Anton Juhl", "Møllevej 8, 7080 Børkop", "2" ],
+    [ "Yusuf Demir", "Lærkevej 19, 7080 Børkop", "3" ],
+    [ "Cecilie Bruun", "Strandvejen 33, 7080 Børkop", "3" ],
+    [ "Magnus Thorsen", "Bygaden 40, 7080 Børkop", "3" ],
+    [ "Signe Overgaard", "Kirkevej 5, 7080 Børkop", "3" ],
+    [ "Tobias Hedegaard", "Skovvej 21, 8721 Daugård", "4" ],
+    [ "Amalie Frost", "Birkevej 2, 7080 Børkop", "4" ],
+    [ "Lukas Bisgaard", "Engvej 13, 7080 Børkop", "4" ],
+    [ "Karen Storm", "Fasanvej 30, 7000 Fredericia", "4" ]
   ]
   # Easy logins for showing the app, like admin@admin.dk. They are two real people from the crew, both on Hold 1,
   # so the pages show their own call-outs, hours and team:
@@ -127,7 +142,8 @@ if Rails.env.development?
   ]
   # Only the dummy crew above (not accounts made by hand in the app), in a fixed order,
   # so the same "random" crew comes out on every run.
-  crew_members = User.where(email: crew_emails).where.not(team_id: nil).order(:id).to_a
+  # The first 20 only: the people added to the list later join the call-outs further down, so the rest stays as it was.
+  crew_members = User.where(email: crew_emails.first(20)).where.not(team_id: nil).order(:id).to_a
   # Some people go out more than others, so the scoreboard isn't a flat line.
   weights = crew_members.each_with_index.to_h { |user, i| [ user.id, 1 + (i * 7 % 5) ] }
 
@@ -220,15 +236,87 @@ if Rails.env.development?
     end
   end
 
-  # Made-up call-outs from December 2026, several with afløsning (someone relieved along the way).
+  # The people added to the crew later (number 21 and on) were on some of the old call-outs too:
+  # each joins 20 to 60 of them, on a free seat in the Autosprøjte, or now and then as Ej indsat.
+  old_callouts = Incident.where(occurred_at: ...Time.zone.local(2026, 11)).includes(:incident_participations).order(:occurred_at, :id).to_a
+  User.where(email: crew_emails.drop(20)).order(:id).each do |user|
+    next if user.incident_participations.exists?
+
+    join_rng = Random.new(user.crew_number.to_i)
+    old_callouts.sample(join_rng.rand(20..60), random: join_rng).each do |incident|
+      taken = incident.incident_participations.select { |p| p.vehicle_id == autosproejte.id }.map(&:seat)
+      seat = ((2...autosproejte.seats).to_a - taken).first
+      if join_rng.rand(8).zero?
+        incident.incident_participations.create!(user: user, role: :not_deployed)
+      elsif seat
+        incident.incident_participations.create!(user: user, vehicle: autosproejte, seat: seat)
+      end
+    end
+  end
+
+  # Two more vehicles: one that went out from November 2026, and one on værksted.
+  mandskabsvogn = Vehicle.find_or_create_by!(name: "Mandskabsvogn") { |v| v.vehicle_type = "Mandskabsvogn"; v.plate = "EF 34 567"; v.callsign = "Vejle 1-3"; v.seats = 5 }
+  Vehicle.find_or_create_by!(name: "Stigevogn") { |v| v.vehicle_type = "Stigevogn"; v.plate = "GH 45 678"; v.callsign = "Vejle 1-4"; v.seats = 3; v.status = :workshop }
+
+  # Made-up call-outs from November and December 2026, several with afløsning (someone relieved along the way).
   #
   # vehicles:     who sat in each vehicle, from the front: the driver, the passenger seat, then the seats behind
   # not_deployed: Ej indsat
   # swaps:        [ clock, who went home, their hours, who took over (or nil), their hours ]
   # seats_after:  only when someone changed seats after a swap; otherwise the replacement gets the seat of the one who left
-  december_callouts = [
+  latest_callouts = [
+    { at: [ 11, 8, 19, 32 ], description: "Brand i skorsten, villa med stråtag", address: "Mørkholt", hours: 4, vejle_number: "8741",
+      leader: "Line Bach", not_deployed: [ "Freja Lind" ],
+      vehicles: { autosproejte => [ "Henrik Poulsen", "Line Bach", "Ahmad Rahimi", "Victor Lauridsen" ], vandtender => [ "Peter Skov Andersen", "Anton Juhl" ] } },
+    { at: [ 11, 10, 7, 18 ], description: "Trafikuheld, bil i grøften", address: "Gauerslund", hours: 2, vejle_number: "8746",
+      leader: "Mette Kjær Sørensen",
+      vehicles: { autosproejte => [ "Jonas Holm Pedersen", "Mette Kjær Sørensen", "Kasper Lund", "Maja Krogh" ] } },
+    { at: [ 11, 12, 23, 4 ], description: "Brand i container bag skole", address: "Børkop", hours: 2, vejle_number: "8752",
+      leader: "Rasmus Olsen",
+      vehicles: { autosproejte => [ "Tobias Hedegaard", "Rasmus Olsen", "Amalie Frost" ] } },
+    { at: [ 11, 14, 13, 47 ], description: "Automatisk brandalarm, plejehjem. Madlavning.", address: "Børkop", hours: 1, vejle_number: "8755",
+      leader: "Søren Madsen",
+      vehicles: { autosproejte => [ "Yusuf Demir", "Søren Madsen", "Cecilie Bruun", "Magnus Thorsen" ] } },
+    { at: [ 11, 17, 2, 36 ], description: "Brand i carport, spredning til villa", address: "Brejning", hours: 6, vejle_number: "8763",
+      leader: "Mette Kjær Sørensen",
+      vehicles: { autosproejte => [ "Kasper Lund", "Mette Kjær Sørensen", "Emil Rasmussen", "Oskar Dahl", "Nina Winther" ],
+                  vandtender => [ "Thomas Brandt Kristensen", "Maja Krogh" ] },
+      swaps: [ [ "06:00", "Emil Rasmussen", 4, "Signe Overgaard", 2 ], [ "06:00", "Nina Winther", 4, nil, nil ] ] },
+    { at: [ 11, 19, 16, 55 ], description: "Oliespild på kørebane efter lastbil", address: "E45 ved Børkop", hours: 3, vejle_number: "8769",
+      leader: "Line Bach",
+      vehicles: { mandskabsvogn => [ "Anne-Sofie Nielsen", "Line Bach", "Freja Lind", "Victor Lauridsen" ] } },
+    { at: [ 11, 21, 21, 10 ], description: "Assistance til ambulance, båret ned fra 3. sal", address: "Børkop", hours: 1, vejle_number: "8774",
+      leader: "Rasmus Olsen", not_deployed: [ "Karen Storm" ],
+      vehicles: { autosproejte => [ "Mikkel Bertelsen", "Rasmus Olsen", "Lukas Bisgaard" ] } },
+    { at: [ 11, 24, 5, 22 ], description: "Røg fra kælder, etageejendom", address: "Fredericia", hours: 3, vejle_number: "8780",
+      leader: "Søren Madsen",
+      vehicles: { autosproejte => [ "Sara Holm", "Søren Madsen", "Fatima Hassan", "Yusuf Demir" ], vandtender => [ "Magnus Thorsen", "Signe Overgaard" ] } },
+    { at: [ 11, 26, 15, 40 ], description: "Væltet træ over vej efter storm", address: "Egeskov", hours: 2, vejle_number: nil,
+      leader: "Mette Kjær Sørensen",
+      vehicles: { mandskabsvogn => [ "Thomas Brandt Kristensen", "Mette Kjær Sørensen", "Kasper Lund" ] } },
+    { at: [ 11, 26, 17, 25 ], description: "Vand i kælder efter skybrud", address: "Børkop", hours: 3, vejle_number: "8788",
+      leader: "Rasmus Olsen",
+      vehicles: { autosproejte => [ "Julie Mortensen", "Rasmus Olsen", "Louise Dam", "Tobias Hedegaard" ] } },
+    { at: [ 11, 29, 11, 8 ], description: "Trafikuheld med fastklemt person", address: "E45 ved Børkop", hours: 4, vejle_number: "8795",
+      leader: "Line Bach", not_deployed: [ "Anton Juhl", "Ahmad Rahimi" ],
+      vehicles: { autosproejte => [ "Peter Skov Andersen", "Line Bach", "Henrik Poulsen", "Anne-Sofie Nielsen", "Freja Lind" ], vandtender => [ "Victor Lauridsen" ] } },
+    { at: [ 12, 1, 18, 50 ], description: "Brand i køkken, lejlighed", address: "Børkop", hours: 3, vejle_number: "8803",
+      leader: "Mette Kjær Sørensen",
+      vehicles: { autosproejte => [ "Emil Rasmussen", "Mette Kjær Sørensen", "Kasper Lund", "Nina Winther" ] } },
+    { at: [ 12, 6, 0, 45 ], description: "Brand i bil på rasteplads", address: "E45 ved Børkop", hours: 2, vejle_number: "8821",
+      leader: "Rasmus Olsen",
+      vehicles: { autosproejte => [ "Lukas Bisgaard", "Rasmus Olsen", "Amalie Frost" ], vandtender => [ "Tobias Hedegaard", "Karen Storm" ] } },
+    { at: [ 12, 12, 14, 30 ], description: "Dyr i nød, hest i mose", address: "Daugård", hours: 4, vejle_number: "8850",
+      leader: "Mette Kjær Sørensen",
+      vehicles: { mandskabsvogn => [ "Jonas Holm Pedersen", "Mette Kjær Sørensen", "Oskar Dahl", "Kasper Lund" ] } },
+    { at: [ 12, 15, 9, 12 ], description: "Automatisk brandalarm, fabrik. Fejlalarm.", address: "Børkop", hours: 1, vejle_number: "8866",
+      leader: "Line Bach",
+      vehicles: { autosproejte => [ "Ahmad Rahimi", "Line Bach", "Victor Lauridsen" ] } },
+    { at: [ 12, 19, 22, 20 ], description: "Brand i affaldsrum, boligforening", address: "Vejle", hours: 2, vejle_number: "8889",
+      leader: "Søren Madsen",
+      vehicles: { autosproejte => [ "Cecilie Bruun", "Søren Madsen", "Signe Overgaard", "Fatima Hassan" ] } },
     # The whole team is relieved by another team.
-    { at: [ 4, 21, 15 ], description: "Brand i lagerbygning, kraftig røgudvikling", address: "Børkop", hours: 9, vejle_number: "8812",
+    { at: [ 12, 4, 21, 15 ], description: "Brand i lagerbygning, kraftig røgudvikling", address: "Børkop", hours: 9, vejle_number: "8812",
       leader: "Mette Kjær Sørensen",
       vehicles: { autosproejte => [ "Jonas Holm Pedersen", "Mette Kjær Sørensen", "Kasper Lund", "Thomas Brandt Kristensen", "Emil Rasmussen" ] },
       swaps: [
@@ -238,11 +326,11 @@ if Rails.env.development?
         [ "02:00", "Thomas Brandt Kristensen", 5, "Julie Mortensen", 4 ],
         [ "02:00", "Emil Rasmussen", 5, "Louise Dam", 4 ]
       ] },
-    { at: [ 7, 10, 5 ], description: "Automatisk brandalarm, skole. Fejlalarm.", address: "Brejning", hours: 1, vejle_number: "8829",
+    { at: [ 12, 7, 10, 5 ], description: "Automatisk brandalarm, skole. Fejlalarm.", address: "Brejning", hours: 1, vejle_number: "8829",
       leader: "Søren Madsen",
       vehicles: { autosproejte => [ "Fatima Hassan", "Søren Madsen", "Sara Holm" ] } },
     # Two of four leave for a birthday. The driver is one of them, so Henrik, who stays, drives from then on.
-    { at: [ 10, 16, 40 ], description: "Brand i lade, efterslukning til midnat", address: "Gauerslund", hours: 7, vejle_number: "8841",
+    { at: [ 12, 10, 16, 40 ], description: "Brand i lade, efterslukning til midnat", address: "Gauerslund", hours: 7, vejle_number: "8841",
       leader: "Line Bach",
       vehicles: { autosproejte => [ "Anne-Sofie Nielsen", "Line Bach", "Peter Skov Andersen", "Henrik Poulsen" ] },
       swaps: [
@@ -250,11 +338,11 @@ if Rails.env.development?
         [ "19:00", "Peter Skov Andersen", 3, "Sara Holm", 5 ]
       ],
       seats_after: { "19:00" => { autosproejte => [ "Henrik Poulsen", "Line Bach", "Sara Holm", "Fatima Hassan" ] } } },
-    { at: [ 13, 7, 50 ], description: "Trafikuheld med to personbiler, glat vej", address: "E45 ved Børkop", hours: 3, vejle_number: "8856",
+    { at: [ 12, 13, 7, 50 ], description: "Trafikuheld med to personbiler, glat vej", address: "E45 ved Børkop", hours: 3, vejle_number: "8856",
       leader: "Rasmus Olsen", not_deployed: [ "Louise Dam" ],
       vehicles: { autosproejte => [ "Mikkel Bertelsen", "Rasmus Olsen", "Camilla Friis Jensen" ], vandtender => [ "Julie Mortensen", "Jonas Holm Pedersen" ] } },
     # Sara goes home to sleep and comes back, Thomas goes home without a replacement, and Nikolaj (Ej indsat) goes home early.
-    { at: [ 16, 3, 20 ], description: "Brand i halmstak ved landbrug", address: "Egeskov", hours: 10, vejle_number: "8870",
+    { at: [ 12, 16, 3, 20 ], description: "Brand i halmstak ved landbrug", address: "Egeskov", hours: 10, vejle_number: "8870",
       leader: "Søren Madsen", not_deployed: [ "Nikolaj Vestergaard" ],
       vehicles: { autosproejte => [ "Fatima Hassan", "Søren Madsen", "Sara Holm", "Thomas Brandt Kristensen" ] },
       swaps: [
@@ -264,11 +352,11 @@ if Rails.env.development?
         [ "10:00", "Thomas Brandt Kristensen", 7, nil, nil ]
       ] },
     # Only the holdleder is relieved.
-    { at: [ 18, 14, 25 ], description: "Gasudslip i villa, afspærring af vej", address: "Mørkholt", hours: 6, vejle_number: nil,
+    { at: [ 12, 18, 14, 25 ], description: "Gasudslip i villa, afspærring af vej", address: "Mørkholt", hours: 6, vejle_number: nil,
       leader: "Rasmus Olsen",
       vehicles: { autosproejte => [ "Camilla Friis Jensen", "Rasmus Olsen", "Louise Dam" ], vandtender => [ "Mikkel Bertelsen", "Julie Mortensen" ] },
       swaps: [ [ "17:30", "Rasmus Olsen", 3, "Line Bach", 3 ] ] },
-    { at: [ 20, 18, 10 ], description: "Brand i adventskrans, slukket ved ankomst", address: "Børkop", hours: 2, vejle_number: "8893",
+    { at: [ 12, 20, 18, 10 ], description: "Brand i adventskrans, slukket ved ankomst", address: "Børkop", hours: 2, vejle_number: "8893",
       leader: "Mette Kjær Sørensen",
       vehicles: { autosproejte => [ "Kasper Lund", "Mette Kjær Sørensen", "Emil Rasmussen" ] } }
   ]
@@ -277,10 +365,10 @@ if Rails.env.development?
   # { vehicle => [ driver, passenger … ] } as [ user_id, vehicle_id, seat ] for each person.
   seating = ->(vehicles) { vehicles.flat_map { |vehicle, people| people.each_with_index.map { |who, seat| [ person.fetch(who), vehicle.id, seat ] } } }
 
-  december_callouts.each do |callout|
-    day, hour, minute = callout[:at]
-    # The number comes from the model: the next free one that year.
-    Incident.find_or_create_by!(occurred_at: Time.zone.local(2026, 12, day, hour, minute), incident_description: callout[:description]) do |incident|
+  latest_callouts.each do |callout|
+    occurred_at = Time.zone.local(2026, *callout[:at])
+    # The number comes from the model: the next free one that year. They are put in date order below.
+    Incident.find_or_create_by!(occurred_at: occurred_at, incident_description: callout[:description]) do |incident|
       places = seating.(callout[:vehicles])
       roles = places.to_h { |user_id, _, _| [ user_id, "deployed" ] }
       callout.fetch(:not_deployed, []).each { |who| roles[person.fetch(who)] = "not_deployed" }
@@ -298,11 +386,30 @@ if Rails.env.development?
     end
   end
 
+  # Numbers follow the dates. The call-outs after number 151 above are renumbered when some were added in between.
+  # First to numbers nobody uses, because a number may only be used once a year.
+  after_151 = Incident.where(occurred_at: Time.zone.local(2026).all_year, incident_number: 152..).order(:occurred_at, :id).to_a
+  if after_151.map(&:incident_number) != (152...152 + after_151.size).to_a
+    Incident.transaction do
+      [ 100_152, 152 ].each { |first| after_151.each.with_index(first) { |incident, number| incident.update_columns(incident_number: number) } }
+    end
+  end
+
+  # Afgang a few minutes after Udkald, and Ankomst a little later. About 1 in 10 has none, as when nobody wrote them down.
+  Incident.where(departed_at: nil, arrived_at: nil).where.not(incident_description: [ nil, "" ]).find_each do |incident|
+    time_rng = Random.new(incident.occurred_at.to_i)
+    next if time_rng.rand(10).zero?
+
+    departed_at = incident.occurred_at + time_rng.rand(3..7).minutes
+    arrived_at = departed_at + time_rng.rand(4..16).minutes
+    incident.update!(departed_at: departed_at.strftime("%H:%M"), arrived_at: arrived_at.strftime("%H:%M"))
+  end
+
   # A category for every call-out without one, from words in its description (first match wins), so the most used
   # categories show as buttons on the call-out form. Ids from IncidentCategoriesHelper.
   categories = {
     /brandalarm/i => 14, /fastklemt/i => 72, /trafikuheld/i => 2, /halmstak/i => 28, /mark/i => 75, /skorsten/i => 13,
-    /container/i => 36, /skur/i => 7, /lejlighed/i => 55, /villa/i => 11, /lade|landbrug/i => 20, /lagerbygning/i => 30,
+    /container/i => 36, /carport/i => 116, /skur/i => 7, /lejlighed/i => 55, /villa/i => 11, /lade|landbrug/i => 20, /lagerbygning/i => 30,
     /gas/i => 63, /vand i kælder/i => 89, /røg fra kælder/i => 39, /olie/i => 18, /drukne/i => 62, /ambulance/i => 126,
     /bil/i => 10, /træ|dyr/i => 54, /brand/i => 15
   }
@@ -332,10 +439,40 @@ if Rails.env.development?
     end
   end
 
+  # A drill on the second Tuesday of every month that has none above, from January 2025 to June 2027.
+  regular_drills = [
+    [ "Røgdykning med termisk kamera", "smoke_diving", "Øvelsestårnet, stationen", "mette.sorensen", "To hold ad gangen. Husk eget udstyr." ],
+    [ "Hjertestarter og HLR", "first_aid", "Mødelokalet, stationen", "camilla.jensen", "Årlig opfriskning for alle." ],
+    [ "Frigørelse, tung redning", "extrication", "Øvelsespladsen, Gauerslund", "soren.madsen", "Vi klipper to biler. Fuldt udstyr." ],
+    [ "Vandforsyning fra åbent vand", "water", "Brejning Lystbådehavn", "rasmus.olsen", "Opstilling af pumpe og lange slangeveje." ],
+    [ "Holdøvelse, indsatsledelse", "team", "Stationen", "line.bach", "Gennemgang af de seneste udrykninger." ],
+    [ "Eftersøgning i røgfyldt kælder", "smoke_diving", "Brandstationen, Industrivej 41, Børkop", "mette.sorensen", nil ],
+    [ "Overfladeredning", "water", "Vejle Fjord, Brejning", "rasmus.olsen", "Husk tørdragt og skiftetøj." ]
+  ]
+  months = (0...30).map { |n| Date.new(2025, 1, 1) >> n }
+  months -= [ Date.new(2026, 10, 1), Date.new(2026, 11, 1), Date.new(2026, 12, 1), Date.new(2027, 1, 1) ]
+  months.each_with_index do |month, i|
+    title, type, place, leader, description = regular_drills[i % regular_drills.size]
+    tuesday = month + (2 - month.wday) % 7 + 7
+    held_at = Time.zone.local(tuesday.year, tuesday.month, tuesday.day, 18, 30)
+    drill = Drill.find_or_create_by!(title: title, held_at: held_at) do |d|
+      d.assign_attributes(drill_type: type, ends_at: held_at + 2.5.hours, location: place, leader: User.find_by(email: seed_email.(leader)), description: description)
+    end
+    next if drill.attendances.exists?
+
+    # One is fritaget, and two took it with another station the week after.
+    exempt, *moved = drill.crew.order(:id).to_a.sample(3, random: Random.new(i))
+    drill.attendances.create!(user: exempt, status: :exempt)
+    moved.each do |user|
+      drill.attendances.build(user: user, status: :moved, held_at: held_at + 1.week, location: "Fredericia Brandstation").save!(validate: false)
+    end
+  end
+
   # Own dates on drills (DrillAttendance): title of the drill, person, status, own date, place, note.
-  # Sara didn't come to Holdøvelse and must pick a new date; on the January drill two take it another day and one is fritaget.
+  # Sara and Kasper (the medlem login) didn't come to Holdøvelse and must pick a new date; on the January drill two take it another day and one is fritaget.
   [
     [ "Holdøvelse, Hold 1", "sara.holm", :no_show, nil, nil, nil ],
+    [ "Holdøvelse, Hold 1", "kasper.lund", :no_show, nil, nil, nil ],
     [ "Frigørelse ved trafikuheld", "thomas.kristensen", :moved, [ 2026, 12, 10, 18, 0 ], "Fredericia Brandstation", "Med Fredericias hold" ],
     [ "Røgdykkerøvelse i containeren", "emil.rasmussen", :moved, [ 2027, 1, 28, 19, 0 ], "Brandstationen", nil ],
     [ "Røgdykkerøvelse i containeren", "line.bach", :moved, [ 2027, 2, 4, 18, 30 ], "Fredericia Brandstation", "Med Fredericias hold" ],
@@ -347,5 +484,30 @@ if Rails.env.development?
     attendance = DrillAttendance.find_or_initialize_by(drill: Drill.find_by!(title: title), user: user)
     attendance.assign_attributes(status: status, held_at: held_at && Time.zone.local(*held_at), location: place, note: note)
     attendance.save!(validate: false) # a past own date is fine in the seeds
+  end
+
+  # Andre timer: some of each type every month from January 2025 to December 2026.
+  # [ type, day of the month, every how many months, how many people, hours, descriptions that take turns ]
+  everyone = User.where(email: crew_emails).order(:id).to_a
+  kasper = User.find_by!(email: seed_email.("kasper.lund"))
+  [
+    [ "Møde", 3, 1, :leaders, 2, [ "Holdledermøde" ] ],
+    [ "Møde", 10, 3, 14, 2, [ "Personalemøde", "Medarbejdermøde om vagtplan" ] ],
+    [ "Trim", 6, 1, 5, 1, [ "Styrketræning på stationen", "Løbetur, 5 km", "Cirkeltræning" ] ],
+    [ "Trim", 18, 1, 4, 1, [ "Svømning, Vejle", "Styrketræning på stationen" ] ],
+    [ "Vedligehold", 12, 1, 3, 2, [ "Eftersyn af Autosprøjte", "Kontrol af røgdykkerapparater", "Vask og klargøring af køretøjer", "Slangevask og optælling" ] ],
+    [ "Kørsel", 9, 2, 2, 2, [ "Afhentning af udstyr, Vejle", "Autosprøjte til syn, Fredericia" ] ],
+    [ "Kursus", 15, 3, 4, 7, [ "Røgdykkerkursus, Vejle", "Førstehjælpskursus, dag 1", "Kørekort C, teori", "Holdlederkursus, dag 1" ] ],
+    [ "Andet", 20, 4, 6, 3, [ "Åbent hus på stationen", "Skolebesøg, 3. klasse", "Brandvagt ved byfest" ] ]
+  ].each do |kind, day, every, size, hours, descriptions|
+    (0...24).step(every).each_with_index do |n, turn|
+      date = (Date.new(2025, 1, 1) >> n) + (day - 1)
+      TimeEntry.find_or_create_by!(kind: kind, occurred_on: date, description: descriptions[turn % descriptions.size]) do |entry|
+        there = size == :leaders ? team_leaders : everyone.sample(size, random: Random.new(date.jd))
+        there |= [ kasper ] if kind == "Trim"
+        entry.created_by = there.find(&:team_leader?) || team_leaders.first
+        entry.people = there.select { |user| user.start_date <= date }.to_h { |user| [ user.id, hours ] }
+      end
+    end
   end
 end

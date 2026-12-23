@@ -254,6 +254,32 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "#user_#{carl.id}", 0
   end
 
+  test "Mandskab shows 20 people at a time, and the page links keep the Hold and the search" do
+    hold1 = Team.create!(name: "Hold 1", color: "red")
+    people = ("a".."w").map { |letter| { name: "Person #{letter}", email: "#{letter}@example.dk", password_digest: "x", team_id: hold1.id } }
+    User.insert_all!(people) # 23 people
+
+    get users_url(hold: hold1.id, q: { name_cont: "Person" })
+    assert_select "div[id^='user_']", 20
+    assert_select "p", /23 brugere på Hold 1 · viser 1–20/
+    next_page = css_select("nav.pagy a[aria-label=Næste]").first["href"]
+
+    get next_page
+    assert_equal [ "Person u", "Person v", "Person w" ], css_select("div[id^='user_'] a.font-semibold").map(&:text)
+    assert_select "p", /23 brugere på Hold 1 · viser 21–23/
+    assert_select "nav.pagy a[aria-current=page]", "2"
+  end
+
+  test "Fratrådte are split into pages too, with everyone's call-outs" do
+    User.insert_all!((1..21).map { |n| { name: "Tidligere #{n.to_s.rjust(2, "0")}", password_digest: "x", left_on: Date.current } })
+    last = User.find_by!(name: "Tidligere 21")
+    IncidentParticipation.insert!({ incident_id: incidents(:one).id, user_id: last.id })
+
+    get users_url(vis: "fratraadte", page: 2)
+    assert_select "p", /21 fratrådte · viser 21–21/
+    assert_select "turbo-frame#users", /Tidligere 21.*1 udrykning/m
+  end
+
   test "the Søg button is red" do
     get users_url
     assert_select "input[type=submit][value='Søg'].bg-red-600"

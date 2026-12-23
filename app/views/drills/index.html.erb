@@ -76,11 +76,6 @@
       </p>
     <% end %>
 
-    <%# Page links: ‹ 1 2 3 ›. Pagy keeps ?type= in them. %>
-    <% if @pagy.last > 1 %>
-      <div class="flex justify-center pt-2">
-        <%== @pagy.series_nav %>
-      </div>
-    <% end %>
+    <%= render "shared/page_links", pagy: @pagy %>
   </section>
 </div>

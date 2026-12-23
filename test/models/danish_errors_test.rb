@@ -1,4 +1,5 @@
 require "test_helper"
+require "open3"
 
 # Every error a form can show is in Danish: the message and the name of the field (config/locales/da.yml).
 class DanishErrorsTest < ActiveSupport::TestCase
@@ -29,5 +30,27 @@ class DanishErrorsTest < ActiveSupport::TestCase
     user.update(password: "ny-adgangskode", password_confirmation: "noget andet", password_challenge: "forkert")
     assert_equal [ "Den gentagne adgangskode er ikke ens med den nye adgangskode", "Nuværende adgangskode er forkert" ],
                  user.errors.full_messages.sort
+  end
+
+  # app/javascript/lib/danish_validation.js
+  test "the browser's own messages on a field are in Danish" do
+    fields = {
+      "Må højst være 20." => { type: "number", max: "20", validity: { rangeOverflow: true } },
+      "Skal være mindst 1." => { type: "number", min: "1", validity: { rangeUnderflow: true } },
+      "Skriv et helt tal." => { type: "number", validity: { stepMismatch: true } },
+      "Skriv et tal." => { type: "number", validity: { badInput: true, valueMissing: true } },
+      "Skal udfyldes." => { type: "password", validity: { valueMissing: true } },
+      "Skriv en rigtig email, f.eks. navn@example.dk." => { type: "email", validity: { typeMismatch: true } },
+      "Må senest være 22-12-2026." => { type: "date", max: "2026-12-22", validity: { rangeOverflow: true } },
+      "Må tidligst være 23-12-2026 kl. 00:00." => { type: "datetime-local", min: "2026-12-23T00:00", validity: { rangeUnderflow: true } }
+    }
+    runner = Rails.root.join("test/javascript/danish_validation_runner.mjs").to_s
+    output, errors, status = Open3.capture3("node", runner, stdin_data: fields.values.to_json)
+
+    assert status.success?, errors
+    assert_equal fields.keys, JSON.parse(output)
+  rescue Errno::ENOENT
+    raise if ENV["CI"]
+    skip "Node is not installed, so the browser's messages can't be checked here"
   end
 end

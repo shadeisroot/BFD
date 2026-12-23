@@ -80,6 +80,7 @@ The rules for afløsning are written twice: `app/models/crew_timeline.rb` decide
 - `app/views/shared/_notice.html.erb` – the green message after saving.
 - `app/views/shared/_dialog.html.erb` – a box on top of the page, such as "Marker som fratrådt".
 - `config/locales/da.yml` – the error messages and field names in Danish. A new field that can be wrong needs its name here.
+- `app/javascript/lib/danish_validation.js` – the browser's own messages on a field ("Må højst være 20.") in Danish.
 - `app/helpers/danish_dates_helper.rb` – month and day names, and dates in Danish.
 - `app/helpers/teams_helper.rb` – each hold's color.
 

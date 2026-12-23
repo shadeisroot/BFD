@@ -59,4 +59,12 @@ class MultiYearStatistics
   def month_range
     years.flat_map(&:months).select(&:positive?).minmax
   end
+
+  # The categories and their call-outs in each year, in the same order as years: [[14, [18, 20]], …].
+  # Most used first, and the ones without a category (nil) last.
+  def categories
+    @categories ||= years.flat_map { |stats| stats.category_counts.keys }.uniq
+                         .map { |id| [ id, years.map { |stats| stats.category_counts.fetch(id, 0) } ] }
+                         .sort_by { |id, counts| [ id ? 0 : 1, -counts.sum, id.to_i ] }
+  end
 end

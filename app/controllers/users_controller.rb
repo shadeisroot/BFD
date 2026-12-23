@@ -2,16 +2,16 @@ class UsersController < ApplicationController
   # Everyone can see the crew. Only admins can create, edit and delete users.
   before_action :require_admin, except: %i[ index show ]
   before_action :set_user, only: %i[ show edit update destroy ]
+  before_action -> { redirect_to @user if @user.left? }, only: %i[ edit update ] # nothing left to change
 
   # GET /users
   def index
     @q = User.ransack(params[:q], auth_object: Current.user) # members can't search on address, see User.ransackable_attributes
-    # The admin account is not a person in the crew (like on Hold, Scoretavle and Løndata), so it isn't listed.
-    @users = @q.result.where.not(role: :admin).includes(:team, avatar_attachment: :blob)
+    @users = @q.result.crew.includes(:team, avatar_attachment: :blob)
     @users = @users.order(:name) if @q.sorts.empty?
 
     # The Hold buttons: how many people each team has (nil = Uden hold), and ?hold=3 or ?hold=uden shows one team.
-    @team_counts = User.where.not(role: :admin).group(:team_id).count
+    @team_counts = User.crew.group(:team_id).count
     @teams = Team.ordered.where(id: @team_counts.keys)
     @hold = params[:hold].presence
     case @hold
@@ -23,9 +23,18 @@ class UsersController < ApplicationController
     # Admin: who has a one-time code waiting (new users who haven't logged in, and resets), so nobody is forgotten.
     # ?vis=ventende shows only them.
     if Current.user.admin?
-      @waiting_count = User.where(must_change_password: true).where.not(role: :admin).count
+      @waiting_count = User.crew.where(must_change_password: true).count
       @waiting_only = params[:vis] == "ventende"
       @users = @users.where(must_change_password: true) if @waiting_only
+
+      # ?vis=fratraadte shows the ones who have left, by name, with how many call-outs each was on.
+      @left_count = User.left.count
+      if @left_only = params[:vis] == "fratraadte"
+        @users = @q.result.left.order(:name)
+        @callouts = IncidentParticipation.where(user: @users).group(:user_id).count
+      end
+      # Only someone without hours can be deleted; the others are marked as fratrådt.
+      @with_hours = User.with_hours.ids.to_set
     end
   end
 
@@ -34,7 +43,7 @@ class UsersController < ApplicationController
   # their 5 latest call-outs, and their team.
   def show
     @board = Scoreboard.new(Time.current.all_year)
-    @year_score = @board.scores.find { |s| s[:user] == @user } # nil for the admin account, which isn't on the board
+    @year_score = @board.numbers_for(@user) unless @user.admin? # the admin account isn't on the board
     @place = @board.place_of(@user)
     @total_callouts = @user.incident_participations.count
     @latest = @user.incident_participations.joins(:incident).merge(Incident.newest_first)
@@ -62,7 +71,7 @@ class UsersController < ApplicationController
 
     if @user.save
       code = @user.issue_first_login_code!
-      redirect_to @user, flash: { reset_code: code, new_user: true }, status: :see_other
+      redirect_to @user, flash: { reset_code: code, new_user: "oprettet" }, status: :see_other
     else
       render :new, status: :unprocessable_content
     end
@@ -79,9 +88,13 @@ class UsersController < ApplicationController
 
   # DELETE /users/1
   def destroy
-    @user.destroy!
+    return deny_access if @user == Current.user
 
-    redirect_to users_path, notice: "#{@user.name} er slettet.", status: :see_other
+    if @user.destroy
+      redirect_to users_path, notice: "#{@user.name} er slettet.", status: :see_other
+    else
+      redirect_to @user, alert: "#{@user.errors.full_messages.to_sentence}.", status: :see_other
+    end
   end
 
   private

@@ -1,0 +1,13 @@
+<%# One person under "Fratrådte" on Mandskab (admin). Only the name is left. Locals: user, callouts (how many they were on). %>
+<div id="<%= dom_id user %>" class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-white px-5 py-3.5 text-sm shadow-sm ring-1 ring-slate-900/5">
+  <div class="flex min-w-0 items-center gap-3 md:w-80">
+    <%= avatar_tag(user, "h-9 w-9 flex-none text-xs font-semibold") %>
+    <div class="min-w-0">
+      <%= link_to user.name, user, data: { turbo_frame: "_top" }, class: "font-semibold text-slate-900 hover:text-red-700" %>
+      <%= left_badge(user) %>
+      <div class="text-slate-500"><%= count_label(callouts, "udrykning", "udrykninger") %></div>
+    </div>
+  </div>
+  <span class="text-slate-500">Personlige oplysninger er slettet</span>
+  <%= link_to "Genaktivér", new_user_return_path(user), data: { turbo_frame: "dialog" }, class: "rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100 md:ml-auto" %>
+</div>

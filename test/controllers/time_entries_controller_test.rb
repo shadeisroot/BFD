@@ -76,12 +76,12 @@ class TimeEntriesControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@leader)
     assert_difference("TimeEntryParticipant.count", 2) do
       post time_entries_url, params: { time_entry: { kind: "Kursus", occurred_on: "2030-03-20", description: "Røgdykkerkursus",
-                                                     people: { "0" => "", @bob.id => "7.5", users(:one).id => "7" } } }
+                                                     people: { "0" => "", @bob.id => "7.5", @leader.id => "7" } } }
     end
     entry = TimeEntry.last
     assert_redirected_to paycheck_path(aar: 2030, maaned: 3)
     assert_equal @leader, entry.created_by
-    assert_equal({ @bob.id => 8, users(:one).id => 7 }, entry.participants.to_h { [ _1.user_id, _1.hours ] }, "rounded up to whole hours")
+    assert_equal({ @bob.id => 8, @leader.id => 7 }, entry.participants.to_h { [ _1.user_id, _1.hours ] }, "rounded up to whole hours")
     assert_equal 10, Paycheck.new(@bob, Time.zone.local(2030, 3).all_month).other_hours
   end
 

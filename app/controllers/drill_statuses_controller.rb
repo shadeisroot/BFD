@@ -5,7 +5,7 @@ class DrillStatusesController < ApplicationController
 
   def update
     drill = Drill.find(params.expect(:drill_id))
-    user = drill.crew.find(params.expect(:user_id))
+    user = drill.crew.active.find(params.expect(:user_id))
     taking = drill.taking_for(user)
     attendance = taking.attendance || drill.attendances.new(user: user)
 

@@ -10,7 +10,7 @@
 <% color_used_by = other_teams.to_h { |t| [ t.color, t.name ] } %>
 <%# The members as they are on the form: what was sent (after an error), otherwise who is on the team now. %>
 <% member_ids = team.member_ids || team.users.ids %>
-<% people = User.where.not(role: :admin).includes(:team).order(:name) %>
+<% people = User.crew.includes(:team).order(:name) %>
 <% members, others = people.partition { |user| member_ids.include?(user.id) } %>
 
 <%= form_with(model: team, class: "flex flex-col gap-5 text-sm", data: { controller: "team-members" }) do |f| %>

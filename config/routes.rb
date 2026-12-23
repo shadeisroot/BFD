@@ -23,6 +23,9 @@ Rails.application.routes.draw do
   resources :users do
     # Admin resets someone's password and gets a one-time code: POST /users/1/nulstil-adgangskode
     resource :password_reset, only: :create, path: "nulstil-adgangskode"
+    # Admin marks someone as fratrådt (/users/1/fratraadt/new), or takes them back (/users/1/genaktiver/new).
+    resource :departure, only: %i[ new create ], path: "fratraadt"
+    resource :return, only: %i[ new create ], path: "genaktiver"
   end
   # After logging in with a one-time code you must choose a new password here before anything else.
   resource :password_change, only: %i[ edit update ], path: "ny-adgangskode"

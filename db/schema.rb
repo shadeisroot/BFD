@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -180,7 +180,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "name", null: false
     t.string "address", limit: 100
     t.string "phone", limit: 30
-    t.string "email", null: false
+    t.string "email"
     t.date "date_of_birth"
     t.string "radio_number", limit: 30
     t.string "crew_number", limit: 30
@@ -188,14 +188,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "updated_at", null: false
     t.integer "role", default: 0, null: false
     t.bigint "team_id"
-    t.date "start_date", default: -> { "CURRENT_DATE" }, null: false
+    t.date "start_date", default: -> { "CURRENT_DATE" }
     t.string "reset_code_digest"
     t.datetime "reset_code_expires_at"
     t.boolean "must_change_password", default: false, null: false
     t.datetime "password_chosen_at"
     t.boolean "profile_pending", default: false, null: false
+    t.date "left_on"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["team_id"], name: "index_users_on_team_id"
+    t.check_constraint "left_on IS NOT NULL OR email IS NOT NULL AND start_date IS NOT NULL", name: "crew_has_email_and_start_date"
   end
 
   create_table "vehicles", force: :cascade do |t|

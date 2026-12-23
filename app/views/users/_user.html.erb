@@ -1,50 +1,36 @@
 <% card = card_class("p-6") %>
-<% row = "grid gap-1 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4 py-3" %>
-<% empty = tag.span("Ikke udfyldt", class: "font-medium text-slate-400") %>
 
 <div id="<%= dom_id user %>" class="flex flex-col gap-5 text-sm">
   <div class="<%= card %> flex flex-wrap items-center gap-4">
     <%= avatar_tag(user, "h-16 w-16 flex-none text-xl font-bold") %>
     <div class="min-w-[12rem] flex-1">
       <h1 class="text-2xl font-bold text-slate-900"><%= user.name %></h1>
-      <p class="text-slate-500 break-words"><%= user.email %></p>
-      <%# The role is always shown: grey for members, red for team leaders and admins. %>
-      <span class="mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset <%= user.member? ? "bg-slate-50 text-slate-600 ring-slate-500/15" : "bg-red-50 text-red-700 ring-red-600/15" %>"><%= user.role_name %></span>
+      <% if user.left? %>
+        <%= left_badge(user, "mt-1") %>
+      <% else %>
+        <p class="text-slate-500 break-words"><%= user.email %></p>
+        <%# The role is always shown: grey for members, red for team leaders and admins. %>
+        <span class="mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset <%= user.member? ? "bg-slate-50 text-slate-600 ring-slate-500/15" : "bg-red-50 text-red-700 ring-red-600/15" %>"><%= user.role_name %></span>
+      <% end %>
     </div>
     <% if Current.user.admin? %>
-      <div class="flex gap-2">
-        <%= link_to "Rediger", edit_user_path(user), class: button_class(:medium) %>
-        <%= button_to "Slet", user, method: :delete, class: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
+      <div class="flex flex-wrap gap-2">
+        <% if user.left? %>
+          <%= link_to "Genaktivér", new_user_return_path(user), data: { turbo_frame: "dialog" }, class: "rounded-full bg-white px-4 py-2 font-semibold text-slate-700 ring-1 ring-slate-900/10 hover:bg-slate-50" %>
+        <% else %>
+          <%= link_to "Rediger", edit_user_path(user), class: button_class(:medium) %>
+          <%= departure_button(user, with_hours: user.hours?, css: "rounded-full bg-white px-4 py-2 font-semibold text-red-600 ring-1 ring-slate-900/10 hover:bg-red-50") %>
+        <% end %>
       </div>
     <% end %>
   </div>
 
-  <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)]">
-    <div class="flex items-baseline justify-between gap-3 sm:block rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5">
-      <div class="text-slate-500">Radionr</div>
-      <div class="text-xl font-bold tabular-nums text-slate-900"><%= user.radio_number.presence || "—" %></div>
+  <% if user.left? %>
+    <div class="<%= card %>">
+      <h2 class="text-base font-bold text-slate-900">Personlige oplysninger er slettet</h2>
+      <p class="mt-1 text-slate-500">Kun navnet er gemt, så rapporterne stadig viser, hvem der var med.</p>
     </div>
-    <div class="flex items-baseline justify-between gap-3 sm:block rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5">
-      <div class="text-slate-500">Hold</div>
-      <% if user.team %>
-        <span class="mt-1 inline-flex whitespace-nowrap rounded-full px-3 py-0.5 text-sm font-bold ring-1 ring-inset <%= team_color(user.team) %>"><%= user.team.name %><%= " · holdleder" if user.team_leader? %></span>
-      <% else %>
-        <div class="text-xl font-bold text-slate-900">—</div>
-      <% end %>
-    </div>
-    <div class="flex items-baseline justify-between gap-3 sm:block rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/5">
-      <div class="text-slate-500">Mandskabsnr</div>
-      <div class="text-xl font-bold tabular-nums text-slate-900"><%= user.crew_number.presence || "—" %></div>
-    </div>
-  </div>
-
-  <dl class="<%= card %> !py-3 divide-y divide-slate-100">
-    <div class="<%= row %>"><dt class="text-slate-500">Email</dt><dd class="font-semibold text-slate-900 break-words"><%= user.email %></dd></div>
-    <div class="<%= row %>"><dt class="text-slate-500">Mobil</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= user.phone.presence || empty %></dd></div>
-    <% if Current.user.can_see_address_of?(user) %>
-      <div class="<%= row %>"><dt class="text-slate-500">Adresse</dt><dd class="font-semibold text-slate-900"><%= user.address.presence || empty %></dd></div>
-    <% end %>
-    <div class="<%= row %>"><dt class="text-slate-500">Fødselsdag</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= user.date_of_birth&.strftime("%d-%m-%Y") || empty %></dd></div>
-    <div class="<%= row %>"><dt class="text-slate-500">Startdato</dt><dd class="font-semibold text-slate-900 tabular-nums"><%= user.start_date.strftime("%d-%m-%Y") %> <span class="font-medium text-slate-500">· <%= count_label(user.years_of_service, "år", "år") %> i korpset</span></dd></div>
-  </dl>
+  <% else %>
+    <%= render "users/details", user: user %>
+  <% end %>
 </div>

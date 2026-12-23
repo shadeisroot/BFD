@@ -90,11 +90,12 @@ class IncidentsController < ApplicationController
   private
   # Who was team leader on the call-out:
   # - the admin account picks one on the form (it is not a real person, so it is never on the call-out itself)
-  # - a team leader who creates a call-out is its leader; when editing, the leader stays who it was
+  # - a team leader who creates a call-out is its leader; when editing, the leader stays who it was,
+  #   and if it has none, they pick one on the form
   def leader_id_for(incident)
-    return incident_params[:leader_id] if Current.user.admin?
+    return incident_params[:leader_id] if Current.user.admin? || incident.missing_leader?
 
-    incident.leader&.user_id || Current.user.id
+    incident.new_record? ? Current.user.id : incident.leader.user_id
   end
 
   # Who sat in which vehicle and seat, for Incident#assign_crew. Left out when the form had no step 3.

@@ -39,6 +39,7 @@ on a call-out or in the lists.
 | Statistik | `/statistik` | `Statistics`, `MultiYearStatistics` |
 | Scoretavle | `/scoretavle` | `Scoreboard` |
 | Mandskab, Min profil, login | `/users`, `/min-profil/edit` | `User`, `Session` |
+| Fratrådt, Genaktivér | `/users?vis=fratraadte` | `User::Departure` |
 | Hold, Køretøjer | `/hold`, `/koeretoejer` | `Team`, `Vehicle` |
 
 The models in the last column are in `app/models`. Not all of them are tables: `Paycheck`, `Scoreboard`, `Statistics`,
@@ -54,6 +55,11 @@ The models in the last column are in `app/models`. Not all of them are tables: `
   until they pick a new date.
 - **Call-out numbers** start over at 1 every year.
 - **People can change hold.** A call-out remembers the hold they were on at the time.
+- **Fratrådt:** when someone leaves, admin marks them as fratrådt. Everything personal except the name is deleted for good,
+  and all their call-outs and hours stay. Use `User.crew` for lists and pickers, so they aren't in them, and
+  `user.display_name` on anything from the past, so it says "(fratrådt)".
+- **Deleting a user** only works for someone without hours. Drills count from the start date, so for a user made by mistake
+  with an old start date, set it to today first.
 - **Passwords:** there is no email. Admin gives a one-time code, and the person chooses their own password.
 
 ## The call-out form
@@ -72,6 +78,8 @@ The rules for afløsning are written twice: `app/models/crew_timeline.rb` decide
 
 - `app/helpers/style_helper.rb` – the white card and the red buttons. Use `card_class`, `button_class` and `new_link_to`.
 - `app/views/shared/_notice.html.erb` – the green message after saving.
+- `app/views/shared/_dialog.html.erb` – a box on top of the page, such as "Marker som fratrådt".
+- `config/locales/da.yml` – the error messages and field names in Danish. A new field that can be wrong needs its name here.
 - `app/helpers/danish_dates_helper.rb` – month and day names, and dates in Danish.
 - `app/helpers/teams_helper.rb` – each hold's color.
 

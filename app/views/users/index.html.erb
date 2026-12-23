@@ -59,23 +59,35 @@
   <%= turbo_frame_tag "users", class: "flex flex-col gap-5 transition-opacity aria-busy:opacity-60" do %>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="text-sm text-slate-500">
-        <%= @users.size %> <%= @users.size == 1 ? "bruger" : "brugere" %><%= " på #{@hold == "uden" ? "Uden hold" : @teams.find { |t| t.id.to_s == @hold }&.name}" if @hold %><%= " har ikke logget ind" if @waiting_only %>
+        <%= @left_only ? count_label(@users.size, "fratrådt", "fratrådte") : count_label(@users.size, "bruger", "brugere") %><%= " på #{@hold == "uden" ? "Uden hold" : @teams.find { |t| t.id.to_s == @hold }&.name}" if @hold %><%= " har ikke logget ind" if @waiting_only %>
       </p>
-      <%# Admin: Alle / Har ikke logget ind. The search stays as it is. %>
-      <% if @waiting_count.to_i.positive? || @waiting_only %>
+      <%# Admin: Alle / Har ikke logget ind / Fratrådte. The search stays as it is. %>
+      <% views = [ [ nil, "Alle", nil, !@waiting_only && !@left_only ] ] %>
+      <% views << [ "ventende", "Har ikke logget ind", @waiting_count, @waiting_only ] if @waiting_count.to_i.positive? || @waiting_only %>
+      <% views << [ "fratraadte", "Fratrådte", @left_count, @left_only ] if @left_count.to_i.positive? || @left_only %>
+      <% if views.many? %>
         <% here = request.query_parameters.except("vis", "page") %>
-        <nav class="inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5" aria-label="Vis">
-          <%= link_to "Alle", users_path(here), class: [ "rounded-full px-3.5 py-1.5 font-semibold", @waiting_only ? "text-slate-500 hover:text-slate-900" : "bg-slate-900 text-white" ] %>
-          <%= link_to users_path(here.merge(vis: "ventende")), class: [ "rounded-full px-3.5 py-1.5 font-semibold", @waiting_only ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-900" ] do %>
-            Har ikke logget ind <span class="tabular-nums opacity-70">(<%= @waiting_count %>)</span>
+        <nav class="inline-flex flex-wrap rounded-3xl bg-white p-1 text-sm shadow-sm ring-1 ring-slate-900/5" aria-label="Vis">
+          <% views.each do |vis, name, count, on| %>
+            <%= link_to users_path(here.merge({ vis: vis }.compact)), class: [ "rounded-full px-3.5 py-1.5 font-semibold", on ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-900" ] do %>
+              <%= name %><% if count %> <span class="tabular-nums opacity-70">(<%= count %>)</span><% end %>
+            <% end %>
           <% end %>
         </nav>
       <% end %>
     </div>
 
-    <% if @users.empty? %>
+    <% if @left_only && @users.any? %>
+      <div class="flex flex-col gap-2">
+        <% @users.each do |user| %>
+          <%= render "left_row", user: user, callouts: @callouts.fetch(user.id, 0) %>
+        <% end %>
+      </div>
+    <% elsif @users.empty? %>
       <div class="rounded-xl bg-white px-5 py-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-900/5">
-        <% if @waiting_only %>
+        <% if @left_only %>
+          Ingen er markeret som fratrådt.
+        <% elsif @waiting_only %>
           Alle har logget ind. Ingen venter på en kode.
         <% elsif User.none? %>
           Der er intet mandskab endnu.
@@ -140,7 +152,7 @@
             <div class="relative z-10 flex gap-1 md:justify-end">
               <% if Current.user.admin? %>
                 <%= link_to "Rediger", edit_user_path(user), data: { turbo_frame: "_top" }, class: "rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100" %>
-                <%= button_to "Slet", user, method: :delete, form: { data: { turbo_frame: "_top" } }, class: "rounded-full px-3 py-1.5 font-medium text-red-600 hover:bg-red-50 cursor-pointer", data: { turbo_confirm: "Er du sikker?" } %>
+                <%= departure_button(user, with_hours: @with_hours.include?(user.id), short: true, css: "rounded-full px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100") %>
               <% end %>
             </div>
           </div>
@@ -149,3 +161,5 @@
     <% end %>
   <% end %>
 </div>
+
+<%= turbo_frame_tag "dialog", target: "_top" %>

@@ -3,7 +3,7 @@
     A member only adds hours for themself: no picker, just their own hours in step 1. %>
 <% entry = time_entry %>
 <% leader = Current.user.can_manage_incidents_and_drills? %>
-<% people = User.where.not(role: :admin).includes(:team).order(:name).to_a %>
+<% people = User.crew_and(entry.participants.map(&:user_id)).includes(:team).order(:name).to_a %>
 <% by_team = people.group_by(&:team) %>
 <% teams = Team.ordered.select { |team| by_team.key?(team) } + (by_team.key?(nil) ? [ nil ] : []) %>
 <% picked = entry.present_participants.to_h { |p| [ p.user_id, p.hours ] } %>
@@ -22,7 +22,7 @@
     <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
       <h2 class="font-semibold">Timerne kunne ikke gemmes:</h2>
       <ul class="mt-1 list-disc pl-5">
-        <% entry.error_messages.each do |message| %>
+        <% entry.errors.full_messages.uniq.each do |message| %>
           <li><%= message %></li>
         <% end %>
       </ul>
@@ -97,7 +97,7 @@
                     aria-pressed="<%= picked.key?(user.id) %>"
                     class="group flex min-w-0 items-center gap-2 rounded-[10px] bg-white py-1.5 pl-1.5 pr-2 text-left font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 cursor-pointer aria-pressed:bg-red-600 aria-pressed:text-white aria-pressed:ring-red-600">
               <span class="grid h-[26px] w-[26px] flex-none place-items-center rounded-full text-[9.5px] font-bold <%= team_color(team, :avatar) %> group-aria-pressed:bg-white/25 group-aria-pressed:text-white"><%= initials.(user) %></span>
-              <span class="min-w-0 flex-1 truncate" title="<%= user.name %>"><%= user.name %></span>
+              <span class="min-w-0 flex-1 truncate" title="<%= user.display_name %>"><%= user.display_name %></span>
               <span class="hidden font-extrabold group-aria-pressed:inline" aria-hidden="true">✓</span>
             </button>
           <% end %>
@@ -122,7 +122,7 @@
              <%= "data-edited" if on && picked[user.id].to_s != default_hours.to_s %>>
           <span class="flex min-w-0 items-center gap-2.5">
             <span class="grid h-[26px] w-[26px] flex-none place-items-center rounded-full text-[9.5px] font-bold <%= team_color(user.team, :avatar) %>"><%= initials.(user) %></span>
-            <span class="truncate font-semibold text-slate-800"><%= user.name %></span>
+            <span class="truncate font-semibold text-slate-800"><%= user.display_name %></span>
             <span class="text-xs font-semibold <%= team_color(user.team, :text) %>"><%= team_label(user.team) %></span>
           </span>
           <span class="flex items-center gap-2">

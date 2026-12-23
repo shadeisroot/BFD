@@ -79,7 +79,7 @@
       </div>
       <div class="<%= field %>">
         <%= f.label :leader_id, "Leder", class: label %>
-        <%= f.collection_select :leader_id, User.order(:name), :id, :name, { include_blank: "Ingen leder" }, { class: input.(:leader) } %>
+        <%= f.collection_select :leader_id, User.active.or(User.where(id: f.object.leader_id)).order(:name), :id, :display_name, { include_blank: "Ingen leder" }, { class: input.(:leader) } %>
       </div>
 
       <div class="<%= field %> sm:col-span-2">

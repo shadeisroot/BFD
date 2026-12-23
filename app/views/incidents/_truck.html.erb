@@ -42,7 +42,7 @@
           <span class="inline-flex min-w-0 items-center gap-1 text-[11px] font-unseatedbold leading-tight <%= label_tone %>"><%= render "incidents/wheel" if kind == :driver %><%= name %></span>
           <%= link_to user, class: "flex min-w-0 items-center gap-2 group" do %>
             <%= avatar_tag(user, "h-7 w-7 flex-none text-[10px] font-bold") %>
-            <b class="truncate text-[13px] font-semibold text-slate-900 group-hover:underline"><%= user.name %></b>
+            <b class="<%= user.left? ? "break-words" : "truncate" %> text-[13px] font-semibold text-slate-900 group-hover:underline"><%= user.display_name %></b>
           <% end %>
         </div>
       <% else %>
@@ -55,6 +55,6 @@
   </div>
 
   <% if unseated.any? %>
-    <p class="text-[12.5px] text-slate-500">Uden plads: <%= unseated.map(&:name).to_sentence(two_words_connector: " og ", last_word_connector: " og ") %></p>
+    <p class="text-[12.5px] text-slate-500">Uden plads: <%= unseated.map(&:name).to_sentence %></p>
   <% end %>
 </div>

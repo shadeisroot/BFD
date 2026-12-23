@@ -73,8 +73,7 @@ class Incident < ApplicationRecord
     roles = roles.to_h.to_h { |id, role| [ id.to_i, role.to_s ] }
                  .select { |_, role| IncidentParticipation::PICKABLE_ROLES.include?(role) }
     roles[leader_id.to_i] = "leader" if leader_id.present?
-    # The admin account is not a real person, so it is never on a call-out.
-    roles = roles.slice(*User.where(id: roles.keys).where.not(role: :admin).pluck(:id))
+    roles = roles.slice(*pickable_people.where(id: roles.keys).ids)
 
     build_swaps(swaps)
     wanted = current_swaps.filter_map(&:in_user_id).index_with { { role: "deployed", from_start: false, vehicle_id: nil, seat: nil, drove: false } }
@@ -104,6 +103,16 @@ class Incident < ApplicationRecord
   # The holdleder from the start. Someone may have taken over later (IncidentParticipation#later_leader).
   def leader
     crew.find(&:leader?)
+  end
+
+  # Who can be on the call-out: the crew, and those who were on it already but are fratrådt now.
+  def pickable_people
+    User.crew_and(incident_participations.select(&:persisted?).map(&:user_id))
+  end
+
+  # A saved call-out without a holdleder. Whoever edits it must pick one.
+  def missing_leader?
+    persisted? && !IncidentParticipation.leader.exists?(incident_id: id)
   end
 
   # Holdleder first, then Indsat, Chauffør and Ej indsat, by name within each.

@@ -1,0 +1,12 @@
+<%# A box on top of the page, opened by a link with data: { turbo_frame: "dialog" }. The page the link is on needs
+    turbo_frame_tag "dialog", target: "_top" (so the links and forms in the box open as a whole page). JavaScript: dialog_controller.js. Without it, the box is simply the page.
+    Locals: title, and the content as a block, ending with shared/_dialog_buttons. %>
+<%= turbo_frame_tag "dialog", target: "_top" do %>
+  <dialog open data-controller="dialog" data-action="close->dialog#close turbo:before-cache@document->dialog#close" aria-labelledby="dialog-title"
+          class="m-auto w-[min(30rem,calc(100%-2rem))] rounded-2xl bg-white p-6 text-sm text-slate-700 shadow-xl backdrop:bg-slate-900/45">
+    <div class="flex flex-col gap-4">
+      <h2 id="dialog-title" class="text-lg font-bold text-slate-900"><%= title %></h2>
+      <%= yield %>
+    </div>
+  </dialog>
+<% end %>

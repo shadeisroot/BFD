@@ -29,7 +29,7 @@ class TimeEntry < ApplicationRecord
         participant.mark_for_destruction
       end
     end
-    wanted.each { |user_id, hours| participants.build(user_id: user_id, hours: hours) }
+    wanted.slice(*User.crew.where(id: wanted.keys).ids).each { |user_id, hours| participants.build(user_id: user_id, hours: hours) }
   end
 
   # Team leaders and admin can change or delete any entry. A member only one they added, with only themself on it.
@@ -44,13 +44,6 @@ class TimeEntry < ApplicationRecord
 
   def total_hours
     present_participants.sum { |p| p.hours.to_i }
-  end
-
-  # The errors in Danish, for the form: "Beskrivelse skal udfyldes", "Timerne skal være mellem 1 og 24".
-  ERROR_LABELS = { kind: "Type", occurred_on: "Dato", description: "Beskrivelse", "participants.hours": "Timerne" }.freeze
-
-  def error_messages
-    errors.map { |error| [ ERROR_LABELS[error.attribute], error.message ].compact.join(" ") }.uniq
   end
 
   private

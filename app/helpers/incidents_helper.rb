@@ -5,11 +5,11 @@ module IncidentsHelper
     [ time.year, time.month ] if time
   end
 
-  # Everyone who can be on a call-out, for steps 3 and 4 on the form:
+  # Everyone who can be on this call-out, for steps 3 and 4 on the form:
   # { id => { name:, initials:, avatar: (team color classes), team:, leads: (can be holdleder) } }
-  def crew_people
-    @crew_people ||= User.where.not(role: :admin).includes(:team).order(:name).to_h do |user|
-      [ user.id, { name: user.name, initials: user.initials, avatar: team_color(user.team, :avatar), team: user.team&.name, leads: user.team_leader? } ]
+  def crew_people(incident)
+    @crew_people ||= incident.pickable_people.includes(:team).order(:name).to_h do |user|
+      [ user.id, { name: user.display_name, initials: user.initials, avatar: team_color(user.team, :avatar), team: user.team&.name, leads: user.team_leader? } ]
     end
   end
 
@@ -49,7 +49,7 @@ module IncidentsHelper
 
     badge = "h-7 w-7 text-[10px] font-semibold ring-2 ring-white"
     badges = crew.first(CREW_BADGES).map do |p|
-      avatar_tag(p.user, badge, title: "#{p.user.name} · #{p.role_label}")
+      avatar_tag(p.user, badge, title: "#{p.user.display_name} · #{p.role_label}")
     end
     badges << tag.span("+#{crew.size - CREW_BADGES}", class: [ "grid place-items-center rounded-full", badge, "bg-slate-100 text-slate-600" ]) if crew.size > CREW_BADGES
 

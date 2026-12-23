@@ -5,16 +5,22 @@ module StatisticsHelper
   HEAT_COLORS = %w[bg-slate-50 bg-red-50 bg-red-100 bg-red-200 bg-red-300 bg-red-400 bg-red-600].freeze
   # The step between the lines in a chart, for numbers up to 40, 100 … Above that it is 1000.
   CHART_STEPS = { 40 => 5, 100 => 10, 400 => 50, 1000 => 100, 4000 => 500 }.freeze
+  # How many categories are shown before "Vis alle".
+  CATEGORIES_SHOWN = 10
 
   # 2270 => "2.270", 5.0 => "5,0"
   def stat_number(value)
-    value.is_a?(Float) ? format("%.1f", value).tr(".", ",") : number_with_delimiter(value, delimiter: ".")
+    value.is_a?(Float) ? format("%.1f", value).tr(".", ",") : number_with_delimiter(value)
   end
 
   # "kl. 06–09" for slot 2.
   def slot_label(slot)
     from = slot * Statistics::SLOT_HOURS
     format("kl. %02d–%02d", from, (from + Statistics::SLOT_HOURS) % 24)
+  end
+
+  def category_name(id)
+    id ? incident_category_label(id) : "Uden kategori"
   end
 
   # How dark a heatmap square is: 0 call-outs is grey, the busiest square is the darkest red.
@@ -30,10 +36,13 @@ module StatisticsHelper
   # Returns nil when the year before has no call-outs.
   def stat_change(now, before)
     change = Statistics.change(now, before)
-    return if change.nil?
+    "#{signed_change(change)}%" if change
+  end
 
+  # "▲ +3", "▼ -2" or "■ 0"
+  def signed_change(change)
     arrow = change.positive? ? "▲" : change.negative? ? "▼" : "■"
-    "#{arrow} #{"+" if change.positive?}#{change}%"
+    "#{arrow} #{"+" if change.positive?}#{change}"
   end
 
   # "2026 (indtil nu)", "176 udrykninger" and "3.152 mandetimer", a line each.

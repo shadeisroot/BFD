@@ -6,7 +6,7 @@ class PasswordResetsController < ApplicationController
 
   # POST /users/1/nulstil-adgangskode
   def create
-    user = User.find(params[:user_id])
+    user = User.active.find(params[:user_id])
     # Admin changes their own password on Min profil; resetting it here would lock admin out.
     return deny_access if user == Current.user
 

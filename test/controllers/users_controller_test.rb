@@ -50,12 +50,20 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to user_url(@user)
   end
 
-  test "should destroy user" do
-    assert_difference("User.count", -1) do
+  test "someone without hours, such as a user made by mistake, can be deleted" do
+    mistake = User.create!(name: "Fejl Fejlsen", email: "fejl@example.com", password: "secret123")
+    get user_url(mistake)
+    assert_select "button", "Slet"
+    assert_difference("User.count", -1) { delete user_url(mistake) }
+    assert_redirected_to users_url
+  end
+
+  test "someone with hours can't be deleted, and admin can't delete their own account" do
+    assert_no_difference([ "User.count", "IncidentParticipation.count" ]) do
+      delete user_url(users(:two))
+      assert_equal "Bob har timer og kan ikke slettes, kun markeres som fratrådt.", flash[:alert]
       delete user_url(@user)
     end
-
-    assert_redirected_to users_url
   end
 
   # Addresses: admins and team leaders see everyone's, members only their own.

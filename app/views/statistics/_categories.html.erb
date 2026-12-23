@@ -1,0 +1,39 @@
+<%# What the call-outs were: a bar per category, with the year before as a line on it.
+    Picking one shows it in the card _category, a turbo frame. Locals: stats (Statistics), picked, tip_action. %>
+<% categories, compared = stats.categories, stats.previous_year? %>
+<% previous = stats.year - 1 %>
+<% max = categories.flat_map { |category| [ category.count, category.previous.to_i ] }.max %>
+<% width = ->(count) { (count * 100.0 / max).round(1) } %>
+<%# The picked one may be further down than the ones shown first. %>
+<% all_open = categories.index(picked) >= StatisticsHelper::CATEGORIES_SHOWN %>
+
+<section class="<%= card_class("flex min-w-0 flex-col gap-4 px-6 py-5 max-xl:order-2") %>" id="categories">
+  <div>
+    <h2 class="text-base font-bold text-slate-900">Hvad bliver vi kaldt ud til?</h2>
+    <span class="text-[13px] text-slate-500">Antal i <%= stats.year %><%= ", med #{previous} som streg" if compared %></span>
+  </div>
+
+  <div class="-mx-2.5 flex flex-col gap-0.5">
+    <% categories.each_with_index do |category, i| %>
+      <% name = category_name(category.id) %>
+      <% tip = [ name, "#{stats.year}: #{count_label(category.count, "udrykning", "udrykninger")}" ] %>
+      <% tip << "#{previous}: #{count_label(category.previous, "udrykning", "udrykninger")}" if compared %>
+      <% extra = i >= StatisticsHelper::CATEGORIES_SHOWN %>
+      <%= link_to statistics_path(aar: stats.year, kategori: category.id.to_s),
+                  data: { turbo_frame: "category", turbo_action: "replace", statistics_target: (extra ? "category extra" : "category"), tip: tip.join("\n"), action: "statistics#pick #{tip_action}" },
+                  aria: { current: category == picked }, hidden: extra && !all_open,
+                  class: "group grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-2.5 gap-y-1 rounded-[10px] px-2.5 py-[7px] text-[13.5px] tabular-nums hover:bg-slate-50 aria-[current=true]:bg-red-50 sm:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)_2rem_2.6rem_auto] sm:gap-x-3" do %>
+        <span class="font-semibold group-aria-[current=true]:text-red-700 <%= category.id ? "text-slate-900" : "text-slate-500" %>"><%= name %></span>
+        <span class="relative h-2.5 rounded bg-slate-100 group-aria-[current=true]:bg-white max-sm:col-span-full max-sm:row-start-2 sm:h-3.5">
+          <span class="absolute inset-y-0 left-0 rounded bg-red-600" style="width: <%= width.(category.count) %>%"></span>
+          <% if compared %><span class="absolute -inset-y-[3px] -ml-[1.5px] w-[3px] rounded-full bg-slate-600 ring-[1.5px] ring-white" style="left: <%= width.(category.previous) %>%"></span><% end %>
+        </span>
+        <b class="text-right text-slate-900"><%= category.count %></b>
+        <span class="text-right text-[12.5px] text-slate-500"><%= stats.percent(category.count) %>%</span>
+        <% if compared %><span class="text-right text-[12.5px] whitespace-nowrap text-slate-500 sm:w-[3.2rem]"><%= signed_change(category.count - category.previous) %></span><% end %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= render "show_all", total: categories.size, open: all_open %>
+</section>

@@ -59,13 +59,14 @@ class Drill < ApplicationRecord
     held_at.present? && held_at >= Time.current
   end
 
-  # Everyone who must take the drill: the crew (not the admin account) who had started by the drill's day.
+  # Everyone who must take the drill: the crew who had started by the drill's day, and everyone with an attendance
+  # (someone who is fratrådt has no start date any more, see User::Departure).
   def crew
-    User.where.not(role: :admin).where(start_date: ..held_at.to_date)
+    User.crew.where(start_date: ..held_at.to_date).or(User.where.not(role: :admin).where(id: attendances.select(:user_id)))
   end
 
-  def for?(user)
-    !user.admin? && user.start_date <= held_at.to_date
+  def for?(user, attendance = nil)
+    !user.admin? && (attendance.present? || (!user.left? && user.start_date <= held_at.to_date))
   end
 
   # How each person in the crew takes the drill, by name.
@@ -76,7 +77,8 @@ class Drill < ApplicationRecord
 
   # How one person takes it, or nil when they aren't in the crew for it.
   def taking_for(user)
-    DrillTaking.new(drill: self, user: user, attendance: attendances.find_by(user: user)) if for?(user)
+    attendance = attendances.find_by(user: user)
+    DrillTaking.new(drill: self, user: user, attendance: attendance) if for?(user, attendance)
   end
 
   private

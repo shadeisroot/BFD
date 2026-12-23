@@ -10,7 +10,7 @@ module StatisticsHelper
 
   # 2270 => "2.270", 5.0 => "5,0"
   def stat_number(value)
-    value.is_a?(Float) ? format("%.1f", value).tr(".", ",") : number_with_delimiter(value, delimiter: ".")
+    value.is_a?(Float) ? format("%.1f", value).tr(".", ",") : number_with_delimiter(value)
   end
 
   # "kl. 06–09" for slot 2.

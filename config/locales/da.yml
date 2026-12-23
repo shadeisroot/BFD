@@ -1,0 +1,146 @@
+# The app's language is Danish (config.i18n.default_locale). These are the texts Rails writes itself: the error
+# messages, and the field names in front of them, named as on the forms. "%{attribute} %{message}" gives
+# "Navn skal udfyldes".
+da:
+  errors:
+    format: "%{attribute} %{message}"
+    messages: &messages
+      model_invalid: "Kunne ikke gemmes: %{errors}"
+      record_invalid: "Kunne ikke gemmes: %{errors}"
+      inclusion: "er ikke en af mulighederne"
+      exclusion: "kan ikke bruges"
+      invalid: "er ugyldig"
+      confirmation: "er ikke den samme som %{attribute}"
+      accepted: "skal accepteres"
+      empty: "skal udfyldes"
+      blank: "skal udfyldes"
+      present: "skal være tom"
+      required: "skal vælges"
+      taken: "er allerede i brug"
+      too_long:
+        one: "må højst være 1 tegn"
+        other: "må højst være %{count} tegn"
+      password_too_long: "er for lang"
+      too_short:
+        one: "skal være mindst 1 tegn"
+        other: "skal være mindst %{count} tegn"
+      wrong_length:
+        one: "skal være præcis 1 tegn"
+        other: "skal være præcis %{count} tegn"
+      not_a_number: "skal være et tal"
+      not_an_integer: "skal være et helt tal"
+      greater_than: "skal være over %{count}"
+      greater_than_or_equal_to: "skal være mindst %{count}"
+      equal_to: "skal være %{count}"
+      less_than: "skal være under %{count}"
+      less_than_or_equal_to: "må højst være %{count}"
+      other_than: "må ikke være %{count}"
+      in: "skal være i intervallet %{count}"
+      odd: "skal være et ulige tal"
+      even: "skal være et lige tal"
+      restrict_dependent_destroy:
+        has_one: "Kan ikke slettes, fordi noget andet bruger det"
+        has_many: "Kan ikke slettes, fordi noget andet bruger det"
+
+  activerecord:
+    errors:
+      messages: *messages
+      models:
+        user:
+          attributes:
+            password_challenge:
+              invalid: "er forkert"
+            password_confirmation:
+              confirmation: "er ikke ens med den nye adgangskode"
+        drill:
+          attributes:
+            drill_type:
+              inclusion: "skal vælges"
+    attributes:
+      user:
+        name: "Navn"
+        email: "Email"
+        phone: "Mobil"
+        address: "Adresse"
+        date_of_birth: "Fødselsdag"
+        start_date: "Startdato"
+        radio_number: "Radionr"
+        crew_number: "Mandskabsnr"
+        role: "Rolle"
+        password: "Adgangskode"
+        password_confirmation: "Den gentagne adgangskode"
+        password_challenge: "Nuværende adgangskode"
+      team:
+        name: "Navn"
+        color: "Farve"
+      vehicle:
+        name: "Navn"
+        vehicle_type: "Type"
+        plate: "Nummerplade"
+        callsign: "Kaldenavn på radio"
+        seats: "Pladser"
+        status: "Status"
+      incident:
+        incident_number: "Udryknings nr"
+        vejle_incident_number: "Vejle nr"
+        incident_description: "Beskrivelse"
+        category_id: "Kategori / type"
+        address: "Sted"
+        compensation: "Aflønning (timer)"
+      incident_participation:
+        incident: "Udrykning"
+        user: "Person"
+        user_id: "Person"
+        role: "Rolle"
+      incident_swap:
+        incident: "Udrykning"
+        out_user: "Person"
+        clock: "Klokken"
+        out_hours: "Timer"
+        in_hours: "Timer"
+      drill:
+        title: "Titel"
+        description: "Beskrivelse"
+        drill_type: "Type"
+        held_at: "Start"
+        ends_at: "Slut"
+        hours: "Timer"
+        location: "Sted"
+      drill_attendance:
+        drill: "Øvelse"
+        user: "Person"
+        user_id: "Person"
+        status: "Status"
+        held_at: "Dato og tid"
+        location: "Sted"
+        note: "Note"
+      time_entry:
+        kind: "Type"
+        occurred_on: "Dato"
+        description: "Beskrivelse"
+      time_entry/participants:
+        hours: "Timerne"
+      time_entry_participant:
+        time_entry: "Timer"
+        user: "Person"
+        user_id: "Person"
+        hours: "Timer"
+      session:
+        user: "Person"
+      slide:
+        title: "Overskrift"
+        text: "Tekst"
+        position: "Placering"
+        image: "Billede"
+
+  # "Mette, Jens og Carl"
+  support:
+    array:
+      words_connector: ", "
+      two_words_connector: " og "
+      last_word_connector: " og "
+
+  number:
+    format:
+      separator: ","
+      delimiter: "."

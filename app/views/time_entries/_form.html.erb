@@ -22,7 +22,7 @@
     <div id="error_explanation" class="rounded-xl bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-600/15">
       <h2 class="font-semibold">Timerne kunne ikke gemmes:</h2>
       <ul class="mt-1 list-disc pl-5">
-        <% entry.error_messages.each do |message| %>
+        <% entry.errors.full_messages.uniq.each do |message| %>
           <li><%= message %></li>
         <% end %>
       </ul>

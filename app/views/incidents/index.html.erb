@@ -78,7 +78,7 @@
     <%= link_to "Ryd", incidents_path(vis: ("mine" if @mine)), class: "text-sm text-slate-500 hover:text-slate-800" %>
   <% end %>
 
-  <%# data-turbo-action "advance": clicks inside the list (like the page links) also update the address bar. %>
+  <%# data-turbo-action "advance": searching also updates the address bar. %>
   <%= turbo_frame_tag "incidents", data: { turbo_action: "advance" }, class: "flex flex-col gap-5 transition-opacity aria-busy:opacity-60" do %>
     <% term = @q.incident_number_text_or_address_or_incident_description_or_users_name_i_cont %>
 
@@ -273,15 +273,7 @@
         <% end %>
       </div>
 
-      <%#
-        Page links: ‹ 1 2 3 … 11 ›. They only reload the list (the turbo frame), and the frame's
-        turbo_action "advance" puts ?page=2 in the address bar, so the back button works.
-      %>
-      <% if @pagy.last > 1 %>
-        <div class="flex justify-center">
-          <%== @pagy.series_nav %>
-        </div>
-      <% end %>
+      <%= render "shared/page_links", pagy: @pagy %>
     <% end %>
   <% end %>
 </div>

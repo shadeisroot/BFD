@@ -8,7 +8,7 @@ class UsersController < ApplicationController
   def index
     @q = User.ransack(params[:q], auth_object: Current.user) # members can't search on address, see User.ransackable_attributes
     @users = @q.result.crew.includes(:team, avatar_attachment: :blob)
-    @users = @users.order(:name) if @q.sorts.empty?
+    @users = @users.order(:name, :id) if @q.sorts.empty?
 
     # The Hold buttons: how many people each team has (nil = Uden hold), and ?hold=3 or ?hold=uden shows one team.
     @team_counts = User.crew.group(:team_id).count
@@ -30,12 +30,15 @@ class UsersController < ApplicationController
       # ?vis=fratraadte shows the ones who have left, by name, with how many call-outs each was on.
       @left_count = User.left.count
       if @left_only = params[:vis] == "fratraadte"
-        @users = @q.result.left.order(:name)
-        @callouts = IncidentParticipation.where(user: @users).group(:user_id).count
+        @users = @q.result.left.order(:name, :id)
       end
       # Only someone without hours can be deleted; the others are marked as fratrådt.
       @with_hours = User.with_hours.ids.to_set
     end
+
+    # 20 at a time; Pagy keeps the search, hold and vis in the page links.
+    @pagy, @users = pagy(:offset, @users, limit: 20)
+    @callouts = IncidentParticipation.where(user_id: @users.map(&:id)).group(:user_id).count if @left_only
   end
 
   # GET /users/1

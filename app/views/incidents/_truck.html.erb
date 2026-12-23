@@ -55,6 +55,6 @@
   </div>
 
   <% if unseated.any? %>
-    <p class="text-[12.5px] text-slate-500">Uden plads: <%= unseated.map(&:name).to_sentence(two_words_connector: " og ", last_word_connector: " og ") %></p>
+    <p class="text-[12.5px] text-slate-500">Uden plads: <%= unseated.map(&:name).to_sentence %></p>
   <% end %>
 </div>

@@ -12,6 +12,7 @@ module Bfd
     config.load_defaults 8.1
 
     config.time_zone = "Copenhagen"
+    config.i18n.default_locale = :da # the texts are in config/locales/da.yml
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.

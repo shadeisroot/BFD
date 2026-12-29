@@ -72,4 +72,4 @@ gem "pagy", "~> 43.8"
 gem "phonelib", "~> 0.11.2"
 
 # CSV files, for the Løndata download (no longer built into Ruby).
-gem "csv", "~> 3.3"
+gem "csv", "~> 3.4"
